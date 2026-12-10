@@ -86,7 +86,8 @@ namespace LT
                 Time.captureDeltaTime = 1 / 30f;
                 Camera.main.enabled = false;
                 Bot.Run(bot);
-                while (!Game.I.cleared && Game.I.S.played < 4 * 3600) yield return null;
+                Bot.Dark = true;
+                while (!(Game.I && Game.I.cleared) && (!Game.I || Game.I.S.played < 10 * 3600)) yield return null;
                 yield return new WaitForSecondsRealtime(3);
                 Application.Quit();
                 yield break;

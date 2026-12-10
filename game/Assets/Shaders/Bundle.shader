@@ -12,7 +12,7 @@ Shader "LT/Bundle"
         TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas);
         float _Solo;   // 1 = regular renderer (held bundles), instance data comes from material
         float4 _SoloStyle; // denom, gold
-        struct A { float3 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; uint iid : SV_InstanceID; };
+        struct A { float3 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; float2 part : TEXCOORD1; half4 tint : COLOR; uint iid : SV_InstanceID; };
         float4 VMz(float4 cs)
         {
             #if defined(_SOLO_ON)
@@ -59,11 +59,11 @@ Shader "LT/Bundle"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "LTLighting.hlsl"
             TEXTURE2D_FLOAT(_PileAO); SAMPLER(sampler_PileAO); float _Pulse;
-            struct Vy { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; nointerpolation uint seed : TEXCOORD3; };
-            Vy V(A v) { Vy o; float3 p, n; Place(v, p, n, o.seed); o.ws = p; o.n = n; o.uv = v.uv; o.cs = VMz(TransformWorldToHClip(p)); return o; }
-            static const half3 INK[5]   = { half3(.010,.105,.018), half3(.006,.115,.040), half3(.004,.095,.070), half3(.010,.070,.100), half3(.050,.030,.120) };
-            static const half3 PAPER[5] = { half3(.170,.470,.070), half3(.105,.450,.105), half3(.080,.400,.200), half3(.095,.340,.330), half3(.300,.235,.500) };
-            static const half3 BAND[5]  = { half3(.86,.76,.52), half3(.95,.60,.09), half3(.10,.42,.75), half3(.88,.10,.075), half3(.97,.66,.12) };
+            struct Vy { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; nointerpolation uint seed : TEXCOORD3; nointerpolation half4 tint : TEXCOORD4; };
+            Vy V(A v) { Vy o; float3 p, n; Place(v, p, n, o.seed); o.ws = p; o.n = n; o.uv = v.uv; o.tint = half4(v.tint.rgb, v.part.x); o.cs = VMz(TransformWorldToHClip(p)); return o; }
+            static const half3 INK[8]   = { half3(.010,.105,.018), half3(.006,.115,.040), half3(.004,.095,.070), half3(.010,.070,.100), half3(.050,.030,.120), half3(.090,.050,.010), half3(.020,.020,.030), half3(.020,.020,.030) };
+            static const half3 PAPER[8] = { half3(.170,.470,.070), half3(.105,.450,.105), half3(.080,.400,.200), half3(.095,.340,.330), half3(.300,.235,.500), half3(.520,.380,.120), half3(.420,.430,.460), half3(.420,.430,.460) };
+            static const half3 BAND[8]  = { half3(.86,.76,.52), half3(.95,.60,.09), half3(.10,.42,.75), half3(.88,.10,.075), half3(.97,.66,.12), half3(.06,.05,.06), half3(.90,.90,.95), half3(.90,.90,.95) };
             half4 F(Vy i) : SV_Target
             {
                 half4 t = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, i.uv); uint dn = i.seed & 7u; bool gold = (i.seed & 8u) != 0; uint rs = i.seed >> 10; half rnd = frac(rs * .0137), rnd2 = frac(rs * .0071);
@@ -71,6 +71,12 @@ Shader "LT/Bundle"
                 if (gold) { ink = half3(.20,.055,.004); paper = half3(.92,.50,.06); metal = .45; sm = .62; }
                 half3 c = lerp(ink, paper, smoothstep(.05, .95, r)); c *= lerp(.80, 1.16, rnd); c = lerp(c, c.grb * half3(1.0,1.0,.8), (rnd2 - .5) * .10);
                 half3 bc = gold ? half3(.85,.10,.07) : BAND[dn]; c = lerp(c, bc * lerp(.28, 1.08, r), t.g); sm = lerp(sm, .48, t.g); metal *= 1 - t.g;
+                // the wing's extra parts (labels, tags, straps, bands, gold) wear their own colour instead of the bill atlas
+                if (i.tint.a > .5)
+                {
+                    uint pt = (uint)(i.tint.a + .5); c = i.tint.rgb * lerp(.88, 1.1, rnd);
+                    metal = pt == 5u ? .9 : 0; sm = pt == 5u ? .72 : pt == 6u ? .6 : .38;
+                }
                 half3 n = normalize(i.n); half ao = 1, sun = 1;
                 #if !defined(_SOLO_ON)
                 float2 huv = (i.ws.xz + 32.0) / 64.0;

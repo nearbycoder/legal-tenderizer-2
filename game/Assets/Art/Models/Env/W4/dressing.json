@@ -1,0 +1,758 @@
+{
+ "model": "Env/W4/Dressing",
+ "props": [
+  {
+   "name": "Sign_Wing",
+   "pos": [
+    0,
+    9.0,
+    31.05
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "with a clock face; in front of the +z steam mains"
+  },
+  {
+   "name": "Sign_L0",
+   "pos": [
+    0,
+    -0.99,
+    31.28
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L1",
+   "pos": [
+    0,
+    -5.49,
+    26.28
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L2",
+   "pos": [
+    0,
+    -9.99,
+    21.28
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L3",
+   "pos": [
+    0,
+    -14.49,
+    16.28
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L4",
+   "pos": [
+    11.5,
+    -18.99,
+    0
+   ],
+   "yaw": -90,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "IntaglioPress",
+   "pos": [
+    -11.2,
+    0,
+    -36.5
+   ],
+   "yaw": 90,
+   "box": [
+    5.4,
+    3.4,
+    2.9
+   ],
+   "shadows": true,
+   "note": "hero press; Roller_IntaglioPress<k> children spin about local X"
+  },
+  {
+   "name": "IntaglioPress",
+   "pos": [
+    11.8,
+    0,
+    -36.0
+   ],
+   "yaw": -90,
+   "box": [
+    5.4,
+    3.4,
+    2.9
+   ],
+   "shadows": true,
+   "note": "hero press; Roller_IntaglioPress<k> children spin about local X"
+  },
+  {
+   "name": "IntaglioPress",
+   "pos": [
+    -20.1,
+    -13.5,
+    -6
+   ],
+   "yaw": 90,
+   "box": [
+    5.4,
+    3.4,
+    2.9
+   ],
+   "shadows": true,
+   "note": "hero press; Roller_IntaglioPress<k> children spin about local X"
+  },
+  {
+   "name": "IntaglioPress",
+   "pos": [
+    15.1,
+    -18.0,
+    3
+   ],
+   "yaw": -90,
+   "box": [
+    5.4,
+    3.4,
+    2.9
+   ],
+   "shadows": true,
+   "note": "hero press; Roller_IntaglioPress<k> children spin about local X"
+  },
+  {
+   "name": "Roller_IntaglioPress0",
+   "pos": [
+    -11.2,
+    1.5,
+    -37.4
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress0",
+   "pos": [
+    11.8,
+    1.5,
+    -35.1
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress0",
+   "pos": [
+    -20.1,
+    -12.0,
+    -6.9
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress0",
+   "pos": [
+    15.1,
+    -16.5,
+    3.9
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress1",
+   "pos": [
+    -11.2,
+    1.5,
+    -35.6
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": -10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress1",
+   "pos": [
+    11.8,
+    1.5,
+    -36.9
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": -10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress1",
+   "pos": [
+    -20.1,
+    -12.0,
+    -5.1
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": -10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress1",
+   "pos": [
+    15.1,
+    -16.5,
+    2.1
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": -10
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress2",
+   "pos": [
+    -11.2,
+    2.6,
+    -36.5
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 16
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress2",
+   "pos": [
+    11.8,
+    2.6,
+    -36.0
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 16
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress2",
+   "pos": [
+    -20.1,
+    -10.9,
+    -6.0
+   ],
+   "yaw": 90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 16
+   },
+   "shadows": true
+  },
+  {
+   "name": "Roller_IntaglioPress2",
+   "pos": [
+    15.1,
+    -15.4,
+    3.0
+   ],
+   "yaw": -90,
+   "parent": "IntaglioPress",
+   "spin": {
+    "axis": "x",
+    "rpm": 16
+   },
+   "shadows": true
+  },
+  {
+   "name": "SheetStack",
+   "pos": [
+    -13.8,
+    0.12,
+    -46.8
+   ],
+   "yaw": 4,
+   "box": [
+    1.1,
+    0.95,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "SheetStack",
+   "pos": [
+    -12.6,
+    0.12,
+    -46.9
+   ],
+   "yaw": -6,
+   "box": [
+    1.1,
+    0.95,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "SheetStack",
+   "pos": [
+    26.0,
+    -8.88,
+    -9
+   ],
+   "yaw": 90,
+   "box": [
+    1.1,
+    0.95,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "SheetStack",
+   "pos": [
+    26.0,
+    -8.88,
+    -7.6
+   ],
+   "yaw": 84,
+   "box": [
+    1.1,
+    0.95,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "SheetStack",
+   "pos": [
+    -26.0,
+    -8.88,
+    10
+   ],
+   "yaw": 90,
+   "box": [
+    1.1,
+    0.95,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InkDrum",
+   "pos": [
+    15.2,
+    0,
+    -46.9
+   ],
+   "yaw": 0,
+   "box": [
+    0.62,
+    0.9,
+    0.62
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InkDrum",
+   "pos": [
+    14.5,
+    0,
+    -46.6
+   ],
+   "yaw": 40,
+   "box": [
+    0.62,
+    0.9,
+    0.62
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InkDrum",
+   "pos": [
+    15.1,
+    0,
+    -45.9
+   ],
+   "yaw": -20,
+   "box": [
+    0.62,
+    0.9,
+    0.62
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InkDrum",
+   "pos": [
+    -11.2,
+    -22.5,
+    -5
+   ],
+   "yaw": 0,
+   "box": [
+    0.62,
+    0.9,
+    0.62
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InkDrum",
+   "pos": [
+    -11.2,
+    -22.5,
+    -4.2
+   ],
+   "yaw": 30,
+   "box": [
+    0.62,
+    0.9,
+    0.62
+   ],
+   "shadows": true
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    0,
+    10.2,
+    -16
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    0,
+    10.2,
+    -8
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    0,
+    10.2,
+    0
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    0,
+    10.2,
+    8
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    0,
+    10.2,
+    16
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    -20,
+    10.2,
+    0
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "DryingLine",
+   "pos": [
+    20,
+    10.2,
+    0
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "16 m lines hung 10.2 m up between the walls; sheets sway"
+  },
+  {
+   "name": "InspectTable",
+   "pos": [
+    13.4,
+    0,
+    -40.8
+   ],
+   "yaw": -90,
+   "box": [
+    1.6,
+    1.0,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "InspectTable",
+   "pos": [
+    -31.0,
+    -4.5,
+    4
+   ],
+   "yaw": 90,
+   "box": [
+    1.6,
+    1.0,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "PaperRoll",
+   "pos": [
+    -14.6,
+    0,
+    -33.6
+   ],
+   "yaw": 90,
+   "box": [
+    1.8,
+    1.1,
+    1.1
+   ],
+   "shadows": true
+  },
+  {
+   "name": "PaperRoll",
+   "pos": [
+    21.0,
+    -13.5,
+    8
+   ],
+   "yaw": 0,
+   "box": [
+    1.8,
+    1.1,
+    1.1
+   ],
+   "shadows": true
+  },
+  {
+   "name": "SteamRiser",
+   "pos": [
+    -15.6,
+    0,
+    -47.6
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "vertical main up a lobby corner into the ceiling"
+  },
+  {
+   "name": "SteamRiser",
+   "pos": [
+    15.6,
+    0,
+    -47.6
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "vertical main up a lobby corner into the ceiling"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -16,
+    11.0,
+    -16
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    16,
+    11.0,
+    -16
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    -16,
+    11.0,
+    16
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    16,
+    11.0,
+    16
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    11.0,
+    0
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    11.0,
+    16
+   ],
+   "color": "#EAFFE6",
+   "intensity": 55,
+   "range": 22,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    -11.2,
+    4.6,
+    -36.3
+   ],
+   "color": "#FFE2A8",
+   "intensity": 30,
+   "range": 7,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    11.8,
+    4.6,
+    -36.3
+   ],
+   "color": "#FFE2A8",
+   "intensity": 30,
+   "range": 7,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -5.6,
+    0
+   ],
+   "color": "#FFE2A8",
+   "intensity": 35,
+   "range": 37.8,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -10.1,
+    0
+   ],
+   "color": "#FFE2A8",
+   "intensity": 35,
+   "range": 30.799999999999997,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -14.6,
+    0
+   ],
+   "color": "#9CFFB8",
+   "intensity": 35,
+   "range": 23.799999999999997,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -19.1,
+    0
+   ],
+   "color": "#FFE2A8",
+   "intensity": 35,
+   "range": 16.799999999999997,
+   "type": "Point"
+  }
+ ]
+}

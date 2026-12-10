@@ -4,18 +4,18 @@ Two years after the Gilded Trust job. The first game ended in a cell, with Nicke
 "You know what they keep in an evidence room?". This game starts in that evidence room.
 
 ## The pitch
-Five vaults, one trillion bundles, four ways to move money, one very hungry shredder.
+Five vaults, 3.6 trillion bundles, four ways to move money, one very hungry shredder.
 
 ## Story (five wings, one heist that keeps escalating)
 | # | Wing | Where | Bundles | Money looks like | Introduces |
 |---|------|-------|---------|------------------|------------|
-| 1 | **Evidence Lockup** | Gilded County Sheriff's basement | 2 B | cash in evidence bags | Paws & tools again, Gus reunion, Old Dime |
-| 2 | **Armored Depot** | Cash-in-transit warehouse | 20 B | strapped bricks of twenties | **Wheels**: the Dozer, Penny |
-| 3 | **The Lucky Lagoon** | Casino count room | 80 B | cash and chip racks | **Claw**: a giant claw machine on a gantry |
-| 4 | **The Press Hall** | The Evergreen Mint's printing floor | 250 B | uncut sheets, fresh and warm | **Crew**: conveyors, hired critters |
-| 5 | **The Reserve** | Under the Mint, art-deco cathedral | 648 B | gold-banded bricks and bullion | Everything, the AUDIT boss, the ending |
+| 1 | **Evidence Lockup** | Gilded County Sheriff's basement | 400 M | cash in evidence bags | Paws & tools again, Gus reunion, Old Dime |
+| 2 | **Armored Depot** | Cash-in-transit warehouse | 40 B | strapped bricks of twenties | **Wheels**: the Dozer, Penny |
+| 3 | **The Lucky Lagoon** | Casino count room | 360 B | cash and chip racks | **Claw**: a giant claw machine on a gantry |
+| 4 | **The Press Hall** | The Evergreen Mint's printing floor | 800 B | uncut sheets, fresh and warm | **Crew**: conveyors, hired critters |
+| 5 | **The Reserve** | Under the Mint, art-deco cathedral | 2.4 T | gold-banded bricks and bullion | Everything, the AUDIT boss, the ending |
 
-Total: exactly 1,000,000,000,000 bundles.
+Total: 3.2 trillion bundles in the piles, 3.6 trillion counting the mid-wing deliveries. Each wing is its own scene (`Game.unity`, `Game_W2..W5.unity`), built by `SceneBuilder.BuildAll()` from that wing's kit in `Art/Models/Env/W<n>`.
 
 Each wing is a full LT1-sized vault (64 m square, terraced) with its own floor plan, palette,
 dressing, music, events, relics and a "set piece" when it is cleared. Gus travels with you on
@@ -31,7 +31,7 @@ a freight lift that connects the wings (the hub/dock area at the vault's mouth).
 - **Old Dime** (opossum) — ancient fence, cellmate in wing 1. Runs the Black Market (permanent
   perks for Clean Notes). Plays dead when nervous. Speaks in old-timey crook slang.
 - **Sheriff Hoyt** — the LT1 sheriff. Radio-only antagonist for wings 1–3. Calls in Heat events.
-- **AUDIT** (Automated Universal Denomination Integrity Terminal) — the Mint's AI. Polite,
+- **AUDIT** (Automated Unified Detection and Inventory Terminal) — the Mint's AI. Polite,
   passive-aggressive, counts everything. Antagonist for wings 4–5 and the final boss.
 - **The Crew** — six recruitable critters you rescue/hire across the wings, each with a job,
   a passive perk, levels and their own lines: Tater (badger, digger), Quill (porcupine,

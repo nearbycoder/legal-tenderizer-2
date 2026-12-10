@@ -1,0 +1,781 @@
+{
+ "model": "Env/W5/Dressing",
+ "props": [
+  {
+   "name": "Sign_Wing",
+   "pos": [
+    0,
+    8.3,
+    31.05
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "gold sunburst crest; in front of the +z niche bay seam"
+  },
+  {
+   "name": "Sign_L0",
+   "pos": [
+    0,
+    -0.8,
+    31.38
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L1",
+   "pos": [
+    0,
+    -4.8,
+    26.38
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L2",
+   "pos": [
+    0,
+    -8.8,
+    21.38
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L3",
+   "pos": [
+    0,
+    -12.8,
+    16.38
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L4",
+   "pos": [
+    0,
+    -16.8,
+    11.38
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L5",
+   "pos": [
+    6.38,
+    -20.8,
+    0
+   ],
+   "yaw": -90,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Dome",
+   "pos": [
+    0,
+    12.7,
+    0
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "fills the ceiling opening (Ceiling tiles skipped where |x|,|z| < 8); clear height above the dais"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    -18,
+    12.7,
+    -18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    18,
+    12.7,
+    -18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    -18,
+    12.7,
+    18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    18,
+    12.7,
+    18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    0,
+    12.7,
+    -18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    0,
+    12.7,
+    18
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    -18,
+    12.7,
+    0
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "Chandelier",
+   "pos": [
+    18,
+    12.7,
+    0
+   ],
+   "yaw": 0,
+   "shadows": false,
+   "note": "hangs 3.45 m; keep centre clear for AUDIT"
+  },
+  {
+   "name": "VaultDoor",
+   "pos": [
+    -15.05,
+    0,
+    -40.0
+   ],
+   "yaw": 90,
+   "box": [
+    6.6,
+    5.9,
+    1.2
+   ],
+   "boxCenter": [
+    0,
+    2.95,
+    0.55
+   ],
+   "shadows": true,
+   "note": "hero door on the lobby -x wall"
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    9.5,
+    0,
+    -45.6
+   ],
+   "yaw": 0,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    -6.8,
+    0,
+    -45.6
+   ],
+   "yaw": 0,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    25.8,
+    -8.0,
+    -6
+   ],
+   "yaw": 90,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    25.8,
+    -8.0,
+    6
+   ],
+   "yaw": 90,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    -15.8,
+    -16.0,
+    0
+   ],
+   "yaw": 90,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    11.0,
+    -20.0,
+    -4
+   ],
+   "yaw": 90,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Bullion",
+   "pos": [
+    -11.0,
+    -20.0,
+    4
+   ],
+   "yaw": 90,
+   "box": [
+    1.7,
+    0.35,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Column",
+   "pos": [
+    -8.2,
+    0,
+    -33.4
+   ],
+   "yaw": 0,
+   "box": [
+    1.5,
+    6.5,
+    1.5
+   ],
+   "shadows": true,
+   "note": "floor-to-lobby-ceiling columns flanking the opening"
+  },
+  {
+   "name": "Column",
+   "pos": [
+    8.2,
+    0,
+    -33.4
+   ],
+   "yaw": 0,
+   "box": [
+    1.5,
+    6.5,
+    1.5
+   ],
+   "shadows": true,
+   "note": "floor-to-lobby-ceiling columns flanking the opening"
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    -4.1,
+    -24.0,
+    -4.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    -4.1,
+    -24.0,
+    4.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    4.1,
+    -24.0,
+    -4.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    4.1,
+    -24.0,
+    4.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    -14.4,
+    0,
+    -33.4
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Torchere",
+   "pos": [
+    14.4,
+    0,
+    -33.4
+   ],
+   "yaw": 0,
+   "box": [
+    0.7,
+    2.2,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    -14.4,
+    0,
+    -46.9
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    14.4,
+    0,
+    -46.9
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    -31.1,
+    -4.0,
+    -31.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    31.1,
+    -4.0,
+    31.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    31.1,
+    -4.0,
+    -31.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Urn",
+   "pos": [
+    -31.1,
+    -4.0,
+    31.1
+   ],
+   "yaw": 0,
+   "box": [
+    0.8,
+    2.3,
+    0.8
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Stanchions",
+   "pos": [
+    -3.0,
+    0,
+    -36.6
+   ],
+   "yaw": 0,
+   "box": [
+    3.4,
+    1.0,
+    0.3
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Stanchions",
+   "pos": [
+    3.0,
+    0,
+    -36.6
+   ],
+   "yaw": 0,
+   "box": [
+    3.4,
+    1.0,
+    0.3
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Stanchions",
+   "pos": [
+    0,
+    -12.0,
+    -20.4
+   ],
+   "yaw": 0,
+   "box": [
+    3.4,
+    1.0,
+    0.3
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Dais",
+   "pos": [
+    0,
+    -24.0,
+    0
+   ],
+   "yaw": 0,
+   "box": [
+    9.2,
+    0.6,
+    9.2
+   ],
+   "boxCenter": [
+    0,
+    0.3,
+    0
+   ],
+   "shadows": true,
+   "note": "bottom-level centre; AUDIT machine hangs above (nothing else overhead)"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -18,
+    9.6,
+    -18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    18,
+    9.6,
+    -18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    -18,
+    9.6,
+    18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    18,
+    9.6,
+    18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    0,
+    9.6,
+    -18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    0,
+    9.6,
+    18
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    -18,
+    9.6,
+    0
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    18,
+    9.6,
+    0
+   ],
+   "color": "#FFD08A",
+   "intensity": 40,
+   "range": 16,
+   "type": "Point",
+   "note": "chandelier"
+  },
+  {
+   "pos": [
+    0,
+    17.0,
+    0
+   ],
+   "color": "#FFE6B8",
+   "intensity": 60,
+   "range": 50,
+   "type": "Spot",
+   "at": [
+    0,
+    -24.0,
+    0
+   ],
+   "angle": 34,
+   "shadow": true,
+   "note": "laylight shaft onto the dais"
+  },
+  {
+   "pos": [
+    0,
+    -5.0,
+    0
+   ],
+   "color": "#FFD9A0",
+   "intensity": 30,
+   "range": 37.8,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -9.0,
+    0
+   ],
+   "color": "#FFD9A0",
+   "intensity": 30,
+   "range": 30.799999999999997,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -13.0,
+    0
+   ],
+   "color": "#FFD9A0",
+   "intensity": 30,
+   "range": 23.799999999999997,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -17.0,
+    0
+   ],
+   "color": "#9DB8FF",
+   "intensity": 30,
+   "range": 16.799999999999997,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    -21.0,
+    0
+   ],
+   "color": "#FFD9A0",
+   "intensity": 30,
+   "range": 9.799999999999999,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    -4.1,
+    -21.6,
+    0
+   ],
+   "color": "#FFC65A",
+   "intensity": 14,
+   "range": 6,
+   "type": "Point",
+   "note": "torcheres"
+  },
+  {
+   "pos": [
+    4.1,
+    -21.6,
+    0
+   ],
+   "color": "#FFC65A",
+   "intensity": 14,
+   "range": 6,
+   "type": "Point",
+   "note": "torcheres"
+  }
+ ]
+}

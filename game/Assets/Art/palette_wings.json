@@ -1,0 +1,508 @@
+{
+ "items": [
+  {
+   "name": "Stone_Concrete",
+   "hex": "#7E8A92",
+   "metal": 0.0,
+   "smooth": 0.3,
+   "emit": 0
+  },
+  {
+   "name": "Stone_ConcreteDark",
+   "hex": "#4A555E",
+   "metal": 0.0,
+   "smooth": 0.28,
+   "emit": 0
+  },
+  {
+   "name": "Stone_ConcreteDeep",
+   "hex": "#2E363D",
+   "metal": 0.0,
+   "smooth": 0.26,
+   "emit": 0
+  },
+  {
+   "name": "Stone_ConcreteWarm",
+   "hex": "#857A70",
+   "metal": 0.0,
+   "smooth": 0.3,
+   "emit": 0
+  },
+  {
+   "name": "Stone_ConcreteDock",
+   "hex": "#5E5850",
+   "metal": 0.0,
+   "smooth": 0.34,
+   "emit": 0
+  },
+  {
+   "name": "Stone_ConcreteDockB",
+   "hex": "#655E55",
+   "metal": 0.0,
+   "smooth": 0.3,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Institution",
+   "hex": "#5A948E",
+   "metal": 0.0,
+   "smooth": 0.62,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_InstitutionDark",
+   "hex": "#1E4A50",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_PoliceBlue",
+   "hex": "#1A3566",
+   "metal": 0.0,
+   "smooth": 0.66,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Locker",
+   "hex": "#466274",
+   "metal": 0.0,
+   "smooth": 0.58,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Bone",
+   "hex": "#A9A28C",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 0
+  },
+  {
+   "name": "Stone_Terrazzo",
+   "hex": "#4D585D",
+   "metal": 0.0,
+   "smooth": 0.55,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Freezer",
+   "hex": "#AEBBC2",
+   "metal": 0.0,
+   "smooth": 0.66,
+   "emit": 0
+  },
+  {
+   "name": "Steel_Galv",
+   "hex": "#A7B1B7",
+   "metal": 1.0,
+   "smooth": 0.52,
+   "emit": 0
+  },
+  {
+   "name": "Steel_Wire",
+   "hex": "#C3CBD0",
+   "metal": 1.0,
+   "smooth": 0.62,
+   "emit": 0
+  },
+  {
+   "name": "Plastic_Tape",
+   "hex": "#F4CF1D",
+   "metal": 0.0,
+   "smooth": 0.7,
+   "emit": 0
+  },
+  {
+   "name": "Plastic_VCT",
+   "hex": "#8A9592",
+   "metal": 0.0,
+   "smooth": 0.62,
+   "emit": 0
+  },
+  {
+   "name": "Plastic_VCTDark",
+   "hex": "#55636A",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 0
+  },
+  {
+   "name": "Paper_Manila",
+   "hex": "#E0C27E",
+   "metal": 0.0,
+   "smooth": 0.22,
+   "emit": 0
+  },
+  {
+   "name": "Glow_Fluoro",
+   "hex": "#E4F4FF",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 6
+  },
+  {
+   "name": "Glow_PatrolRed",
+   "hex": "#FF2238",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Glow_PatrolBlue",
+   "hex": "#2C66FF",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Enamel_Safety",
+   "hex": "#F2B60E",
+   "metal": 0.0,
+   "smooth": 0.64,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_SafetyDark",
+   "hex": "#A8780A",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_DepotBlue",
+   "hex": "#24476A",
+   "metal": 0.0,
+   "smooth": 0.62,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_RackOrange",
+   "hex": "#E0611C",
+   "metal": 0.0,
+   "smooth": 0.66,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Armor",
+   "hex": "#33503F",
+   "metal": 0.0,
+   "smooth": 0.7,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_ArmorDark",
+   "hex": "#1D2E25",
+   "metal": 0.0,
+   "smooth": 0.66,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Dock",
+   "hex": "#6B6F72",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 0
+  },
+  {
+   "name": "Steel_Corrugated",
+   "hex": "#8F979C",
+   "metal": 1.0,
+   "smooth": 0.46,
+   "emit": 0
+  },
+  {
+   "name": "Steel_Tread",
+   "hex": "#7F888E",
+   "metal": 0.5,
+   "smooth": 0.5,
+   "emit": 0
+  },
+  {
+   "name": "Wood_Pallet",
+   "hex": "#C49A62",
+   "metal": 0.0,
+   "smooth": 0.3,
+   "emit": 0
+  },
+  {
+   "name": "Glow_Sodium",
+   "hex": "#FF9530",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 6
+  },
+  {
+   "name": "Glow_Headlight",
+   "hex": "#FFF2CC",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Glow_TailRed",
+   "hex": "#FF3020",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 5
+  },
+  {
+   "name": "Enamel_Lagoon",
+   "hex": "#2A1446",
+   "metal": 0.0,
+   "smooth": 0.8,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_LagoonDeep",
+   "hex": "#170A2A",
+   "metal": 0.0,
+   "smooth": 0.84,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Aqua",
+   "hex": "#1BB3B0",
+   "metal": 0.0,
+   "smooth": 0.74,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_AquaGlow",
+   "hex": "#2FD8E0",
+   "metal": 0.0,
+   "smooth": 0.8,
+   "emit": 2.2
+  },
+  {
+   "name": "Fabric_Carpet",
+   "hex": "#2C0D3E",
+   "metal": 0.0,
+   "smooth": 0.1,
+   "emit": 0
+  },
+  {
+   "name": "Fabric_CarpetTeal",
+   "hex": "#0C5560",
+   "metal": 0.0,
+   "smooth": 0.1,
+   "emit": 0
+  },
+  {
+   "name": "Fabric_CarpetGold",
+   "hex": "#B07C1A",
+   "metal": 0.0,
+   "smooth": 0.1,
+   "emit": 0
+  },
+  {
+   "name": "Fabric_CarpetPink",
+   "hex": "#9A2262",
+   "metal": 0.0,
+   "smooth": 0.1,
+   "emit": 0
+  },
+  {
+   "name": "Fabric_Felt",
+   "hex": "#0F6B47",
+   "metal": 0.0,
+   "smooth": 0.12,
+   "emit": 0
+  },
+  {
+   "name": "Velvet_Purple",
+   "hex": "#55206E",
+   "metal": 0.0,
+   "smooth": 0.12,
+   "emit": 0
+  },
+  {
+   "name": "Chrome_Smoke",
+   "hex": "#3A3346",
+   "metal": 1.0,
+   "smooth": 0.92,
+   "emit": 0
+  },
+  {
+   "name": "Plastic_Green",
+   "hex": "#1E9A55",
+   "metal": 0.0,
+   "smooth": 0.74,
+   "emit": 0
+  },
+  {
+   "name": "Plastic_Purple",
+   "hex": "#6A2AA8",
+   "metal": 0.0,
+   "smooth": 0.74,
+   "emit": 0
+  },
+  {
+   "name": "Glow_Magenta",
+   "hex": "#FF3ACB",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Glow_Cyan",
+   "hex": "#38EEFF",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Glow_Bulb",
+   "hex": "#FFE6A6",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 8
+  },
+  {
+   "name": "Enamel_Press",
+   "hex": "#1E5C40",
+   "metal": 0.0,
+   "smooth": 0.72,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_PressDark",
+   "hex": "#0F3324",
+   "metal": 0.0,
+   "smooth": 0.68,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_Tile",
+   "hex": "#EDE6CF",
+   "metal": 0.0,
+   "smooth": 0.84,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_TileGreen",
+   "hex": "#2F7A58",
+   "metal": 0.0,
+   "smooth": 0.84,
+   "emit": 0
+  },
+  {
+   "name": "Paper_Sheet",
+   "hex": "#D7E5C3",
+   "metal": 0.0,
+   "smooth": 0.26,
+   "emit": 0
+  },
+  {
+   "name": "Ink_Green",
+   "hex": "#103B27",
+   "metal": 0.0,
+   "smooth": 0.7,
+   "emit": 0
+  },
+  {
+   "name": "Glow_Furnace",
+   "hex": "#FF7A2A",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 6
+  },
+  {
+   "name": "Enamel_TileShadow",
+   "hex": "#5E5A48",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 0
+  },
+  {
+   "name": "Enamel_PaneGlow",
+   "hex": "#BFE6B4",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 1.4
+  },
+  {
+   "name": "Marble_White",
+   "hex": "#F0EBE2",
+   "metal": 0.0,
+   "smooth": 0.88,
+   "emit": 0
+  },
+  {
+   "name": "Marble_Rose",
+   "hex": "#D6AF9F",
+   "metal": 0.0,
+   "smooth": 0.86,
+   "emit": 0
+  },
+  {
+   "name": "Marble_Lapis",
+   "hex": "#1E3D86",
+   "metal": 0.0,
+   "smooth": 0.9,
+   "emit": 0
+  },
+  {
+   "name": "Gold_Rich",
+   "hex": "#F2B630",
+   "metal": 1.0,
+   "smooth": 0.9,
+   "emit": 0
+  },
+  {
+   "name": "Gold_Pale",
+   "hex": "#E9CF86",
+   "metal": 1.0,
+   "smooth": 0.8,
+   "emit": 0
+  },
+  {
+   "name": "Glow_Gold",
+   "hex": "#FFC65A",
+   "metal": 0.0,
+   "smooth": 0.5,
+   "emit": 7
+  },
+  {
+   "name": "Enamel_Laylight",
+   "hex": "#F6DFA8",
+   "metal": 0.0,
+   "smooth": 0.6,
+   "emit": 1.6
+  },
+  {
+   "name": "Plastic_Bag",
+   "hex": "#D4ECF0",
+   "metal": 0.0,
+   "smooth": 0.92,
+   "emit": 0
+  },
+  {
+   "name": "Paper_Label",
+   "hex": "#F2EFE4",
+   "metal": 0.0,
+   "smooth": 0.3,
+   "emit": 0
+  },
+  {
+   "name": "Paper_TagRed",
+   "hex": "#D3242E",
+   "metal": 0.0,
+   "smooth": 0.34,
+   "emit": 0
+  },
+  {
+   "name": "Paper_Strap20",
+   "hex": "#7B4CB0",
+   "metal": 0.0,
+   "smooth": 0.36,
+   "emit": 0
+  },
+  {
+   "name": "Paper_StrapCasino",
+   "hex": "#1C1424",
+   "metal": 0.0,
+   "smooth": 0.4,
+   "emit": 0
+  }
+ ]
+}

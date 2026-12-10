@@ -29,7 +29,9 @@ namespace LT
         public Material bundleMat;
         public Transform teller, finds, pump, nickel, hatch, buttons;
         public Renderer tellerScreen;
-        public static readonly string[] LevelName = { "PETTY CASH", "SAVINGS", "BONDS", "OFFSHORE", "THE FOUNDATION" };
+        public static string[] LevelName => Wing.Cur.levels;
+        /// Index of this wing's first find in Content.Relics.
+        static int RelicBase => Wing.Index * 9;
         class Bill
         {
             public Transform t;
@@ -95,7 +97,7 @@ namespace LT
         // ---------------- buried things ----------------
         void Bury()
         {
-            var r = new System.Random(4207);
+            var r = new System.Random(4207 + Wing.Index * 131);
             float F(float a, float b) => a + (float)r.NextDouble() * (b - a);
             Vector3 Spot(int l, float lo, float hi)
             {
@@ -107,10 +109,9 @@ namespace LT
                 }
                 return new Vector3(0, VaultLayout.LevelY(l) + 1, 0);
             }
-            int[] per = { 5, 6, 7, 7, 5 };
-            int n = 0;
-            for (int l = 0; l < 5; l++)
-                for (int i = 0; i < per[l]; i++)
+            int L = VaultLayout.Levels, n = 0;
+            for (int l = 0; l < L; l++)
+                for (int i = 0; i < 4 + Mathf.Min(l, 3) + (L <= 3 ? 2 : 0); i++)
                 {
                     var b = new Buried { idx = n++, p = Spot(l, .3f, 3.5f) };
                     b.go = new GameObject("GoldenNote");
@@ -129,26 +130,24 @@ namespace LT
                              });
                     notes.Add(b);
                 }
-            int[] rl = { 0, 1, 1, 2, 2, 3, 3, 4, 4 };
             for (int i = 0; i < 9; i++)
             {
-                int k = i;
-                var b = new Buried { idx = i, p = Spot(rl[i], .2f, 2.6f) };
-                b.go = new GameObject("Find " + Content.Relics[i].id);
+                int k = RelicBase + i;
+                var b = new Buried { idx = i, p = Spot(Mathf.Min(L - 1, (i + 1) * L / 10), .2f, 2.6f) };
+                b.go = new GameObject("Find " + Content.Relics[k].id);
                 b.go.transform.SetParent(transform);
                 b.t = b.go.transform;
-                var m = Relic(i, b.t);
+                var m = Relic(k, b.t);
                 m.localScale *= 1.5f;
                 Vfx.Beam(b.t, new Color(.9f, .6f, 2f, .6f), .5f, 3f);
                 Buryable(b, () => "Take " + Content.Relics[k].name, () => TakeRelic(k));
                 relics.Add(b);
             }
-            Vector3[] cp = { new Vector3(-5, 0, -28.2f), new Vector3(22.6f, 0, 9), new Vector3(-8, 0, 16.8f),
-                             new Vector3(-11, 0, -10.5f), new Vector3(4.5f, 0, -4.5f) };
             for (int i = 0; i < 5; i++)
             {
-                int k = i;
-                var b = new Buried { idx = i, p = new Vector3(cp[i].x, VaultLayout.LevelY(i), cp[i].z) };
+                int k = i, cl = i * L / 5;
+                var sp = i == 0 ? new Vector3(-5, 0, -28.2f) : Spot(cl, 0, 0);
+                var b = new Buried { idx = i, p = new Vector3(sp.x, VaultLayout.LevelY(cl), sp.z) };
                 b.go = Instantiate(chestPrefab, transform);
                 b.t = b.go.transform;
                 b.t.position = b.p;
@@ -172,7 +171,15 @@ namespace LT
                     g.transform.localRotation = t.rotation;
                     return g.transform;
                 }
-            return new GameObject("missing " + src).transform;
+            // no model yet: a glowing gem stands in
+            var gem = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(gem.GetComponent<Collider>());
+            gem.name = "Gem " + src;
+            gem.transform.SetParent(parent, false);
+            gem.transform.localScale = new Vector3(.35f, .45f, .35f);
+            gem.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) {
+                color = Color.HSVToRGB((i * .137f) % 1, .6f, 1) };
+            return gem.transform;
         }
         void Buryable(Buried b, Func<string> prompt, Action got)
         {
@@ -201,7 +208,7 @@ namespace LT
             g.S.Recalc();
             Game.Notify("magnifying-glass", "FIND: " + r.name.ToUpperInvariant(), r.lore + "  " + Content.FxText(r.fx));
             Sfx.Play("relic");
-            Vfx.Jackpot(relics[k].t.position);
+            Vfx.Jackpot(relics[k - RelicBase].t.position);
             ShowRelic(k);
         }
         void ShowRelic(int k)
@@ -209,7 +216,8 @@ namespace LT
             if (!finds) return;
             var t = Relic(k, finds);
             t.SetParent(null, true);
-            t.position = finds.TransformPoint(new Vector3(-(-1.06f + 1.06f * (k % 3)), 2.62f - .9f * (k / 3), .12f));
+            int j = k - RelicBase;
+            t.position = finds.TransformPoint(new Vector3(-(-1.06f + 1.06f * (j % 3)), 2.62f - .9f * (j / 3), .12f));
             t.SetParent(finds, true);
         }
         bool Exposed(Buried b) => Pile.I.HeightAt(b.p.x, b.p.z) < b.p.y + .5f;
@@ -240,12 +248,11 @@ namespace LT
                 yield return null;
             }
             double cash = Big(90) * g.St[Stat.ChestCash];
-            g.Earn(cash);
+            g.Bonus(cash);
             Vfx.Jackpot(b.t.position + Vector3.up * .6f);
             Sfx.Play("jackpot");
             g.S.Inc("chest");
-            string[] hats = { "cone", "chef", "prop", "hard", "wiz" };
-            var id = hats[b.idx];
+            var id = Content.ChestHats[Wing.Index][b.idx];
             var h = Array.Find(Content.Hats, x => x.id == id);
             if (!g.S.hats.Contains(id)) g.S.hats.Add(id);
             Game.Big("TREASURE!", "+" + Num.Money(cash));
@@ -257,8 +264,7 @@ namespace LT
         public double Big(float seconds)
         {
             var g = Game.I;
-            double want = Balance.Income(g.S.upgradesBought);
-            return seconds * Math.Max(want * .6, Math.Min(g.slowRate, want * 1.5)) + g.Price(g.HandCap) * .5;
+            return seconds * Math.Max(g.Pace, Math.Min(g.slowRate, g.Pace * 1.5)) + g.Price(g.HandCap) * .5;
         }
 
         // ---------------- lobby fixtures ----------------
@@ -330,7 +336,7 @@ namespace LT
             if (pr.cashSeconds > 0)
             {
                 double c = Big((float)pr.cashSeconds * .5f);
-                g.Earn(c);
+                g.Bonus(c);
                 d = "+" + Num.Money(c) + ". " + pr.desc;
             }
             else
@@ -557,7 +563,7 @@ namespace LT
             {
                 crateHeld = false;
                 double c = Big(75);
-                Game.I.Earn(c);
+                Game.I.Bonus(c);
                 Game.I.S.Inc("crate");
                 Shredder.I.Chew(500000, true, true);
                 Vfx.Jackpot(Shredder.I.mouth.position + Vector3.forward);
@@ -569,13 +575,13 @@ namespace LT
         }
 
         // ---------------- deliveries ----------------
-        IEnumerator Delivery(long amount)
+        IEnumerator Delivery(long amount, string say)
         {
             delivering = true;
             deliveries++;
             Sfx.Play("siren");
-            Game.Big("DELIVERY!", "He's topping up the vault. Stay out of the middle");
-            Game.Say("Footsteps upstairs. The tycoon's making a deposit. Act like a bundle!", 7);
+            Game.Big("DELIVERY!", "Fresh money incoming. Stay out of the middle");
+            Game.Say(say, 7);
             yield return new WaitForSeconds(4);
             Sfx.Play("pour");
             long left = amount;
@@ -593,13 +599,16 @@ namespace LT
                 if (hatch) hatch.position = new Vector3(c.x, VaultLayout.CeilingY - .2f, c.z);
                 float y = Pile.I.HeightAt(c.x, c.z);
                 Fly.Send(new Vector3(c.x, VaultLayout.CeilingY, c.z), 1.6f, null,
-                         new Vector3(c.x, y, c.z) + Random.insideUnitSphere * 2, 26, deliveries, false, .75f, .5f, 1.5f, 1.4f);
+                         new Vector3(c.x, y, c.z) + Random.insideUnitSphere * 2, 26, 0, false, .75f, .5f, 1.5f, 1.4f);
                 if (acc > dur / 120)
                 {
                     acc = 0;
                     long n = Math.Min(left, step);
                     Pile.I.Add(new Vector3(c.x, 0, c.z), 5, n);
                     left -= n;
+                    // each vault's deliveries sound like what's in them
+                    if (Random.value < .25f)
+                        Sfx.Play(Wing.Index == 0 ? "evidence_bag" : Wing.Index == 2 ? "chips_spill" : "cash", .5f, .1f);
                     Vfx.Dust(new Vector3(c.x, y, c.z), 5, new Color(.6f, .95f, .5f, .35f), 7, 2.2f, 1.5f);
                     if (Vector3.Distance(Player.I.transform.position, c) < 22) Player.I.Shake(.45f);
                 }
@@ -607,9 +616,8 @@ namespace LT
             }
             delivering = false;
             Game.I.S.Inc("delivery");
-            Game.Say(deliveries == 1 ? "Three hundred million more. Rude."
-                                     : "FIVE hundred million?! Fine. FINE. Gus, loosen your belt.",
-                     7);
+            Game.Say(deliveries == 1 ? "That's a lot more money. Gus, loosen your belt."
+                                     : "MORE?! Fine. FINE. Gus, you heard them.", 6);
             Game.Notify("package", "VAULT RESTOCKED", "+" + Num.Full(amount) + " bundles");
             Game.I.Save();
         }
@@ -623,9 +631,10 @@ namespace LT
             var eye = pl.cam.transform;
             // interaction focus
             focus = null;
-            prompt = pl.riding ? "[JUMP] Let go" : null;
+            prompt = pl.riding ? "[JUMP] Let go" : Dozer.Driving ? "[USE] Hop out" : null;
             float best = .80f;
-            if (!pl.riding)
+            // in the driver's seat, USE means getting out, never the chest you happen to be looking at
+            if (!pl.riding && !Dozer.Driving)
                 foreach (var u in usables)
                 {
                     if (!u.t || !u.t.gameObject.activeInHierarchy) continue;
@@ -676,14 +685,9 @@ namespace LT
                 }
             }
             CrateTick();
-            double frac = Pile.I.Remaining / (double)VaultLayout.TotalBundles;
-            if (!delivering && g.playing && !g.cleared)
-            {
-                if (deliveries == 0 && frac < .55)
-                    StartCoroutine(Delivery(300_000_000));
-                else if (deliveries == 1 && frac < .25)
-                    StartCoroutine(Delivery(500_000_000));
-            }
+            var rf = Wing.Cur.refills;
+            if (!delivering && g.playing && !g.cleared && deliveries < rf.Length && Pile.I.Remaining <= rf[deliveries].at)
+                StartCoroutine(Delivery(rf[deliveries].amount, rf[deliveries].say));
             // buried treasure surfaces as you dig
             if (Time.frameCount % 6 == 0)
             {
@@ -698,7 +702,7 @@ namespace LT
                 if (lv > seenLevel)
                 {
                     seenLevel = lv;
-                    Game.Big("NEW AREA: " + LevelName[lv], $"Bundles down here are worth {Pile.DenomValue[lv]:0}x");
+                    Game.Big("NEW AREA: " + LevelName[lv], $"Bundles down here are worth {Pile.DenomValue[lv] / Pile.DenomValue[0]:0}x");
                     Sfx.Play("area");
                     Talk.Floor(lv);
                     Vfx.Ring(pl.transform.position, Vfx.Mint, 12, 1.2f);
@@ -799,11 +803,11 @@ namespace LT
                             Quaternion.AngleAxis(-105, t.parent.InverseTransformDirection(chests[i].t.right)) * t.localRotation;
             }
             for (int i = 0; i < 9; i++)
-                if (Game.I.S.relics.Contains(Content.Relics[i].id))
+                if (Game.I.S.relics.Contains(Content.Relics[RelicBase + i].id))
                 {
                     relics[i].got = true;
                     relics[i].go.SetActive(false);
-                    ShowRelic(i);
+                    ShowRelic(RelicBase + i);
                 }
         }
     }

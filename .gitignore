@@ -20,3 +20,4 @@ __pycache__/
 # The website gets these from the latest release
 site/play/
 site/trailer.mp4
+site/media/trailer.mp4

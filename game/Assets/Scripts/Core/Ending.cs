@@ -37,134 +37,32 @@ namespace LT
             var pl = Player.I;
             var ui = Ui.I;
             Timelapse.I.Snap();
-            Sfx.Music = "";
-            Sfx.Play("area");
-            Game.Big("VAULT EMPTY", "One billion eight hundred million bundles. Gone.");
-            for (int i = 0; i < 6; i++)
+            d.Busy = true;
+            Sfx.Music = "finale";
+            Sfx.Play("wing_clear");
+            Game.Big("EVERY VAULT EMPTY", Num.Full(Wing.Grand) + " bundles. Gone.");
+            for (int i = 0; i < 8; i++)
             {
                 Vfx.Confetti(pl.transform.position + Random.insideUnitSphere * 4 + Vector3.up * 3, 70, Vector3.up * 4, 4, .1f, 5);
-                yield return W(.3f);
+                Vfx.Jackpot(Shredder.I.mouth.position + Random.insideUnitSphere * 2);
+                yield return W(.35f);
             }
-            var nk = World.I.nickel;
-            Vfx.Dust(nk.position + Vector3.up, 12, new Color(1, 1, 1, .4f));
-            d.MoveNickel(new Vector3(2.6f, -20, 4.6f));
-            Override = "Meet Nickel at the round door";
-            Game.Say("That's it. That's ALL of it. Come down to the round door, I've got something for you.", 8);
-            beam = new GameObject("DoorBeam");
-            beam.transform.position = new Vector3(0, -20, 5.5f);
-            Vfx.Beam(beam.transform, new Color(2, 1.5f, .6f, 1), 1.4f, 26);
-            while (Vector3.Distance(pl.transform.position, nk.position) > 5.5f) yield return null;
-            Destroy(beam);
-            d.Busy = true;
-            pl.yaw = Quaternion.LookRotation(nk.position - pl.transform.position).eulerAngles.y;
-            pl.pitch = 6;
-            yield return ui.Dialogue(("smile", "Not one bundle left. Look at that floor! I forgot there WAS a floor."),
-                                     ("gus_happy", "Gus is full. Gus did not know that could happen."),
-                                     ("sly", "So. Funny thing. I found this in my other pants."),
-                                     ("wow", "It fits that door. I've no idea what's behind it. Probably more money. Catch!"));
-            d.Busy = false;
-            key = Instantiate(World.I.keyPrefab).transform;
-            key.localScale *= .62f;
-            var a = nk.position + Vector3.up * 1.2f;
-            Sfx.Play("whoosh");
-            for (float u = 0; u < 1; u += Time.deltaTime * 1.1f)
-            {
-                var b = pl.cam.transform.TransformPoint(new Vector3(.1f, -.16f, .7f));
-                key.position = Vector3.Lerp(a, b, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * 1.5f;
-                key.Rotate(0, 720 * Time.deltaTime, 300 * Time.deltaTime);
-                yield return null;
-            }
-            Sfx.Play("relic");
-            Vfx.Spark(key.position, 30, Vfx.Gold, 2);
-            key.SetParent(pl.cam.transform, true);
-            key.localPosition = new Vector3(.16f, -.2f, .62f);
-            key.localRotation = Quaternion.Euler(20, 200, 70);
-            Tools.I.slot = 0;
-            Override = "Open the round door";
-            use = new Usable { t = door, off = new Vector3(0, 2, .4f), range = 7,
-                               prompt = () => opened ? null : "Turn the golden key", use = () => opened = true };
-            World.I.usables.Add(use);
-            while (!opened) yield return null;
-            d.Busy = true;
-            In.Scene = true;
-            Override = null;
-            Ui.HudHidden = true;
-            Destroy(key.gameObject);
-            Sfx.Play("clunk");
             g.S.Inc("ending");
-            g.CheckAchievements();
-            var wr = wheel.localRotation;
-            for (float u = 0; u < 1; u += Time.deltaTime * .6f)
-            {
-                wheel.localRotation = wr * Quaternion.AngleAxis(u * u * 420, wheel.InverseTransformDirection(door.forward));
-                yield return null;
-            }
-            Sfx.Play("creak");
-            Sfx.Music = "finale";
-            var light = new GameObject("DoorLight").AddComponent<Light>();
-            light.transform.position = new Vector3(0, -18, 8.6f);
-            light.range = 22;
-            light.color = new Color(1, .97f, .88f);
-            var lr = leaf.localRotation;
-            var ax = leaf.parent.InverseTransformDirection(Vector3.up);
-            var p0 = pl.cam.transform.position;
-            pl.enabled = false;
-            ViewModel.I.gameObject.SetActive(false);
-            var r0 = pl.cam.transform.rotation;
-            for (float u = 0; u < 1; u += Time.deltaTime * .19f)
-            {
-                float e = u * u * (3 - 2 * u);
-                leaf.localRotation = Quaternion.AngleAxis(-112 * e, ax) * lr;
-                light.intensity = e * 420;
-                pl.cam.transform.position = Vector3.Lerp(p0, new Vector3(0, -18.2f, 6.2f), e * e);
-                pl.cam.transform.rotation =
-                    Quaternion.Slerp(r0, Quaternion.LookRotation(new Vector3(0, .02f, 1)), Mathf.Clamp01(e * 2.5f));
-                ui.Fade(Mathf.Clamp01((u - .62f) / .36f), Color.white);
-                yield return null;
-            }
-            // ---- caught ----
-            yield return W(1.2f);
-            Destroy(light.gameObject);
-            Cut(mugStage, new Vector3(0, .98f, 3.7f), new Vector3(0, .80f, 0), 33);
-            Dress(mugStage);
-            yield return W(.2f);
-            for (int k = 0; k < 3; k++)
-            {
-                Sfx.Play("camera");
-                ui.Fade(1, Color.white);
-                for (float u = 1; u > 0; u -= Time.deltaTime * 1.6f)
-                {
-                    ui.Fade(u, Color.white);
-                    yield return null;
-                }
-                ui.Fade(0, Color.white);
-                ui.Caption("GILDED COUNTY SHERIFF", Orders[k]);
-                yield return W(Mathf.Max(k == 2 ? 2.2f : 1.2f, Voice.Say(Orders[k], "sheriff") + .5f));
-                if (k < 2)
-                {
-                    foreach (Transform c in mugStage)
-                        if (c.name.StartsWith("Mug_")) c.localRotation = Quaternion.Euler(0, k == 0 ? 78 : 0, 0);
-                }
-            }
-            ui.Caption(null, null);
-            yield return Fade(0, 1, .4f, Color.black);
-            Sfx.Play("gate");
-            mugStage.gameObject.SetActive(false);
-            Cut(cellStage, new Vector3(0, 1.25f, 4.3f), new Vector3(0, .86f, 0), 44);
-            yield return W(1f);
-            yield return Fade(1, 0, 1.2f, Color.black);
-            yield return W(.8f);
+            yield return W(1.5f);
             In.Scene = false;
-            yield return ui.Dialogue(("sly", "In my defense, it DID say 'no entry'."),
-                                     ("smile", "Still. Best two hours of my life."),
-                                     ("talk", "...You know what they keep in an evidence room?"));
+            yield return ui.Dialogue(("gus_happy", "...Gus ate the receipt."),
+                                     ("audit_talk", "..."),
+                                     ("audit_talk", "WELL. THAT IS CERTAINLY ONE WAY TO BALANCE THE BOOKS."),
+                                     ("smile", "Partner. Penny. Dime. Tater, Mops, Velvet, Quill, Bolt, Pip, Squeak. Gus."),
+                                     ("wow", "We shredded ALL the money. There's no more money. Anywhere."),
+                                     ("sly", "...So I suppose we'll have to print some."),
+                                     ("penny_happy", "I already started the presses, Uncle Nickel! Look! Gus is on the front!"));
             In.Scene = true;
-            ui.Title("THE END?");
-            yield return W(3.2f);
+            ui.Title("THE END. (FOR REAL.)");
+            yield return W(3.4f);
             ui.Title(null);
             yield return Fade(0, 1, .8f, Color.black);
             // ---- timelapse ----
-            cellStage.gameObject.SetActive(false);
             World.I.enabled = false;
             foreach (Transform c in World.I.transform) c.gameObject.SetActive(false);
             var cam = pl.cam;

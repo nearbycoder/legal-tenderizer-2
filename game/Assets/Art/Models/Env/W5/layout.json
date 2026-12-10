@@ -1,0 +1,71 @@
+{
+ "wing": 5,
+ "key": "W5",
+ "name": "The Reserve",
+ "levels": 6,
+ "half": [
+  32,
+  27,
+  22,
+  17,
+  12,
+  7
+ ],
+ "drop": 4.0,
+ "riserWidth": 2,
+ "floorTile": 1,
+ "pieces": [
+  "WallBay",
+  "Header",
+  "Ceiling",
+  "LobbyWall",
+  "LobbyCeil",
+  "FloorLobby",
+  "Rail",
+  "Riser0",
+  "Riser1",
+  "Riser2",
+  "Riser3",
+  "Riser4",
+  "Riser5",
+  "Floor0",
+  "Floor1",
+  "Floor2",
+  "Floor3",
+  "Floor4",
+  "Floor5",
+  "Stair0",
+  "Stair1",
+  "Stair2",
+  "Stair3",
+  "Stair4",
+  "Stair5",
+  "Dressing"
+ ],
+ "rules": {
+  "riser": "n=LevelHalf[l] modules per side, centre c=-h+1+2i, y=LevelY(l); yaw 180 at z=+h, 0 at z=-h, -90 at x=+h, 90 at x=-h",
+  "floor": "tile t=floorTile; centres -h+t/2+t*i for i < 2h/t on both axes, y=LevelY(l); skip when max(|x|,|z|) < LevelHalf[l+1]",
+  "stair": "Stair{l} at k=l%4, s0 = 15 if l==0 else h-1: k0 (-s0, y+Drop, -h) yaw 0; k1 (h, y+Drop, -(h-1)) yaw -90; k2 (h-1, y+Drop, h) yaw 180; k3 (-h, y+Drop, h-1) yaw 90",
+  "walls": "as LT1: WallBay every 8 m (c=-28+8i) on +z (yaw 180), +x (-90), -x (90) and -z where |c|>16 (yaw 0); Header at x=-14+4i, z=-32",
+  "ceiling": "Ceiling at (-30+4x, 12.7, -30+4z), yaw ((x+z)%2)*90; skip tiles with |x| < 8 and |z| < 8 (the Dome dressing fills that 16 m opening)",
+  "lobby": "LobbyWall back x=-14+4i z=-48 yaw 0; sides z=-46+4i at x=-16 yaw 90 / x=16 yaw -90; FloorLobby (-15+2x, 0, -47+2z) 16x8; LobbyCeil (-14+4x, 6.5, -46+4z) 8x4; Rail x=9..15 and -7..-5 step 2 at z=-32.25"
+ },
+ "lamps": {
+  "bay": {
+   "color": "#FFD38A",
+   "intensity": 5,
+   "range": 6,
+   "note": "fan sconces at (+-2.6, 6.8, .3)"
+  },
+  "hall": {
+   "color": "#FFE4B0"
+  },
+  "lobby": {
+   "color": "#FFDDA0"
+  },
+  "key": {
+   "color": "#FFF0D8"
+  }
+ },
+ "ceilingSkip": 8
+}

@@ -9,6 +9,9 @@ namespace LT
         public static Shredder I;
         public static readonly int Em = Shader.PropertyToID("_Emission");
         public Transform model, mouth, chute;
+        /// Gus's later forms. A missing one keeps the previous body, just bigger.
+        public Transform[] forms = new Transform[0];
+        int form;
         public float heat; // 0 idle, 1 red hot
 
         Puppet rig;
@@ -26,7 +29,17 @@ namespace LT
         {
             I = this;
             mpb = new MaterialPropertyBlock();
-            rig = new Puppet(transform);
+            Rig();
+            glow = mouth.GetComponentInChildren<Light>();
+        }
+        void Start()
+        {
+            if (Game.I && Game.I.S != null) Evolve((int)Game.I.St[Stat.GusForm]);
+        }
+        void Rig()
+        {
+            rig = new Puppet(model);
+            meters.Clear();
             bulbs = R("Bulbs");
             strips = R("Strips");
             beacons = R("Beacons");
@@ -35,15 +48,73 @@ namespace LT
             meters.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             baseScale = model.localScale;
             basePos = model.localPosition;
-            glow = mouth.GetComponentInChildren<Light>();
         }
+        /// Swap to a bigger, shinier Gus.
+        public void Evolve(int f)
+        {
+            if (f == form && f > 0) return;
+            Transform body = model;
+            for (int i = Mathf.Min(f, forms.Length) - 1; i >= 0; i--)
+                if (forms[i])
+                {
+                    body = forms[i];
+                    break;
+                }
+            int have = 0;
+            for (int i = 0; i < Mathf.Min(f, forms.Length); i++)
+                if (forms[i])
+                    have = i + 1;
+            if (body != model)
+            {
+                model.localScale = baseScale;
+                model.localPosition = basePos;
+                model.gameObject.SetActive(false);
+                body.gameObject.SetActive(true);
+                model = body;
+                Rig();
+            }
+            // forms without their own model grow instead
+            float grow = 1 + .1f * (f - have);
+            baseScale = model.localScale = baseScale * (grow / Mathf.Max(.01f, growNow));
+            growNow = grow;
+            form = f;
+            Fit();
+        }
+        // each form's real size: how wide and how tall it is next to the original
+        static readonly float[] FormWide = { 1, 1.08f, 1.16f, 1.16f, 1.82f }, FormTall = { 1, 1.08f, 1.16f, 1.25f, 1.4f };
+        float wide = 1, tall = 1;
+        Vector3 chuteHome;
+        /// The collider you bump into, the box you aim at and the chute all follow Gus as he grows.
+        void Fit()
+        {
+            int k = Mathf.Clamp(form, 0, FormWide.Length - 1);
+            wide = FormWide[k] * growNow;
+            tall = FormTall[k] * growNow;
+            if (!col)
+            {
+                var g = GameObject.Find("GusCol");
+                col = g ? g.GetComponent<BoxCollider>() : null;
+            }
+            if (col)
+            {
+                col.size = new Vector3(4.4f * wide, 2.9f * tall, 2.3f * Mathf.Min(tall, 1.3f));
+                col.transform.position = new Vector3(transform.position.x, 1.4f * tall, -46.7f - (Mathf.Min(tall, 1.3f) - 1) * 1.1f);
+            }
+            if (chute)
+            {
+                if (chuteHome == Vector3.zero) chuteHome = chute.localPosition;
+                chute.localPosition = new Vector3(chuteHome.x * Mathf.Max(1, wide * .95f), chuteHome.y * tall, chuteHome.z);
+            }
+        }
+        BoxCollider col;
+        float growNow = 1;
         Renderer R(string n) => rig[n] ? rig[n].GetComponent<Renderer>() : null;
 
         public bool Aimed(Ray r)
         {
             var local = new Ray(transform.InverseTransformPoint(r.origin), transform.InverseTransformDirection(r.direction));
-            return new Bounds(new Vector3(0, 1.45f, .2f), new Vector3(4.6f, 3.3f, 2.2f)).IntersectRay(local, out float d) &&
-                   d < 5.2f;
+            return new Bounds(new Vector3(0, 1.45f * tall, .2f), new Vector3(4.6f * wide, 3.3f * tall, 2.2f)).IntersectRay(local, out float d) &&
+                   d < 5.2f + (wide - 1) * 1.5f;
         }
         public bool Eating => feeding;
         public bool EatingGold { get; private set; }
@@ -55,6 +126,7 @@ namespace LT
             if (f) idle = 0;
         }
 
+        float burp;
         public void Chew(long n, bool gold, bool big = false)
         {
             heat = Mathf.Min(1, heat + (big ? .6f : .06f));
@@ -66,6 +138,12 @@ namespace LT
             EatingGold = gold;
             if (gold) Vfx.Spark(mouth.position, 6, Vfx.Gold, 3);
             Sfx.Play(big ? "chomp" : "shred", big ? 1 : .55f, .1f);
+            burp += big ? 1 : .004f;
+            if (burp >= 1 && !big)
+            {
+                burp = 0;
+                Sfx.Play("gus_burp", .7f, .12f);
+            }
             if (big)
             {
                 Vfx.Spark(mouth.position + transform.forward, 30, Vfx.Mint, 4, .25f);

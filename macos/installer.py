@@ -4,7 +4,7 @@
 # ///
 """Builds the installer window. You install the game by dragging it into Gus's mouth, where the Applications folder is.
 
-  uv run macos/installer.py "Builds/LegalTenderizer.app" out.dmg      or a .png, to see only the picture"""
+  uv run macos/installer.py "Builds/LegalTenderizer2.app" out.dmg      or a .png, to see only the picture"""
 import argparse, plistlib, tempfile
 from pathlib import Path
 
@@ -54,7 +54,7 @@ def build(app, output):
         im = picture()
         im.resize(WINDOW, Image.LANCZOS).save(f'{tmp}/gus.png', dpi=(72, 72))
         im.save(f'{tmp}/gus@2x.png', dpi=(144, 144))
-        dmgbuild.build_dmg(str(output), 'Legal Tenderizer', settings={
+        dmgbuild.build_dmg(str(output), 'Legal Tenderizer 2', settings={
             'format': 'UDZO', 'filesystem': 'HFS+', 'files': [str(app)], 'symlinks': {'Applications': '/Applications'},
             'icon': str(app / 'Contents/Resources' / icon), 'icon_locations': {app.name: GAME, 'Applications': MOUTH},
             'window_rect': ((180, 120), WINDOW), 'background': f'{tmp}/gus.png', 'default_view': 'icon-view', 'icon_size': 92,

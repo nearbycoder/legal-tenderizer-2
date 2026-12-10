@@ -45,7 +45,7 @@ namespace LT
             for (int i = 0; i < pool.Length; i++) pool[i] = Source(false);
             now = Source(true);
             before = Source(true);
-            room = Loop("amb");
+            room = Loop(Wing.Cur.amb);
             // Browsers unpack sounds in the background and skip any that are not ready, so they are all fetched up front.
             if (Application.platform == RuntimePlatform.WebGLPlayer) Resources.LoadAll<AudioClip>("Audio");
         }
@@ -121,43 +121,25 @@ namespace LT
         }
 
         // ---------------- music ----------------
-        /// What should be playing: "menu", "game", "finale" or nothing.
+        /// What should be playing: "menu", "game" (the wing's theme), "boss", "finale" or nothing.
         public static string Music = "";
-        /// Every floor of the bank has a theme. Reaching it plays the theme, and after that it joins the rotation.
-        static readonly string[] Floors = { "vault", "savings", "vault", "offshore", "temple" };
+        /// Set while a security event is on: the tense loop plays over the wing.
+        public static bool Heat;
         AudioSource now, before;
         AudioHandle room;
         string playing = "";
-        int floor, turn;
-        float played;
 
         static AudioClip Track(string name)
         {
             var c = Resources.Load<AudioClip>("Score/" + name);
-            return c ? c
-                     : Resources.Load<AudioClip>("Audio/" + (name == "menu"     ? "music_menu"
-                                                             : name == "finale" ? "music_end"
-                                                                                : "music_game"));
+            return c ? c : Resources.Load<AudioClip>("Audio/music_" + name);
         }
-        string Wanted()
+        static string Wanted()
         {
-            if (Music != "game")
-            {
-                floor = -1;
-                return Music;
-            }
-            int deepest = World.I ? Mathf.Clamp(World.I.seenLevel, 0, Floors.Length - 1) : 0;
-            if (deepest > floor)
-            {
-                floor = turn = deepest;
-                played = 0;
-            }
-            else if (played > 235)
-            {
-                turn = (turn + 1) % (floor + 1);
-                played = 0;
-            }
-            return Floors[turn];
+            if (Music != "game") return Music;
+            if (Heat) return "heat";
+            if (Ui.I && (Ui.I.screen == "market" || Ui.I.screen == "crew")) return "shop";
+            return Wing.Cur.music;
         }
         void Update()
         {
@@ -168,7 +150,6 @@ namespace LT
                     if (h != room) h.Set(0, 1);
             room.Set(Music == "game" ? 1 : 0, 1);
 
-            played += dt;
             string want = Wanted();
             if (want != playing)
             {

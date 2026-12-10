@@ -36,12 +36,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download -p LegalTenderizer-Web.zip
-          unzip -q LegalTenderizer-Web.zip -d site/play
+          gh release download -p LegalTenderizer2-Web.zip
+          unzip -q LegalTenderizer2-Web.zip -d site/play
       - name: Add the trailer
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download trailer -p trailer.mp4 -D site
+        run: gh release download trailer -p trailer.mp4 -D site/media
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

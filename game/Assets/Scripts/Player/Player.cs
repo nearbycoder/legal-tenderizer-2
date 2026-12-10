@@ -16,6 +16,8 @@ namespace LT
         public float yaw, pitch, fuel = 1;
         public bool jetting, sprinting, crouching;
         public Transform riding;
+        /// Engine rumble while driving.
+        public float ExtraShake;
         float coyote, buffer, eye = 1.62f, dip, dipV, bobT, tilt, fov, step, flyT, shake;
         Vector3 lastPos;
         public float Bob => bobT;
@@ -77,6 +79,18 @@ namespace LT
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -88, 88);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
+            if (Dozer.Driving)
+            {
+                cc.enabled = false;
+                transform.position = Dozer.I.Seat - Vector3.up * .4f;
+                cc.enabled = true;
+                vel = Vector3.zero;
+                lastPos = transform.position;
+                grounded = true;
+                Speed01 = 0;
+                CameraRig(dt, 0);
+                return;
+            }
             if (riding)
             {
                 if (In.JumpDown)
@@ -188,7 +202,8 @@ namespace LT
             if (step > (sprinting ? 2.3f : 1.7f))
             {
                 step = 0;
-                Sfx.Play(Pile.I.CountAt(pos.x, pos.z) > 0 && Pile.InBounds(pos.x, pos.z) ? "step_paper" : "step", .5f);
+                Sfx.Play(Pile.I.CountAt(pos.x, pos.z) > 0 && Pile.InBounds(pos.x, pos.z) ? "step_paper"
+                         : pos.z < -31.8f ? "footstep_carpet" : Wing.Index >= 2 ? "footstep_concrete" : "step", .5f);
             }
             CameraRig(dt, m.x);
         }
@@ -228,7 +243,7 @@ namespace LT
             tilt = Mathf.Lerp(tilt, -strafe * 1.1f, 1 - Mathf.Exp(-7 * dt));
             shake = Mathf.MoveTowards(shake, 0, dt * 2.2f);
             float bob = Settings.Bob ? Speed01 : 0;
-            var sh = shake * shake * Settings.Shake;
+            var sh = (shake * shake + ExtraShake * 40) * Settings.Shake;
             head.localPosition =
                 new Vector3(Mathf.Cos(bobT * .5f) * .022f * bob, eye + dip * .30f + Mathf.Sin(bobT) * .030f * bob, 0);
             head.localRotation = Quaternion.Euler(pitch + (Mathf.PerlinNoise(Time.time * 24, 0) - .5f) * 6 * sh,

@@ -13,7 +13,8 @@ namespace LT.EditorTools
     /// Unity -batchmode -quit -projectPath game -executeMethod LT.EditorTools.Builder.Mac   (or Windows, Linux, Web)
     public static class Builder
     {
-        const string Scene = "Assets/Scenes/Game.unity";
+        /// Every wing is its own scene; the first one also holds the title menu.
+        static string[] Scenes => Enumerable.Range(0, Wing.All.Length).Select(SceneBuilder.ScenePath).ToArray();
 
         /// Rebuilds the scene from code first, then the Mac app.
         public static void Cli()
@@ -23,11 +24,11 @@ namespace LT.EditorTools
         }
 
         [MenuItem("Legal Tenderizer/Build/Mac")]
-        public static void Mac() => Player(BuildTarget.StandaloneOSX, "LegalTenderizer.app");
+        public static void Mac() => Player(BuildTarget.StandaloneOSX, "LegalTenderizer2.app");
         [MenuItem("Legal Tenderizer/Build/Windows")]
-        public static void Windows() => Player(BuildTarget.StandaloneWindows64, "Windows/Legal Tenderizer.exe");
+        public static void Windows() => Player(BuildTarget.StandaloneWindows64, "Windows/Legal Tenderizer 2.exe");
         [MenuItem("Legal Tenderizer/Build/Linux")]
-        public static void Linux() => Player(BuildTarget.StandaloneLinux64, "Linux/LegalTenderizer.x86_64");
+        public static void Linux() => Player(BuildTarget.StandaloneLinux64, "Linux/LegalTenderizer2.x86_64");
 
         [MenuItem("Legal Tenderizer/Build/Web")]
         public static void Web()
@@ -48,7 +49,7 @@ namespace LT.EditorTools
         {
             bool sim = Environment.GetEnvironmentVariable("LT_SIM") == "1";
             var ios = NamedBuildTarget.iOS;
-            PlayerSettings.SetApplicationIdentifier(ios, "com.nearbycoder.legaltenderizer");
+            PlayerSettings.SetApplicationIdentifier(ios, "com.nearbycoder.legaltenderizer2");
             PlayerSettings.SetScriptingBackend(ios, ScriptingImplementation.IL2CPP);
             PlayerSettings.iOS.sdkVersion = sim ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
             PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
@@ -83,7 +84,7 @@ namespace LT.EditorTools
         public static void Android()
         {
             var android = NamedBuildTarget.Android;
-            PlayerSettings.SetApplicationIdentifier(android, "com.nearbycoder.legaltenderizer");
+            PlayerSettings.SetApplicationIdentifier(android, "com.nearbycoder.legaltenderizer2");
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.bundleVersionCode = int.Parse(Environment.GetEnvironmentVariable("LT_BUILD") ?? "1");
@@ -118,7 +119,7 @@ namespace LT.EditorTools
             var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
             ps.FindProperty("androidPredictiveBackSupport").boolValue = false;
             ps.ApplyModifiedPropertiesWithoutUndo();
-            Player(BuildTarget.Android, "Android/LegalTenderizer.apk");
+            Player(BuildTarget.Android, "Android/LegalTenderizer2.apk");
         }
 
         static void Sideways()
@@ -173,7 +174,7 @@ namespace LT.EditorTools
                                            Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds")),
                                        name);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = path,
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Scenes, locationPathName = path,
                                                                        target = target, targetGroup = group });
             Debug.Log(
                 $"LT BUILD {target} {r.summary.result} {r.summary.totalSize / 1000000}MB errors {r.summary.totalErrors} time {r.summary.totalTime}");

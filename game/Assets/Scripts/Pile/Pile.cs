@@ -33,7 +33,7 @@ namespace LT
         public Vector4[] gold = new Vector4[32];
         public int goldCount;
         public bool allGold;
-        public static readonly double[] DenomValue = { 1, 3, 10, 34, 120 };
+        public static double[] DenomValue => VaultLayout.DenomValue;
         bool dirty = true;
         int4 region;
         float simAcc;
@@ -76,9 +76,10 @@ namespace LT
 
         static float Dunes(float2 p)
         {
-            float h = 0.55f + 0.95f * noise.snoise(p * 0.045f + 3.1f) + 0.45f * noise.snoise(p * 0.11f - 7.7f) +
-                      0.16f * noise.snoise(p * 0.27f);
-            h += math.smoothstep(-32f, 26f, p.y) * 2.3f; // the pile climbs toward the far wall
+            float2 o = Wing.Index * new float2(17.3f, -9.1f);
+            float h = 0.55f + VaultLayout.DuneAmp * (0.95f * noise.snoise(p * 0.045f + 3.1f + o) +
+                                                     0.45f * noise.snoise(p * 0.11f - 7.7f + o) + 0.16f * noise.snoise(p * 0.27f));
+            h += math.smoothstep(-32f, 26f, p.y) * VaultLayout.DuneRise; // the pile climbs toward the far wall
             float lip = math.saturate((p.y + 32f) / 6f);
             h = math.lerp(0.12f, h, lip); // meets the lobby floor flush
             return math.max(h, 0.06f);
@@ -94,7 +95,7 @@ namespace LT
                 for (int x = 0; x < N; x++)
                 {
                     int i = VaultLayout.Idx(x, y);
-                    depth[i] = Dunes(VaultLayout.CellPos(x, y)) - floorH[i];
+                    depth[i] = math.max(0, Dunes(VaultLayout.CellPos(x, y)) - floorH[i]); // a floor above the dunes holds nothing, not negative money
                     vol += depth[i];
                 }
             BundlesPerMeter = (float)(VaultLayout.TotalBundles / vol);
@@ -117,11 +118,11 @@ namespace LT
         }
         public void ScatterGold(uint seed)
         {
-            var r = new Unity.Mathematics.Random(seed);
+            var r = new Unity.Mathematics.Random(seed + (uint)Wing.Index * 7919u);
             goldCount = 32;
             for (int i = 0; i < goldCount; i++)
             {
-                int lvl = i < 9 ? -1 : (i - 9) % 5;
+                int lvl = i < 9 ? -1 : (i - 9) % VaultLayout.Levels;
                 float h = lvl < 0 ? 28 : VaultLayout.LevelHalf[lvl] - 2;
                 var p = r.NextFloat2(-h, h);
                 if (i < 3) p = new float2(r.NextFloat(-12, 12), -24 + i * 6);
@@ -214,7 +215,8 @@ namespace LT
         {
             job.Complete();
             var h = new Haul { from = at };
-            if (amount <= 0) return h;
+            // once every vault is empty the pile is only a stage for the timelapse replay: nobody gets to dig in it
+            if (amount <= 0 || Game.I && Game.I.cleared) return h;
             var c = ToCell(at.x, at.z);
             int r = math.max(0, (int)math.ceil(radius / VaultLayout.Cell));
             double sumW = 0;

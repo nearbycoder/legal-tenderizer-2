@@ -14,7 +14,26 @@ namespace LT
         Move,
         Drones,
         Luck,
-        Boosts
+        Boosts,
+        Cannon,
+        Dozer,
+        Hopper,
+        Harvester,
+        Claw,
+        Gantry,
+        Magnet,
+        Crew,
+        Belts,
+        Heat
+    }
+    /// The four ways to move money, plus everything that helps all of them.
+    public enum Pillar
+    {
+        Paws,
+        Wheels,
+        Claw,
+        Crew,
+        Shared
     }
     public enum Stat
     {
@@ -73,6 +92,45 @@ namespace LT
         ChestCash,
         Discount,
         GoldMult,
+        // ---- sequel ----
+        CannonRate,
+        CannonRange,
+        CannonWidth,
+        BarrageCd,
+        BarragePower,
+        DozerRate,
+        DozerWidth,
+        DozerSpeed,
+        HopperCap,
+        DumpSpeed,
+        NitroCd,
+        NitroPower,
+        NitroTime,
+        ReelRate,
+        ClawSize,
+        ClawRadius,
+        ClawSpeed,
+        ClawCount,
+        MagnetPower,
+        JackpotCd,
+        JackpotSize,
+        AutoClaw,
+        CrewCount,
+        CrewRate,
+        BeltCount,
+        BeltRate,
+        OfflineRate,
+        OfflineHours,
+        OvertimeCd,
+        OvertimeTime,
+        TubeRate,
+        GusForm,
+        ComboMax,
+        ComboBuild,
+        HeatResist,
+        HeatPay,
+        ContractPay,
+        NotesGain,
         // unlock flags
         UArmful,
         UBucket,
@@ -86,6 +144,19 @@ namespace LT
         URally,
         UPump,
         UFrenzy,
+        UCannon,
+        UBarrage,
+        UDozer,
+        UNitro,
+        UHarvester,
+        UAutoDump,
+        UClaw,
+        UJackpot,
+        UMagnet,
+        UCrew,
+        UBelts,
+        UOvertime,
+        UTubes,
         Count
     }
     public enum Op
@@ -172,6 +243,44 @@ namespace LT
             B(Stat.ChestCash, 1);
             B(Stat.Discount, .2);
             B(Stat.GoldMult, 1);
+            B(Stat.CannonRate, 5.5e6);
+            B(Stat.CannonRange, 9);
+            B(Stat.CannonWidth, 1.3);
+            B(Stat.BarrageCd, 40);
+            B(Stat.BarragePower, 4);
+            B(Stat.DozerRate, 3e6);
+            B(Stat.DozerWidth, 1.6);
+            B(Stat.DozerSpeed, 5.5);
+            B(Stat.HopperCap, 2e7);
+            B(Stat.DumpSpeed, 1);
+            B(Stat.NitroCd, 30);
+            B(Stat.NitroPower, 2);
+            B(Stat.NitroTime, 5);
+            B(Stat.ReelRate, 1);
+            B(Stat.ClawSize, 2.5e7);
+            B(Stat.ClawRadius, 1.6);
+            B(Stat.ClawSpeed, 1);
+            B(Stat.ClawCount, 1);
+            B(Stat.MagnetPower, 1);
+            B(Stat.JackpotCd, 50);
+            B(Stat.JackpotSize, 4);
+            B(Stat.AutoClaw, 0);
+            B(Stat.CrewCount, 1);
+            B(Stat.CrewRate, 2.5e5);
+            B(Stat.BeltCount, 1);
+            B(Stat.BeltRate, 2.5e6);
+            B(Stat.OfflineRate, .25);
+            B(Stat.OfflineHours, 2);
+            B(Stat.OvertimeCd, 90);
+            B(Stat.OvertimeTime, 12);
+            B(Stat.TubeRate, 1);
+            B(Stat.GusForm, 0);
+            B(Stat.ComboMax, .5);
+            B(Stat.ComboBuild, 1);
+            B(Stat.HeatResist, 0);
+            B(Stat.HeatPay, 1);
+            B(Stat.ContractPay, 1);
+            B(Stat.NotesGain, 1);
         }
         public void Clear()
         {
@@ -215,11 +324,12 @@ namespace LT
 
     public static class Num
     {
-        static readonly string[] S = { "", "k", "m", "b", "t", "qa", "qi", "sx", "sp", "oc" };
+        static readonly string[] S = { "", "k", "m", "b", "t", "qa", "qi", "sx", "sp", "oc", "no", "dc", "ud", "dd", "td", "qad", "qid", "sxd", "spd", "ocd", "nod", "vg" };
         public static string Short(double v)
         {
             if (v < 0) return "-" + Short(-v);
             if (v < 1000) return v < 100 && v % 1 > .004 ? v.ToString("0.##") : v.ToString("0");
+            if (v >= 1e66) return v.ToString("0.00e0");
             int i = 0;
             while (v >= 1000 && i < S.Length - 1)
             {

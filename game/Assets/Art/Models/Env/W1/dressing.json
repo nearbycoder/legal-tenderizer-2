@@ -1,0 +1,590 @@
+{
+ "model": "Env/W1/Dressing",
+ "props": [
+  {
+   "name": "Sign_Wing",
+   "pos": [
+    0,
+    9.7,
+    31.14
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "hangs on the +z wall above the money, in front of the frieze"
+  },
+  {
+   "name": "Sign_L0",
+   "pos": [
+    0,
+    -1.6,
+    31.7
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L1",
+   "pos": [
+    0,
+    -5.6,
+    23.7
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "Sign_L2",
+   "pos": [
+    15.7,
+    -9.6,
+    0
+   ],
+   "yaw": -90,
+   "shadows": true,
+   "note": "on the riser of its level"
+  },
+  {
+   "name": "BookingDesk",
+   "pos": [
+    12.6,
+    0,
+    -37.6
+   ],
+   "yaw": -90,
+   "box": [
+    2.7,
+    1.35,
+    1.0
+   ],
+   "boxCenter": [
+    0,
+    0.68,
+    0
+   ],
+   "shadows": true,
+   "note": "replaces LT1 GuardDesk spot"
+  },
+  {
+   "name": "HeightChart",
+   "pos": [
+    -15.96,
+    0,
+    -35.2
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "flat on the lobby side wall"
+  },
+  {
+   "name": "EvidenceShelf",
+   "pos": [
+    -13.2,
+    0,
+    -47.5
+   ],
+   "yaw": 0,
+   "box": [
+    2.0,
+    2.2,
+    0.6
+   ],
+   "shadows": true
+  },
+  {
+   "name": "EvidenceShelf",
+   "pos": [
+    -23.4,
+    -8.0,
+    6
+   ],
+   "yaw": 90,
+   "box": [
+    2.0,
+    2.2,
+    0.6
+   ],
+   "shadows": true
+  },
+  {
+   "name": "EvidenceShelf",
+   "pos": [
+    15.4,
+    -12.0,
+    -4
+   ],
+   "yaw": -90,
+   "box": [
+    2.0,
+    2.2,
+    0.6
+   ],
+   "shadows": true
+  },
+  {
+   "name": "EvidenceShelf",
+   "pos": [
+    14.0,
+    0,
+    -47.5
+   ],
+   "yaw": 0,
+   "box": [
+    2.0,
+    2.2,
+    0.6
+   ],
+   "shadows": true
+  },
+  {
+   "name": "EvidenceCage",
+   "pos": [
+    -22,
+    -8.0,
+    -10
+   ],
+   "yaw": 90,
+   "box": [
+    3,
+    2.4,
+    2
+   ],
+   "shadows": true,
+   "note": "pit reveal on EXHIBIT B, hugging the riser"
+  },
+  {
+   "name": "EvidenceCage",
+   "pos": [
+    21.8,
+    -8.0,
+    12
+   ],
+   "yaw": -90,
+   "box": [
+    3,
+    2.4,
+    2
+   ],
+   "shadows": true,
+   "note": "pit reveal on EXHIBIT B, hugging the riser"
+  },
+  {
+   "name": "EvidenceCart",
+   "pos": [
+    -5.6,
+    0,
+    -34.2
+   ],
+   "yaw": 200,
+   "box": [
+    1.1,
+    1.0,
+    0.6
+   ],
+   "shadows": true,
+   "note": "replaces LT1 Trolley spot"
+  },
+  {
+   "name": "TapePost",
+   "pos": [
+    -14.6,
+    0,
+    -43.1
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "tape runs 2.2 m to its -x (Blender +x); chain posts like LT1 Post/Rope"
+  },
+  {
+   "name": "TapePost",
+   "pos": [
+    -14.6,
+    0,
+    -39.9
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "tape runs 2.2 m to its -x (Blender +x); chain posts like LT1 Post/Rope"
+  },
+  {
+   "name": "TapePost",
+   "pos": [
+    -2.2,
+    -4.0,
+    -28.8
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "tape runs 2.2 m to its -x (Blender +x); chain posts like LT1 Post/Rope"
+  },
+  {
+   "name": "TapePost",
+   "pos": [
+    4.6,
+    -12.0,
+    3.0
+   ],
+   "yaw": 0,
+   "shadows": true,
+   "note": "tape runs 2.2 m to its -x (Blender +x); chain posts like LT1 Post/Rope"
+  },
+  {
+   "name": "Beacon_Red",
+   "pos": [
+    -20,
+    9.0,
+    31.95
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "rotate child mesh about local Y for a strobe; point light #FF2238"
+  },
+  {
+   "name": "Beacon_Red",
+   "pos": [
+    4,
+    9.0,
+    31.95
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "rotate child mesh about local Y for a strobe; point light #FF2238"
+  },
+  {
+   "name": "Beacon_Red",
+   "pos": [
+    31.95,
+    9.0,
+    -12
+   ],
+   "yaw": -90,
+   "shadows": true,
+   "note": "rotate child mesh about local Y for a strobe; point light #FF2238"
+  },
+  {
+   "name": "Beacon_Red",
+   "pos": [
+    31.95,
+    9.0,
+    20
+   ],
+   "yaw": -90,
+   "shadows": true,
+   "note": "rotate child mesh about local Y for a strobe; point light #FF2238"
+  },
+  {
+   "name": "Beacon_Blue",
+   "pos": [
+    -4,
+    9.0,
+    31.95
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "point light #2C66FF"
+  },
+  {
+   "name": "Beacon_Blue",
+   "pos": [
+    20,
+    9.0,
+    31.95
+   ],
+   "yaw": 180,
+   "shadows": true,
+   "note": "point light #2C66FF"
+  },
+  {
+   "name": "Beacon_Blue",
+   "pos": [
+    -31.95,
+    9.0,
+    -12
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "point light #2C66FF"
+  },
+  {
+   "name": "Beacon_Blue",
+   "pos": [
+    -31.95,
+    9.0,
+    20
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "point light #2C66FF"
+  },
+  {
+   "name": "Corkboard",
+   "pos": [
+    -15.95,
+    1.8,
+    -44.2
+   ],
+   "yaw": 90,
+   "shadows": true,
+   "note": "wall-mounted, origin at its centre"
+  },
+  {
+   "name": "Bench",
+   "pos": [
+    -15.95,
+    0,
+    -38.6
+   ],
+   "yaw": 90,
+   "box": [
+    2.2,
+    0.9,
+    0.5
+   ],
+   "boxCenter": [
+    0,
+    0.45,
+    0.25
+   ],
+   "shadows": true
+  },
+  {
+   "name": "FileCabinet",
+   "pos": [
+    15.4,
+    0,
+    -44.0
+   ],
+   "yaw": -90,
+   "box": [
+    0.5,
+    1.4,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "FileCabinet",
+   "pos": [
+    -15.5,
+    -12.0,
+    8
+   ],
+   "yaw": 90,
+   "box": [
+    0.5,
+    1.4,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "FileCabinet",
+   "pos": [
+    -15.5,
+    -12.0,
+    7.4
+   ],
+   "yaw": 90,
+   "box": [
+    0.5,
+    1.4,
+    0.7
+   ],
+   "shadows": true
+  },
+  {
+   "name": "Cruiser",
+   "pos": [
+    -11.2,
+    0,
+    -35.6
+   ],
+   "yaw": 152,
+   "box": [
+    2.0,
+    1.6,
+    4.9
+   ],
+   "shadows": true,
+   "note": "hero vehicle; light bar lights #FF2238 / #2C66FF"
+  }
+ ],
+ "lights": [
+  {
+   "pos": [
+    -20,
+    9.1,
+    31.5
+   ],
+   "color": "#FF2238",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    4,
+    9.1,
+    31.5
+   ],
+   "color": "#FF2238",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -4,
+    9.1,
+    31.5
+   ],
+   "color": "#2C66FF",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    20,
+    9.1,
+    31.5
+   ],
+   "color": "#2C66FF",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    31.5,
+    9.1,
+    -12
+   ],
+   "color": "#FF2238",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -31.5,
+    9.1,
+    -12
+   ],
+   "color": "#2C66FF",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    31.5,
+    9.1,
+    20
+   ],
+   "color": "#FF2238",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -31.5,
+    9.1,
+    20
+   ],
+   "color": "#2C66FF",
+   "intensity": 14,
+   "range": 9,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -10.9,
+    1.7,
+    -36.2
+   ],
+   "color": "#FF2238",
+   "intensity": 6,
+   "range": 5,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -11.5,
+    1.7,
+    -35.0
+   ],
+   "color": "#2C66FF",
+   "intensity": 6,
+   "range": 5,
+   "type": "Point",
+   "strobe": true
+  },
+  {
+   "pos": [
+    -16,
+    11.5,
+    -16
+   ],
+   "color": "#CFE6FF",
+   "intensity": 70,
+   "range": 24,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    16,
+    11.5,
+    -16
+   ],
+   "color": "#CFE6FF",
+   "intensity": 70,
+   "range": 24,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    -16,
+    11.5,
+    16
+   ],
+   "color": "#CFE6FF",
+   "intensity": 70,
+   "range": 24,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    16,
+    11.5,
+    16
+   ],
+   "color": "#CFE6FF",
+   "intensity": 70,
+   "range": 24,
+   "type": "Point"
+  },
+  {
+   "pos": [
+    0,
+    11.5,
+    0
+   ],
+   "color": "#CFE6FF",
+   "intensity": 70,
+   "range": 24,
+   "type": "Point"
+  }
+ ]
+}

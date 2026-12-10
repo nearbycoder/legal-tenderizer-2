@@ -11,7 +11,11 @@ namespace LT
         public int slot;
         public float work, swing, charge, pound, over, throwT = 9, lookClick;
         public bool slamming, aimRally, atGus, overSpun;
-        public readonly float[] cd = new float[5];
+        public const int Slots = 7, Sigs = 9;
+        public readonly float[] cd = new float[Sigs];
+        public float barrage, overtime, nitro;
+        public bool jackpotArmed;
+        float cannonAcc, cannonVis;
         public Vector3 hit;
         public bool hasHit;
         public float arc;
@@ -22,14 +26,21 @@ namespace LT
         float swingLen = 1;
         AudioHandle suck, shred;
         double flowing;
-        public static readonly Stat[] SigStat = { Stat.UArmful, Stat.UHeave, Stat.UPound, Stat.UOverload, Stat.URally },
-                                      CdStat = { Stat.ArmfulCd, Stat.HeaveCd, Stat.PoundCd, Stat.OverCd, Stat.RallyCd };
-        public static readonly string[] SigName = { "ARMFUL", "HEAVE", "GROUND POUND", "OVERLOAD", "RALLY" };
-        static readonly Stat[] UnlockStat = { Stat.Count, Stat.UBucket, Stat.UShovel, Stat.UVacuum, Stat.UDrones };
+        public static readonly Stat[] SigStat = { Stat.UArmful,  Stat.UHeave,  Stat.UPound, Stat.UOverload, Stat.UBarrage,
+                                                  Stat.UJackpot, Stat.URally,  Stat.UOvertime, Stat.UNitro },
+                                      CdStat = { Stat.ArmfulCd,  Stat.HeaveCd, Stat.PoundCd, Stat.OverCd, Stat.BarrageCd,
+                                                 Stat.JackpotCd, Stat.RallyCd, Stat.OvertimeCd, Stat.NitroCd };
+        public static readonly string[] SigName = { "ARMFUL",  "HEAVE", "GROUND POUND", "OVERLOAD", "BARRAGE",
+                                                    "JACKPOT", "RALLY", "OVERTIME",     "NITRO" };
+        public static readonly string[] SlotName = { "Paws", "Pail", "Shovel", "Vacuum", "Money Cannon", "Claw Remote", "Whistle" };
+        static readonly Stat[] UnlockStat = { Stat.Count, Stat.UBucket, Stat.UShovel, Stat.UVacuum, Stat.UCannon, Stat.UClaw,
+                                              Stat.UDrones };
         void Awake() => I = this;
-        public bool Owned(int s) => s == 0 || Game.I.St.Has(UnlockStat[s]);
-        public bool SigOwned(int s) => Game.I.St.Has(SigStat[s]);
+        public bool Owned(int s) => s == 0 || s < Slots && (Game.I.St.Has(UnlockStat[s]) || s == 6 && Game.I.St.Has(Stat.UCrew));
+        public bool SigOwned(int s) => s >= 0 && s < Sigs && Game.I.St.Has(SigStat[s]);
         public float CdFrac(int s) => Mathf.Clamp01(cd[s] / Mathf.Max(.1f, Game.I.St.F(CdStat[s])));
+        /// The signature move a tool slot's alternate button fires.
+        public static int SigOf(int slot) => slot;
         public bool UsesBag => slot >= 1 && slot <= 3;
         Game G => Game.I;
         Player P => Player.I;
@@ -58,18 +69,21 @@ namespace LT
             int s = In.Slot;
             if (s >= 0) Select(s);
             int cy = In.Cycle;
-            if (cy != 0)
+            if (cy != 0 && !Dozer.Driving)
             {
                 int k = slot;
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < Slots; i++)
                 {
-                    k = (k + cy + 5) % 5;
+                    k = (k + cy + Slots) % Slots;
                     if (Owned(k)) break;
                 }
                 Select(k);
             }
             float warp = G.Mult("warp");
-            for (int i = 0; i < 5; i++)
+            barrage = Mathf.Max(0, barrage - dt);
+            overtime = Mathf.Max(0, overtime - dt);
+            nitro = Mathf.Max(0, nitro - dt);
+            for (int i = 0; i < Sigs; i++)
                 if (cd[i] > 0)
                 {
                     cd[i] -= dt * warp;
@@ -84,10 +98,22 @@ namespace LT
             fullTip -= dt;
             float reach = G.St.F(Stat.Reach) + .5f;
             if (slot == 3) reach = G.St.F(Stat.VacRange) + 1;
-            if (slot == 4) reach = 60;
+            if (slot == 4) reach = G.St.F(Stat.CannonRange) + 1;
+            if (slot >= 5) reach = 90;
             hasHit = Pile.I.Raycast(P.Aim, reach, out hit) && (Pile.I.CountAt(hit.x, hit.z) > 0 || Near(ref hit));
             var gus = Shredder.I;
             atGus = gus && gus.Aimed(P.Aim);
+            if (Dozer.Driving)
+            {
+                hasHit = false;
+                atGus = false;
+                depositing = false;
+                if (gus) gus.Feeding(false);
+                work = Mathf.Lerp(work, 0, 1 - Mathf.Exp(-9 * dt));
+                Loops();
+                Signature(dt);
+                return;
+            }
             bool want = In.Fire && !P.riding;
             float tw = 0;
             depositing = false;
@@ -128,6 +154,16 @@ namespace LT
                         G.S.Inc("vacsec", dt);
                     }
                     break;
+                case 4:
+                    if (want && hasHit) tw = 1;
+                    if (want && hasHit) Cannon(dt);
+                    break;
+                case 5:
+                    if (In.FireDown && hasHit && ClawRig.I) ClawRig.I.Order(hit, true);
+                    break;
+                case 6:
+                    if (In.FireDown && G.St.Has(Stat.UOvertime) && !Overtime()) Sfx.Play("deny", .4f);
+                    break;
                 }
             if (!depositing)
             {
@@ -137,6 +173,19 @@ namespace LT
             work = Mathf.Lerp(work, tw, 1 - Mathf.Exp(-9 * dt));
             Loops();
             Signature(dt);
+        }
+        /// Blow the whistle: the whole crew works three times as hard for a while.
+        public bool Overtime()
+        {
+            if (cd[7] > 0 || !G.St.Has(Stat.UOvertime)) return false;
+            overtime = G.St.F(Stat.OvertimeTime);
+            Used(7);
+            VM.Whistle();
+            Sfx.Play("whistle");
+            Sfx.Play("crew_cheer", .8f);
+            G.S.Inc("overtime");
+            Game.Big("OVERTIME", "The whole crew works three times as hard");
+            return true;
         }
         bool Near(ref Vector3 h)
         {
@@ -153,6 +202,7 @@ namespace LT
             return false;
         }
         AudioHandle jetS;
+        AudioHandle canS;
         void Loops()
         {
             jetS ??= Sfx.Loop("jet");
@@ -160,6 +210,8 @@ namespace LT
             suck ??= Sfx.Loop("vacuum");
             shred ??= Sfx.Loop("grind");
             suck.Set(slot == 3 ? work * .8f : 0, (over > 0 ? 1.35f : 1) * (.9f + work * .12f));
+            canS ??= Sfx.Loop("cannon_suck");
+            canS.Set(slot == 4 ? work * .6f : 0, (barrage > 0 ? 1.25f : 1) * (.92f + work * .1f));
             shred.Set(depositing ? .75f : 0, Shredder.I ? .92f + Shredder.I.heat * .25f : 1);
         }
         bool Room()
@@ -279,6 +331,38 @@ namespace LT
             if (h.gold) Vfx.Spark(hit, 14, Vfx.Gold, 3.5f, .2f);
         }
 
+        /// The Money Cannon inhales a stream and fires it straight down Gus's throat, wherever you are standing.
+        void Cannon(float dt)
+        {
+            G.FlowTick();
+            G.S.Inc("cannonsec", dt);
+            In.Rumble(.1f, barrage > 0 ? .35f : .15f, .08f);
+            cannonAcc += dt;
+            if (cannonAcc < .08f) return;
+            float t = Mathf.Min(cannonAcc, .2f);
+            cannonAcc = 0;
+            double rate = G.St[Stat.CannonRate] * G.CollectMult * (barrage > 0 ? G.St[Stat.BarragePower] : 1);
+            var h = Pile.I.Take(hit, G.St.F(Stat.CannonWidth), Math.Max(1, (long)(rate * t)), true);
+            if (h.count == 0) return;
+            var gus = Shredder.I;
+            var l = new Load();
+            l.Add(h);
+            G.Shred(l, gus.mouth.position, true);
+            gus.Chew(h.count, h.gold);
+            Combo.Fed(dt * 1.6f);
+            G.S.Inc("pillar0");
+            cannonVis += t * (barrage > 0 ? 70 : 34);
+            int n = (int)cannonVis;
+            cannonVis -= n;
+            Fly.Send(hit, G.St.F(Stat.CannonWidth) * .8f, VM.Nozzle, Vector3.zero, n, h.denom, h.gold, .4f, .25f, 1.6f, .5f, .8f);
+            if (n > 0)
+                Fly.Send(VM.Nozzle.position, .1f, gus.mouth, UnityEngine.Random.insideUnitSphere * .5f, Mathf.Max(1, n / 2),
+                         h.denom, h.gold, .55f, 1.2f, 1.1f, 1);
+            if (h.gold) Vfx.Spark(hit, 2, Vfx.Gold, 2.5f);
+            Sfx.Play("cannon_fire", barrage > 0 ? .5f : .28f, .15f);
+            if (n > 0) VM.Toss();
+        }
+
         // ---------------- depositing ----------------
         void Deposit(float dt)
         {
@@ -312,6 +396,7 @@ namespace LT
             Fly.Send(from, .08f, gus.mouth, UnityEngine.Random.insideUnitSphere * .3f, vis, l.denom, l.gold, .34f, .55f, .8f, 1);
             G.Shred(l, gus.mouth.position);
             gus.Chew(l.count, l.gold);
+            Combo.Fed(.25f);
         }
         public void DumpBag(float mult, bool hands)
         {
@@ -349,14 +434,33 @@ namespace LT
                 }
             }
             aimRally = false;
-            if (slot > 4 || !SigOwned(slot))
+            if (Dozer.Driving)
+            {
+                if (In.AltDown && G.St.Has(Stat.UNitro))
+                {
+                    if (cd[8] > 0)
+                        Sfx.Play("deny", .4f);
+                    else
+                    {
+                        nitro = G.St.F(Stat.NitroTime);
+                        Used(8);
+                        G.S.Inc("nitro");
+                        Sfx.Play("boost");
+                        P.Shake(.35f);
+                        Game.Big("NITRO", "Hold on to your hat");
+                    }
+                }
+                return;
+            }
+            int sig = SigOf(slot);
+            if (!SigOwned(sig))
             {
                 charge = 0;
                 return;
             }
-            bool alt = In.Alt, down = In.AltDown, ready = cd[slot] <= 0 && !P.riding;
-            if (down && !ready && slot != 3) Sfx.Play("deny", .4f);
-            switch (slot)
+            bool alt = In.Alt, down = In.AltDown, ready = cd[sig] <= 0 && !P.riding;
+            if (down && !ready && sig != 3) Sfx.Play("deny", .4f);
+            switch (sig)
             {
             case 0:
                 if (down && ready && hasHit)
@@ -430,6 +534,25 @@ namespace LT
                 }
                 break;
             case 4:
+                if (down && ready)
+                {
+                    barrage = 4.5f;
+                    Used(4);
+                    Sfx.Play("cannon_charge");
+                    P.Shake(.4f);
+                    Game.Big("BARRAGE", "Full auto");
+                }
+                break;
+            case 5:
+                if (down && ready && !jackpotArmed)
+                {
+                    jackpotArmed = true;
+                    Used(5);
+                    Sfx.Play("slot_jackpot", .7f);
+                    Game.Big("JACKPOT", "The next drop takes " + Num.Short(G.St[Stat.JackpotSize]) + "x more");
+                }
+                break;
+            case 6:
                 if (alt && ready && hasHit)
                 {
                     aimRally = true;
@@ -442,7 +565,7 @@ namespace LT
                     {
                         Flock.I.Rally(hit);
                         VM.Whistle();
-                        Used(4);
+                        Used(6);
                         Sfx.Play("whistle");
                         Vfx.Ring(hit, Vfx.Gold, 6, 1);
                     }

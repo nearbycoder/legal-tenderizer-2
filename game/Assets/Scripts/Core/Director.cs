@@ -11,6 +11,7 @@ namespace LT
         public bool count;
         public Func<float> f;
         public bool done;
+        public string say;
         public float now;
     }
 
@@ -25,7 +26,8 @@ namespace LT
         public static event Action<Color, float> OnFlash;
         public static void Flash(Color c, float t) => OnFlash?.Invoke(c, t);
         public static bool SkipMenu;
-        float crouchT, sprintT, base0;
+        /// Dev and test runs may start a fresh game in any wing.
+        public static bool DevWing;
         Transform nickel;
         Raccoon paws;
         Vector3 np, home;
@@ -33,47 +35,32 @@ namespace LT
         public int Tasks => T?.Length ?? 0;
         public TaskDef Current => T != null && task < T.Length ? T[task] : null;
         void Awake() { I = this; }
+        public static bool AutoBegin;
+        float radioT = 150;
+        int formSeen = -1;
         void Start()
         {
+            if (Game.Switching) return;
             var g = Game.I;
-            var s = g.S;
             nickel = World.I.nickel;
             paws = nickel.GetComponent<Raccoon>();
             np = home = nickel.position;
-            if (!SkipMenu)
+            if (!SkipMenu && !AutoBegin)
             {
                 np = new Vector3(1.75f, 0, -34.6f);
                 sign = GameObject.Find("Sign_Trust");
                 if (sign) sign.SetActive(false);
             }
-            T = new[] {
-                new TaskDef { text = "Stretch your legs  [MOVE]", icon = "footprints", goal = 8,
-                              f = () => (float)g.S.Get("walk") },
-                new TaskDef { text = "Duck down  [DUCK]", icon = "caret-double-down", f = () => crouchT },
-                new TaskDef { text = "Leg it  [RUN]", icon = "person-simple-run", f = () => sprintT },
-                new TaskDef { text = "Grab cash off the pile. Hold [FIRE]", icon = "hand", goal = 6, count = true,
-                              f = () => (float)g.S.Get("grab") },
-                new TaskDef { text = "Feed it to Gus, the shredder with the eyes. Hold [FIRE]", icon = "gear", goal = 6,
-                              count = true, f = () => g.S.shredded },
-                new TaskDef { text = "Buy an upgrade  [SHOP]", icon = "shopping-bag", f = () => g.S.upgradesBought },
-                new TaskDef { text = "Learn a knack  [KNACKS]", icon = "sparkle", f = () => g.S.knacksLearned },
-                new TaskDef { text = "Aim at the glowing boost bill and press [FIRE]", icon = "lightning",
-                              f = () => (float)g.S.Get("boost") },
-                new TaskDef { text = "Shred 1,000 bundles", icon = "confetti", goal = 1000, count = true,
-                              f = () => g.S.shredded },
-                new TaskDef { text = "Buy ARMFUL, your first signature move", icon = "person-arms-spread",
-                              f = () => g.S.Lvl("armful") },
-                new TaskDef { text = "Get a pail", icon = "pail", f = () => g.S.Lvl("bucket") },
-                new TaskDef { text = "Dig out the chest under the light", icon = "treasure-chest", goal = 100,
-                              f = () => World.I.ChestOpen(0) ? 100 : World.I.ChestDig(0) * 95 },
-                new TaskDef { text = "Get a proper shovel", icon = "shovel", f = () => g.S.Lvl("shovel") },
-                new TaskDef { text = "Hire some Magpies", icon = "drone", f = () => g.S.Lvl("drones") },
-                new TaskDef { text = "Get the vacuum", icon = "vacuum", f = () => g.S.Lvl("vac") },
-                new TaskDef { text = "Clear every last bundle", icon = "broom", goal = 100,
-                              f = () => (float)(100 * (1 - Math.Min(1, Pile.I.Remaining / (double)VaultLayout.TotalBundles))) },
-            };
+            T = Story.Tasks(Wing.Index, this);
             Ui.HudHidden = false;
             LT.Ending.Override = null;
+            chestBeam = null;
+            if (AutoBegin)
+            {
+                AutoBegin = false;
+                Begin(true);
+                return;
+            }
             if (!SkipMenu)
             {
                 Ui.I.Open("menu");
@@ -81,7 +68,6 @@ namespace LT
                 Player.I.enabled = false;
                 ViewModel.I.gameObject.SetActive(false);
             }
-            chestBeam = null;
         }
         public void Begin(bool load)
         {
@@ -89,6 +75,15 @@ namespace LT
             Ui.I.Open(null);
             bool ok = load && g.LoadGame();
             if (!load) Game.WipeSave();
+            if (!ok && Wing.Index != 0 && !DevWing)
+            {
+                // a new heist always starts in the first wing
+                Wing.Index = 0;
+                Wing.Chosen = true;
+                AutoBegin = true;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+                return;
+            }
             if (Record.Crown && !g.S.hats.Contains("crown")) g.S.hats.Add("crown");
             g.playing = true;
             if (sign) sign.SetActive(true);
@@ -102,47 +97,57 @@ namespace LT
             Sfx.Music = "game";
             Ui.I.Open(null);
             Flash(Color.black, 1.2f);
-            if (!ok)
-                StartCoroutine(Intro());
+            formSeen = (int)g.St[Stat.GusForm];
+            if (!ok || g.arrived)
+                StartCoroutine(Arrive(Wing.Index, !ok));
             else
-                Game.Say("Back again? Gus missed you. I also missed you. A normal amount.", 5);
+            {
+                Game.Say(Wing.Index == 0 ? "Back again? Gus missed you. I also missed you. A normal amount."
+                                         : "Welcome back to " + Wing.Cur.The + ". Nobody noticed. Probably.", 5);
+                if (g.AwaySecs > 60 && CrewWorks.I) StartCoroutine(Away(g.AwaySecs));
+            }
         }
-        IEnumerator Intro()
+        IEnumerator Away(double secs)
+        {
+            yield return new WaitForSeconds(2.5f);
+            var g = Game.I;
+            double cash = CrewWorks.I.PayAway(secs);
+            g.AwaySecs = 0;
+            if (cash <= 0) yield break;
+            Sfx.Play("offline_payout");
+            Game.Big("NIGHT SHIFT", "While you were out, the crew shredded " + Num.Money(cash));
+            Vfx.Jackpot(Shredder.I.mouth.position + Vector3.forward);
+            Game.Say("The crew kept at it while you were gone. Gus is in a food coma. A rich one.", 5, "penny");
+        }
+        /// Title card, then the wing's opening scene.
+        IEnumerator Arrive(int w, bool fresh)
         {
             Busy = true;
             Ui.HudHidden = true;
             var pl = Player.I;
+            var g = Game.I;
+            g.arrived = false;
             pl.Teleport(new Vector3(2.4f, .1f, -40.4f));
             pl.yaw = Quaternion.LookRotation(np - pl.transform.position).eulerAngles.y;
             pl.pitch = 8;
-            yield return new WaitForSeconds(.9f);
-            yield return Ui.I.Dialogue(("smile", "We did it. We're IN. A whole vault, just us two."),
-                                       ("wow", "One billion bundles. I counted. Twice. I had a long wait in that vent."),
-                                       ("sly", "Small problem. Every single bill is numbered. Spend one and it's handcuffs."),
-                                       ("talk", "So we don't spend it. We shred it. No evidence, no crime. That's just math."),
-                                       ("smile", "This is Gus. Gus eats money and, for reasons I respect, pays us for it."),
-                                       ("gus_hungry", "Hello. Is it dinner?"),
-                                       ("smile", "It's always dinner, big guy. Go on, partner. Feed him!"));
+            if (w > 0) Sfx.Play("lift_arrive");
+            Ui.I.Title(Wing.Cur.sign);
+            Ui.I.Caption("WING " + (w + 1) + " OF 5", Wing.Cur.place);
+            yield return new WaitForSeconds(2.6f);
+            Ui.I.Title(null);
+            Ui.I.Caption(null, null);
+            yield return new WaitForSeconds(.4f);
+            yield return Ui.I.Dialogue(Story.Intro(w));
             Busy = false;
             Ui.HudHidden = false;
-            Game.Say("Walk around a bit first. Get a feel for crime.", 5);
+            if (w == 0) Game.Say("Walk around a bit first. Get a feel for crime. Again.", 5);
+            g.Save();
         }
         int chat;
-        static readonly string[] Lines = {
-            "I'd help, but I'm management.",
-            "Gus likes the gold ones. They taste of regret.",
-            "If anyone asks, we're the cleaners. Technically true.",
-            "Deeper bundles are worth more. Rich people hide the good stuff at the bottom.",
-            "The flying bills? Grab 'em. Don't overthink it.",
-            "My mom wanted me to be a dentist. Look at me now, Mom.",
-            "Keep moving without a break and you get into the flow. Very spiritual. Very lucrative.",
-            "Found a golden note? Teller machine, over there. Don't ask it questions.",
-            "I've named every bundle. That one's Kevin.",
-            "Half the vault's floor is under the other half. Architects."
-        };
         public void Chat()
         {
-            Game.Say(Lines[chat++ % Lines.Length], 4);
+            var l = Story.Chat(Wing.Index);
+            Game.Say(l[chat++ % l.Length], 4);
             paws.Cheer();
         }
 
@@ -164,16 +169,15 @@ namespace LT
                 return;
             }
             if (Busy) return;
-            if (pl.crouching) crouchT += dt * 2;
-            if (pl.sprinting) sprintT += dt * 1.2f;
+            Beats(g, dt);
             var t = Current;
             if (t != null && !t.done)
             {
                 t.now = Mathf.Max(0, t.f());
                 if (t.now >= t.goal && task < T.Length - 1) StartCoroutine(Done(t));
             }
-            if (task == 7 && World.I.Bills == 0 && !swapping) World.I.SpawnBill(true);
-            bool cb = task == 11 && !World.I.ChestOpen(0);
+            if (Wing.Index == 0 && task == 5 && World.I.Bills == 0 && !swapping) World.I.SpawnBill(true);
+            bool cb = Wing.Index == 0 && task == 10 && !World.I.ChestOpen(0);
             if (cb && !chestBeam)
             {
                 chestBeam = new GameObject("ChestBeam");
@@ -198,30 +202,120 @@ namespace LT
             task++;
             while (task < T.Length - 1 && T[task].f() >= T[task].goal) task++;
             swapping = false;
-            switch (task)
+            if (T[task].say != null) Game.Say(T[task].say, 6);
+        }
+
+        // ---------------- the wing's big moments ----------------
+        bool liftTold, finaleRun;
+        void Beats(Game g, float dt)
+        {
+            var s = g.S;
+            // Gus changes shape
+            int form = (int)g.St[Stat.GusForm];
+            if (formSeen >= 0 && form > formSeen)
             {
-            case 3:
-                Game.Say("Right. Money. Pick some up. It's everywhere, you can't miss it.", 5);
-                break;
-            case 4:
-                Game.Say("Paws full? Aim at Gus and hold the button. Mind your fingers.", 5);
-                break;
-            case 5:
-                Game.Say("He paid us! Quick, spend it on something sensible. Or don't.", 5);
-                break;
-            case 6:
-                Game.Say("You leveled up. Learn a knack. They're like skills, but you can blame someone.", 5);
-                break;
-            case 7:
-                Game.Say("See that glowing bill? Point at it and grab. Distance isn't a problem, physics is asleep.", 6);
-                break;
-            case 11:
-                Game.Say("There's a chest under that light. Dig straight down. Very pirate.", 6);
-                break;
-            case 15:
-                Game.Say("That's the full kit. All that's left is... all of it.", 6);
-                break;
+                formSeen = form;
+                StartCoroutine(Evolve(form));
+                return;
             }
+            formSeen = form;
+            // the lift opens near the end of a wing
+            float cl = Story.Cleared;
+            if (Wing.Index < 4 && cl >= Story.LiftAt && s.Get("lift" + Wing.Index) == 0)
+            {
+                s.Inc("lift" + Wing.Index);
+                StartCoroutine(Scene(Story.LiftOpen(Wing.Index)));
+                Sfx.Play("wing_clear");
+                Sfx.Play("wing_open", .8f);
+                Game.Big("THE LIFT IS OPEN", "Ride it down to " + Wing.All[Wing.Index + 1].The + " whenever you're ready");
+                return;
+            }
+            if (Wing.Index == 4 && !finaleRun && Pile.I.Remaining == 0)
+            {
+                finaleRun = true;
+                g.cleared = true;
+                StartCoroutine(Finale());
+                return;
+            }
+            // chatter on the radio
+            radioT -= dt;
+            if (radioT <= 0 && !Ui.I.TipShowing)
+            {
+                radioT = UnityEngine.Random.Range(220f, 340f);
+                var r = Story.Radio(Wing.Index);
+                Game.Say(r[UnityEngine.Random.Range(0, r.Length)], 5, Story.RadioWho(Wing.Index));
+                Sfx.Play(Wing.Index >= 3 ? "audit_beep" : "notify", .6f);
+            }
+        }
+        public bool LiftReady => Wing.Index < 4 && Game.I.S.Get("lift" + Wing.Index) > 0;
+        IEnumerator Scene((string, string)[] lines)
+        {
+            if (lines.Length == 0) yield break;
+            Busy = true;
+            yield return Ui.I.Dialogue(lines);
+            Busy = false;
+        }
+        IEnumerator Evolve(int form)
+        {
+            Busy = true;
+            var gus = Shredder.I;
+            var pl = Player.I;
+            pl.yaw = Quaternion.LookRotation(gus.transform.position - pl.transform.position).eulerAngles.y;
+            pl.pitch = 4;
+            Sfx.Play("gus_evolve");
+            Flash(Color.white, 1.2f);
+            gus.Evolve(form);
+            Vfx.Jackpot(gus.mouth.position);
+            Player.I.Shake(.6f);
+            Game.Big(Content.GusForms[Mathf.Clamp(form, 0, 4)].ToUpperInvariant(), "Gus evolved");
+            yield return new WaitForSeconds(1.4f);
+            yield return Ui.I.Dialogue(Story.Evolve(form));
+            Busy = false;
+        }
+
+        /// Down the freight lift to the next wing. Money, upgrades, crew and knacks all come along.
+        public void TakeLift() => StartCoroutine(Lift());
+        IEnumerator Lift()
+        {
+            var g = Game.I;
+            int w = Wing.Index;
+            if (w >= 4 || Busy) yield break;
+            Busy = true;
+            Ui.HudHidden = true;
+            float cl = Story.Cleared;
+            int notes = new[] { 10, 25, 50, 90 }[w] + (cl >= .999f ? new[] { 5, 12, 25, 45 }[w] : 0);
+            if (cl >= .999f) g.S.Inc("wingclear" + w);
+            g.S.Inc("wingdone" + w);
+            g.S.GainNotes(notes);
+            yield return Ui.I.Dialogue(Story.Leave(w));
+            Sfx.Play("lift_start");
+            var loop = Sfx.Loop("lift_loop");
+            loop.Set(.8f, 1);
+            Game.Big("+" + notes + " CLEAN NOTES", "Old Dime's waiting at the bottom");
+            for (float u = 0; u < 1; u += Time.deltaTime / 2.5f)
+            {
+                Ui.I.Fade(u, Color.black);
+                Player.I.Shake(.15f);
+                yield return null;
+            }
+            Ui.I.Fade(1, Color.black);
+            loop.Set(0, 1);
+            g.S.wing = w + 1;
+            g.S.freshWing = true;
+            g.Save();
+            Wing.Index = w + 1;
+            Wing.Chosen = true;
+            AutoBegin = true;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(Wing.SceneOf(w + 1));
+        }
+
+        IEnumerator Finale()
+        {
+            Busy = true;
+            yield return new WaitForSeconds(1.5f);
+            yield return Ui.I.Dialogue(Story.Finale);
+            Busy = false;
+            LT.Ending.I.Play();
         }
         public void Ending() => LT.Ending.I.Play();
         public void MoveNickel(Vector3 p) => np = p;

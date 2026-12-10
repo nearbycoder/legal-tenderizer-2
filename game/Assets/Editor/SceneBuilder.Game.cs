@@ -26,8 +26,12 @@ namespace LT.EditorTools
         }
 
         [MenuItem("Legal Tenderizer/Build Game Scene")]
-        public static void BuildGame()
+        public static void BuildGame() => BuildAll();
+        public static void BuildGame(int wing)
         {
+            W = wing;
+            Wing.Index = wing;
+            VaultLayout.Use(Wing.All[wing]);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             BuildEnvironment();
             BuildPost();
@@ -35,6 +39,12 @@ namespace LT.EditorTools
             BuildLighting();
             var cam = BuildCamera();
             var pr = GameObject.Find("Pile").GetComponent<PileRenderer>();
+            var (wb0, wb1) = WingBundle(wing);
+            if (wb0 && wb1)
+            {
+                pr.lod0 = wb0;
+                pr.lod1 = wb1;
+            }
             var bm = pr.bundleMat;
             var lod0 = pr.lod0;
             // ---- lobby ----
@@ -60,7 +70,8 @@ namespace LT.EditorTools
             var nickel = Prop("Props/Nickel", "Nickel", lobby, new Vector3(4.4f, 0, -44.6f), 20, 1.12f);
             nickel.gameObject.AddComponent<Raccoon>();
             Wall(cols, new Vector3(4.4f, .7f, -44.6f), new Vector3(.7f, 1.5f, .7f));
-            var door = Prop("Props/VaultDoor", "VaultDoor", lobby, new Vector3(0, -20, 8.1f), 180);
+            float doorZ = VaultLayout.LevelHalf[VaultLayout.Levels - 1] + .1f, doorY = VaultLayout.Bottom;
+            var door = Prop("Props/VaultDoor", "VaultDoor", lobby, new Vector3(0, doorY, doorZ), 180);
             void Spot(Vector3 p, Vector3 at, Color c, float i, float r, float ang, bool sd = false) =>
                 Lamp(lobby, p, c, i, r, LightType.Spot, Quaternion.LookRotation(at - p), ang, sd);
             Spot(new Vector3(-2.6f, 5.6f, -41.8f), gus.position + Vector3.up * 1.2f, new Color(1, .86f, .66f), 150, 12, 62, true);
@@ -68,15 +79,15 @@ namespace LT.EditorTools
             Spot(new Vector3(-9, 5.6f, -43.6f), finds.position + Vector3.up * 2, new Color(1, .86f, .62f), 110, 10, 66);
             Spot(new Vector3(9.2f, 5.6f, -43.4f), board.position + Vector3.up * 2.6f, new Color(1, .9f, .72f), 120, 10, 78);
             Spot(new Vector3(-11.4f, 5.4f, -41.5f), teller.position + Vector3.up * 1.5f, new Color(1, .8f, .45f), 110, 9, 62);
-            Spot(new Vector3(0, -16.6f, 2.4f), new Vector3(0, -18, 8), new Color(1, .8f, .5f), 60, 10, 78);
-            Dress(lobby, cols);
+            Spot(new Vector3(0, doorY + 3.4f, doorZ - 5.7f), new Vector3(0, doorY + 2, doorZ), new Color(1, .8f, .5f), 60, 10, 78);
+            if (WingDressing() == null) Dress(lobby, cols);
             // express buttons
             var btn = new GameObject("Express").transform;
             void Btn(string n, Vector3 p, float yaw) { var r = Prop("Props/Express", n, btn, p, yaw); }
             if (Model("Props/Express"))
             {
                 Btn("Lobby0", new Vector3(15.75f, 1.45f, -34.6f), -90);
-                for (int l = 1; l < 5; l++)
+                for (int l = 1; l < VaultLayout.Levels; l++)
                     Btn("Level" + l, new Vector3(5, VaultLayout.LevelY(l) + 1.45f, -VaultLayout.LevelHalf[l] + .16f), 0);
             }
             // ---- player ----
@@ -103,6 +114,7 @@ namespace LT.EditorTools
             vm.bucketPrefab = Model("Player/Bucket");
             vm.shovelPrefab = Model("Player/Shovel");
             vm.vacuumPrefab = Model("Player/Vacuum");
+            vm.cannonPrefab = Opt("Player/Cannon");
             vm.bundleMesh = lod0;
             vm.bundleMat = bm;
             // ---- systems ----
@@ -134,12 +146,12 @@ namespace LT.EditorTools
             fl.bay = bay;
             fl.bundleMat = bm;
             fl.bundleMesh = pr.lod1;
+            BuildMachines(lobby);
             BuildExtra(sys, lobby);
             Signs(lobby, board, finds, teller, bay);
             sys.AddComponent<Timelapse>();
             Finale(sys, door);
-            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), "Assets/Scenes/Game.unity");
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Game.unity", true) };
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath(wing));
         }
         static Transform Child(string model, string child, Transform parent, Vector3 p, float yaw, float s = 1)
         {
@@ -191,16 +203,20 @@ namespace LT.EditorTools
             Child(m, "Sign_Teller", teller, new Vector3(0, 1.92f, .495f), 0);
             Child(m, "Sign_Magpies", bay, new Vector3(0, .85f, .06f), 0);
             var v = GameObject.Find("Vault").transform;
-            Child(m, "Sign_Trust", v, new Vector3(0, 10.4f, VaultLayout.Half - .32f), 180);
-            for (int l = 1; l < 5; l++)
+            // a dressed wing brings its own signs for the hall and each level
+            if (WingDressing() == null)
             {
-                bool last = l == 4;
+            Child(m, "Sign_Trust", v, new Vector3(0, 10.4f, VaultLayout.Half - .32f), 180);
+            for (int l = 1; l < VaultLayout.Levels; l++)
+            {
+                bool last = l == VaultLayout.Levels - 1;
                 float h = VaultLayout.LevelHalf[l] - .30f;
                 Child(m, "Sign_L" + l, v,
                       last ? new Vector3(h, VaultLayout.LevelY(l) + 2.4f, 0) : new Vector3(0, VaultLayout.LevelY(l) + 2.3f, h),
                       last ? -90 : 180);
             }
             Child(m, "Sign_L0", v, new Vector3(0, VaultLayout.LevelY(0) + 2f, VaultLayout.Half - .30f), 180);
+            }
             var lit =
                 Mat("Assets/Art/SignGold.mat", "LT/Prop",
                     x =>
@@ -267,6 +283,41 @@ namespace LT.EditorTools
                  Quaternion.LookRotation(new Vector3(-.3f, -1.5f, -3)), 74, true);
             e.mugStage = a;
             e.cellStage = b;
+        }
+        /// The Dozer (and Harvester) parked in the lobby, and the ceiling claw gantry.
+        static void BuildMachines(Transform lobby)
+        {
+            var dz = new GameObject("Dozer").AddComponent<Dozer>();
+            if (Opt("Props/Dozer")) dz.dozerModel = Prop("Props/Dozer", "DozerModel", dz.transform, Vector3.zero, 0);
+            if (Opt("Props/Harvester"))
+                dz.harvesterModel = Prop("Props/Harvester", "HarvesterModel", dz.transform, Vector3.zero, 0);
+            var claw = new GameObject("ClawRig").AddComponent<ClawRig>();
+            claw.clawPrefab = Opt("Props/Claw");
+            var crew = new GameObject("CrewWorks").AddComponent<CrewWorks>();
+            var mates = new System.Collections.Generic.List<GameObject>();
+            foreach (var m in Content.Mates)
+                if (Opt("Cast/" + m.model) is GameObject mg)
+                    mates.Add(mg);
+            crew.matePrefabs = mates.ToArray();
+            crew.beltPrefab = Opt("Props/Conveyor");
+            var cast = new GameObject("Cast").AddComponent<Cast>();
+            cast.pennyPrefab = Opt("Cast/Penny");
+            cast.dimePrefab = Opt("Cast/OldDime");
+            cast.stallPrefab = Opt("Props/BlackMarket");
+            cast.boardPrefab = Opt("Props/ContractBoard");
+            cast.liftPrefab = Opt("Props/FreightLift");
+            new GameObject("Heat").AddComponent<Heat>().auditPrefab = Opt("Props/Audit");
+            new GameObject("Contracts").AddComponent<Contracts>();
+            var gus = Object.FindAnyObjectByType<Shredder>();
+            var forms = new Transform[4];
+            for (int i = 0; i < 4; i++)
+                if (Opt("Props/Gus" + (i + 2)))
+                {
+                    forms[i] = Prop("Props/Gus" + (i + 2), "Gus" + (i + 2), gus.transform, Vector3.zero, 0).GetChild(0);
+                    forms[i].parent.gameObject.name = "Form" + (i + 2);
+                    forms[i].gameObject.SetActive(false);
+                }
+            gus.forms = forms;
         }
         static void BuildExtra(GameObject sys, Transform lobby)
         {

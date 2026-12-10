@@ -193,7 +193,7 @@ namespace LT
                     d.load = default;
                     Fly.Send(d.t.position + Vector3.down * .4f, .15f, Shredder.I.mouth, Vector3.zero, 6, l.denom, l.gold, .4f,
                              .1f);
-                    g.Shred(l, d.t.position, true);
+                    g.Shred(l, d.t.position, true, 3);
                     Shredder.I.Chew(l.count, l.gold);
                     g.S.Inc("drone");
                 }

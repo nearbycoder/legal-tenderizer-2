@@ -63,14 +63,31 @@ namespace LT
         float rateT;
         public static string TestDir;
         public static string Dir => TestDir ?? Application.persistentDataPath;
-        public static string SaveFile => Path.Combine(Dir, "heist.json");
-        static string PileFile => Path.Combine(Dir, "vault.bin");
-        public static bool HasSave => File.Exists(SaveFile);
+        public static string SaveFile => Path.Combine(Dir, "heist2.json");
+        public static string PileFile => Path.Combine(Dir, "vault2.bin");
+        public static bool HasSave => NoSave ? memSave != null : File.Exists(SaveFile);
         public static bool NoSave;
+        /// Test runs never touch the real save; they keep theirs in memory so they can still ride the lift between wings.
+        /// True for the one frame the game spends in the wrong wing's scene before loading the right one.
+        public static bool Switching;
+        static string memSave;
+        static byte[] memPile;
 
         void Awake()
         {
             I = this;
+            if (!Wing.Chosen) Wing.Index = PeekWing();
+            VaultLayout.Use(Wing.Cur);
+            // every wing is its own scene: if we woke up in the wrong one, go to the right one
+            int want = Wing.SceneOf(Wing.Index);
+            if (want != UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex)
+            {
+                Wing.Chosen = true;
+                Switching = true;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(want);
+            }
+            else
+                Switching = false;
             S = new GameState();
             S.Recalc();
         }
@@ -127,10 +144,10 @@ namespace LT
         // ---- income ----
         public double Price(double face) => face * S.ValueMult * Mult("money") * Mult("value", false) * S.gov;
         /// Feeds bundles to Gus. Each chunk rolls once for crit and lucky.
-        public double Shred(Load l, Vector3 at, bool quiet = false)
+        public double Shred(Load l, Vector3 at, bool quiet = false, int src = 0)
         {
             if (l.count <= 0) return 0;
-            double v = Price(l.value);
+            double v = Price(l.value) * Combo.Mult;
             bool crit = UnityEngine.Random.value < St[Stat.CritChance], lucky = UnityEngine.Random.value < St[Stat.LuckyChance];
             if (crit)
             {
@@ -143,6 +160,7 @@ namespace LT
                 S.Inc("lucky");
             }
             S.shredded += l.count;
+            S.Inc("sp" + src, l.count);
             govRaw += v / S.gov;
             govIdle = 0;
             v = Soften(v);
@@ -152,7 +170,7 @@ namespace LT
             if (up > 0)
             {
                 LevelUp?.Invoke(up);
-                Sfx.Play("level");
+                Sfx.Play("level_up2");
                 Dirty();
             }
             return v;
@@ -164,6 +182,16 @@ namespace LT
             rateAcc += v;
             S.Max("peak", S.money);
             if (S.Lvl("bucket") == 0) S.Max("barehands", S.earned >= 1e6 ? 1 : 0);
+        }
+        /// What shredding pays per second right now, on the authored curve (after the governor), not counting bonuses.
+        public double Pace => Math.Max(Balance.Income(Stage) * S.gov, 1);
+        /// Where the player is on the authored schedule, by money spent.
+        public int Stage => Balance.Progress(S.spent, S.upgradesBought);
+        /// A lump payout the governor should count as income, so bonuses feel big without outrunning the curve.
+        public void Bonus(double v)
+        {
+            Earn(v);
+            govRaw += v / S.gov;
         }
         public bool TryBuy(Upgrade u)
         {
@@ -181,7 +209,7 @@ namespace LT
         /// diminishing returns.
         double Soften(double v)
         {
-            double want = Balance.Income(S.upgradesBought);
+            double want = Balance.Income(Stage);
             if (want <= 0 || S.upgradesBought < 6) return v;
             double x = v / want, full = Math.Min(x, credit);
             credit -= full;
@@ -194,7 +222,7 @@ namespace LT
         }
         void Govern(float dt)
         {
-            double lead = Balance.Time(S.upgradesBought) * .7 / Math.Max(60, S.played);
+            double lead = Balance.Time(Stage) * .7 / Math.Max(60, S.played);
             credit = Math.Min(credit + dt * 1.5 * (lead > 1 ? Math.Pow(lead, -3) : 1), 110);
             over *= Math.Exp(-dt / 45);
             govIdle += dt;
@@ -207,12 +235,15 @@ namespace LT
                 return;
             }
             govT += dt;
-            if (govT < 30 || govIdle > dt * 1.5f) return;
-            double want = Balance.Income(S.upgradesBought);
+            if (govT < 60 || govIdle > dt * 1.5f) return;
+            double want = Balance.Income(Stage);
             if (want <= 0 || govRaw <= 0) return;
-            double k = Math.Min(6, Math.Pow(govRaw / govT / want, -.8)), ahead = Balance.Time(S.upgradesBought) * .66 / S.played;
-            if (ahead > 1) k *= Math.Pow(ahead, -3.5);
-            S.gov = Math.Exp(Math.Log(S.gov) * .45 + Math.Log(k) * .55);
+            // a minute of income against the plan, nudged gently: deposits are lumpy, and a twitchy governor makes every
+            // load pay something different
+            double k = Math.Pow(govRaw / govT / want, -.6), ahead = Balance.Time(Stage) * .66 / S.played;
+            if (ahead > 1) k *= Math.Pow(ahead, -2);
+            k = Math.Max(.1, Math.Min(3, k));
+            S.gov = Math.Max(.05, Math.Min(3, Math.Exp(Math.Log(S.gov) * .7 + Math.Log(k) * .3)));
             govRaw = govT = 0;
         }
         void Update()
@@ -230,6 +261,7 @@ namespace LT
                 if (boosts[i].left <= 0) boosts.RemoveAt(i);
             }
             flowIdle += dt;
+            Combo.Tick(dt);
             if (flowIdle > St.F(Stat.FlowHold)) flow = Mathf.MoveTowards(flow, 0, dt * 2.2f);
             rateT += dt;
             if (rateT > 1)
@@ -254,15 +286,16 @@ namespace LT
                 {
                     S.done.Add(a.id);
                     Unlocked?.Invoke(a);
-                    Sfx.Play("achieve");
+                    Sfx.Play("achieve2");
                 }
         }
 
         // ---- persistence ----
         public void Save()
         {
-            if (NoSave || !playing) return;
+            if (!playing) return;
             S.Flush();
+            S.awayAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             try
             {
                 var d = new SaveData { s = S,
@@ -272,6 +305,17 @@ namespace LT
                                        world = World.I ? World.I.Export() : null,
                                        pos = Player.I ? Player.I.transform.position : Vector3.zero,
                                        cleared = cleared };
+                if (Dozer.I)
+                {
+                    d.hopC = Dozer.I.hopper.count;
+                    d.hopV = Dozer.I.hopper.value;
+                }
+                if (NoSave)
+                {
+                    memSave = JsonUtility.ToJson(d);
+                    memPile = Pile.I.Serialize();
+                    return;
+                }
                 File.WriteAllText(SaveFile, JsonUtility.ToJson(d));
                 File.WriteAllBytes(PileFile, Pile.I.Serialize());
                 if (Timelapse.I) Timelapse.I.Save();
@@ -285,8 +329,8 @@ namespace LT
         class SaveData
         {
             public GameState s;
-            public long handC, bagC;
-            public double handV, bagV;
+            public long handC, bagC, hopC;
+            public double handV, bagV, hopV;
             public Vector4[] gold;
             public string world;
             public Vector3 pos;
@@ -310,23 +354,35 @@ namespace LT
                 get => new Load { count = bagC, value = bagV };
             }
         }
+        /// Seconds the game was closed since the last save; the crew's night shift pays for it once play starts.
+        public double AwaySecs;
+        /// True right after riding the lift into a new wing, until its opening scene has played.
+        public bool arrived;
         public bool LoadGame()
         {
             try
             {
-                var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(SaveFile));
+                var d = JsonUtility.FromJson<SaveData>(NoSave ? memSave : File.ReadAllText(SaveFile));
                 S = d.s;
                 if (S.up.Length != Content.Upgrades.Count) Array.Resize(ref S.up, Content.Upgrades.Count);
                 if (S.kn.Length != Content.Knacks.Count) Array.Resize(ref S.kn, Content.Knacks.Count);
+                if (S.crew == null || S.crew.Length != Content.Mates.Length) Array.Resize(ref S.crew, Content.Mates.Length);
+                if (S.perks == null || S.perks.Length != Content.Perks.Length) Array.Resize(ref S.perks, Content.Perks.Length);
                 S.Recalc();
                 hand = d.hand;
                 bag = d.bag;
                 cleared = false; /* an emptied vault replays its ending */
                 if (d.gold != null && d.gold.Length == 32) Pile.I.gold = d.gold;
-                Pile.I.Deserialize(File.ReadAllBytes(PileFile));
-                if (World.I) World.I.Import(d.world);
-                if (Timelapse.I) Timelapse.I.Load();
-                if (Player.I && d.pos != Vector3.zero) Player.I.Teleport(d.pos + Vector3.up * .2f);
+                if (S.wing != Wing.Index) throw new Exception("the save is in another wing");
+                if (!S.freshWing && (NoSave ? memPile != null : File.Exists(PileFile))) Pile.I.Deserialize(NoSave ? memPile : File.ReadAllBytes(PileFile));
+                bool fresh = S.freshWing;
+                S.freshWing = false;
+                if (Dozer.I && !fresh) Dozer.I.hopper = new Load { count = d.hopC, value = d.hopV };
+                AwaySecs = S.awayAt > 0 && !fresh ? Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - S.awayAt) : 0;
+                arrived = fresh;
+                if (World.I && !fresh) World.I.Import(d.world);
+                if (Timelapse.I && !fresh) Timelapse.I.Load();
+                if (Player.I && d.pos != Vector3.zero && !fresh) Player.I.Teleport(d.pos + Vector3.up * .2f);
                 Dirty();
                 return true;
             }
@@ -336,9 +392,38 @@ namespace LT
                 return false;
             }
         }
+        [Serializable]
+        class WingOnly
+        {
+            public GameState s;
+        }
+        /// Which vault the saved heist is in, so the title screen already stands in it.
+        static int PeekWing()
+        {
+            try
+            {
+                if (!HasSave) return 0;
+                var t = NoSave ? memSave : File.ReadAllText(SaveFile);
+                int k = t.IndexOf("\"wing\":", StringComparison.Ordinal);
+                if (k < 0) return 0;
+                k += 7;
+                int e = k;
+                while (e < t.Length && char.IsDigit(t[e])) e++;
+                return Mathf.Clamp(int.Parse(t.Substring(k, e - k)), 0, Wing.Count - 1);
+            }
+            catch
+            {
+                return 0;
+            }
+        }
         public static void WipeSave()
         {
-            if (NoSave) return;
+            if (NoSave)
+            {
+                memSave = null;
+                memPile = null;
+                return;
+            }
             try
             {
                 File.Delete(SaveFile);

@@ -13,11 +13,9 @@ namespace LT
     {
         public string screen;
         public bool AutoBuy;
-        public static readonly string[] CatName = { "Hands", "Pail",  "Shovel",  "Vacuum", "Bag",
-                                                    "Gus",   "Moves", "Magpies", "Luck",   "Boosts" };
-        static readonly string[] CatIcons = { "hand",  "pail",   "shovel",   "vacuum", "tote", "gear", "person-simple-run",
-                                              "drone", "clover", "lightning" };
-        static readonly string[] Pages = { "shop", "knacks", "ledger" }, LedgerTabs = { "stats", "ach", "finds" };
+        public static string[] CatName => Content.CatName;
+        static string[] CatIcons => Content.CatIcon;
+        static readonly string[] Pages = { "shop", "knacks", "ledger", "crew", "market", "jobs" }, LedgerTabs = { "stats", "ach", "finds" };
         VisualElement layer;
         Volume blur;
         bool screenDirty, hideMax, hadLock;
@@ -79,10 +77,10 @@ namespace LT
             if (s == null)
             {
                 In.Hush();
-                Sfx.Play("close", .4f);
+                Sfx.Play("ui_close", .4f);
                 return;
             }
-            if (!same) Sfx.Play("open", .5f);
+            if (!same) Sfx.Play("ui_open", .5f);
             In.StopRumble();
             var v = layer.E((s == "menu" ? "fill" : "fill veil") + (same ? "" : " pre"), true);
             if (!same) v.schedule.Execute(() => v.RemoveFromClassList("pre")).StartingIn(20);
@@ -96,6 +94,15 @@ namespace LT
                 break;
             case "ledger":
                 Ledger(Frame(v, 2));
+                break;
+            case "crew":
+                CrewPage(Frame(v, 3));
+                break;
+            case "market":
+                Market(Frame(v, 4));
+                break;
+            case "jobs":
+                Jobs(Frame(v, 5));
                 break;
             case "pause":
                 Pause(v);
@@ -220,21 +227,29 @@ namespace LT
             int i = Array.IndexOf(Pages, screen);
             if (i >= 0)
             {
-                string page = Pages[(i + d + Pages.Length) % Pages.Length];
+                string page;
+                do
+                {
+                    i = (i + d + Pages.Length) % Pages.Length;
+                    page = Pages[i];
+                } while (!PageOpen(i));
                 Open(page, at?.ClassListContains("tab") == true ? "page-" + page : null, false);
             }
         }
+        static bool PageOpen(int i) => i < 3 || i == 3 && Game.I.St.Has(Stat.UCrew) || i == 4 && Game.I.S.Get("metdime") > 0 ||
+                                       i == 5 && Contracts.Open;
+        static string Notes(double n) => n.ToString("0") + (n == 1 ? " Clean Note" : " Clean Notes");
         void Category(int d)
         {
             if (screen == "shop")
             {
                 int c = cat;
-                do c = (c + d + 10) % 10;
+                do c = (c + d + Content.CatName.Length) % Content.CatName.Length;
                 while (!CatOpen(c));
                 SetCat(c);
             }
             else if (screen == "knacks")
-                SetCat((kcat + d + 10) % 10);
+                SetCat((kcat + d + Content.CatName.Length) % Content.CatName.Length);
             else if (screen == "ledger")
                 SetLedgerTab(LedgerTabs[(Array.IndexOf(LedgerTabs, ltab) + d + LedgerTabs.Length) % LedgerTabs.Length]);
         }
@@ -285,11 +300,17 @@ namespace LT
             Tab(0, "Upgrades", "shopping-bag");
             Tab(1, "Knacks", "sparkle");
             Tab(2, "Ledger", "book-open");
+            var gs = Game.I.S;
+            if (Game.I.St.Has(Stat.UCrew)) Tab(3, "Crew", "users-three");
+            if (gs.Get("metdime") > 0) Tab(4, "Black Market", "handshake");
+            if (Contracts.Open) Tab(5, "Jobs", "note-pencil");
             h.L(In.PadSay("<sprite name=\"pad_rb\">"), "pic padonly");
             h.E("grow");
             var c = h.L("", "purse h");
             refresh += () =>
-                c.Set(on == 1 ? Game.I.S.points + (Game.I.S.points == 1 ? " point" : " points") : Num.Money(Game.I.S.money));
+                c.Set(on == 1   ? Game.I.S.points + (Game.I.S.points == 1 ? " point" : " points")
+                      : on == 3 || on == 4 ? Notes(Game.I.S.notes)
+                                           : Num.Money(Game.I.S.money));
             var x = h.E("close", true);
             x.name = "close-book";
             x.Ic("x");
@@ -300,9 +321,44 @@ namespace LT
         VisualElement Cats(VisualElement p, int on, Func<int, bool> open, Func<int, (string n, int badge)> info)
         {
             var cats = p.E("cats");
-            for (int i = 0; i < 10; i++)
+            int pil = (int)Content.PillarOf((Cat)on);
+            var strip = cats.E("pillars");
+            for (int q = 0; q < Content.PillarCats.Length; q++)
             {
-                int k = i;
+                int pq = q;
+                var pc = strip.E("pillar" + (q == pil ? " on" : ""), true);
+                pc.name = "pillar-" + q;
+                pc.Ic(Content.PillarIcon[q]);
+                var pb = pc.L("", "badge m");
+                pc.Go(() =>
+                      {
+                          foreach (var c in Content.PillarCats[pq])
+                              if (open((int)c))
+                              {
+                                  SetCat((int)c);
+                                  return;
+                              }
+                          Sfx.Play("deny");
+                      });
+                refresh += () =>
+                {
+                    int bad = 0;
+                    bool any = false;
+                    foreach (var c in Content.PillarCats[pq])
+                        if (open((int)c))
+                        {
+                            any = true;
+                            bad += info((int)c).badge;
+                        }
+                    pc.On("shut", !any);
+                    pb.Show(bad > 0 && pq != pil);
+                    pb.Set(bad.ToString());
+                };
+            }
+            cats.L(Content.PillarName[pil].ToUpperInvariant(), "pname h");
+            foreach (var cc in Content.PillarCats[pil])
+            {
+                int k = (int)cc, i = k;
                 var c = cats.E("cat" + (i == on ? " on" : ""), true);
                 c.name = "category-" + k;
                 c.Ic(CatIcons[i]);
@@ -408,7 +464,7 @@ namespace LT
             Upgrade fallback = null;
             foreach (var u in Content.Upgrades)
             {
-                if ((int)u.cat != cat || hideMax && g.S.up[u.index] >= u.max) continue;
+                if ((int)u.cat != cat || hideMax && g.S.up[u.index] >= u.max || u.wing > g.S.wing + 1) continue;
                 var e = grid.contentContainer.E("card" + (Sig(u) ? " sig" : "") + (first ? " first" : ""), true);
                 first = false;
                 fallback ??= u;
@@ -465,7 +521,7 @@ namespace LT
                     e.On("max", mx);
                     e.On("shut", !rv);
                     e.On("sel", sel == u);
-                    price.Set(mx ? "Maxed" : !rv ? "Needs " + Content.U[u.req].name : Num.Money(g.S.Cost(u)));
+                    price.Set(mx ? "Maxed" : g.S.WingLocked(u) ? "Opens in wing " + (u.wing + 1) : !rv ? "Needs " + Content.U[u.req].name : Num.Money(g.S.Cost(u)));
                     for (int i = 0; i < pips.Length; i++) pips[i].On("on", i < l);
                 };
             }
@@ -527,6 +583,11 @@ namespace LT
             if (mx)
             {
                 d.L("Nothing left to improve.", "foot");
+                return;
+            }
+            if (g.S.WingLocked(u))
+            {
+                d.L("Opens when you reach " + Wing.All[Mathf.Min(u.wing, Wing.Count - 1)].The + ".", "foot");
                 return;
             }
             if (!rv)
@@ -714,7 +775,7 @@ namespace LT
             }
             T("stats", "Books");
             T("ach", $"Rap sheet  {s.done.Count}/{Content.Achievements.Count}");
-            T("finds", $"Finds  {s.relics.Count}/9");
+            T("finds", $"Finds  {s.relics.Count}/{Content.Relics.Length}");
             var sv =
                 new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }.Cls("grow");
             p.Add(sv);
@@ -980,7 +1041,7 @@ namespace LT
             v.E("menushade");
             var m = v.E("menu");
             m.E("logo");
-            m.L("One vault. Two raccoons. A billion bundles to shred.", "tag");
+            m.L("Five vaults. Four ways to get paid. One very hungry shredder.", "tag");
             if (Game.HasSave) m.B("Continue", () => Director.I.Begin(true), "first", "play");
             m.B(Game.HasSave ? "New heist" : "Start the heist",
                 () =>
@@ -1022,15 +1083,15 @@ namespace LT
         void Credits(VisualElement v)
         {
             var s = Game.I.S;
-            var b = Box(v, "Debt settled", "wide");
-            b.L("The vault is empty. Gus is full. You are, technically, in prison.", "sub c");
+            var b = Box(v, "Books balanced", "wide");
+            b.L("Five vaults, not a bundle left. Gus is full. Penny's presses are already running.", "sub c");
             void R(string k, string t) => Line(b, k, t, null);
             R("Time on the clock", Num.Time(s.played, true));
             if (Record.Best > 0 && Record.Best < s.played) R("Your best", Num.Time(Record.Best, true));
             R("Bundles shredded", Num.Full(s.shredded));
             R("Money earned", Num.Money(s.earned));
             R("Rap sheet", s.done.Count + " of " + Content.Achievements.Count);
-            R("Finds", s.relics.Count + " of 9");
+            R("Finds", s.relics.Count + " of " + Content.Relics.Length);
             b.L("New hat for your next heist: King of Nothing Left", "fx h c");
             b.B("Back to the menu",
                 () =>
@@ -1049,9 +1110,9 @@ namespace LT
 
     public static class Links
     {
-        public const string Code = "https://github.com/nearbycoder/legal-tenderizer",
-                            Support = "https://nearbycoder.github.io/legal-tenderizer/support/",
-                            Privacy = "https://nearbycoder.github.io/legal-tenderizer/privacy/",
+        public const string Code = "https://github.com/nearbycoder/legal-tenderizer-2",
+                            Support = "https://nearbycoder.github.io/legal-tenderizer-2/support/",
+                            Privacy = "https://nearbycoder.github.io/legal-tenderizer-2/privacy/",
                             Coffee = "https://buymeacoffee.com/nearbycoder";
     }
     /// What survives from one heist to the next.

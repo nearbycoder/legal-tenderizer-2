@@ -51,9 +51,40 @@ namespace LT
             cross, promptBox, flowBox, fuelBox, sigBox, keys, tipFace, talkFace, lvlBox;
         Label tipN, count, clock, cash, lvl, payLine, taskK, taskT, taskN, banB, banS, tipT, talkT, talkN, talkGo, promptT,
             pointsB, buysB, sigT, flowT;
-        VisualElement xpF, taskF, vaultF, flowF, fuelF;
-        readonly Slot[] sl = new Slot[5];
-        Carry handC, bagC;
+        VisualElement xpF, taskF, vaultF, flowF, fuelF, comboBox, comboF;
+        Label comboT;
+        readonly Slot[] sl = new Slot[Tools.Slots];
+        Carry handC, bagC, hopC;
+        VisualElement jobBox, jobF, heatBox, heatF;
+        Label jobT, jobN, heatT;
+        void JobTick()
+        {
+            var c = Contracts.I;
+            var j = c ? c.active : null;
+            jobBox.On("out", j == null);
+            if (j != null)
+            {
+                jobT.Set(j.text);
+                jobN.Set(Mathf.CeilToInt(j.left) + "s");
+                jobF.Frac((float)c.Progress(j));
+            }
+            var h = Heat.I;
+            bool on = h && h.active;
+            heatBox.On("out", !on);
+            if (!on) return;
+            if (h.boss)
+            {
+                heatT.Set("A.U.D.I.T.  " + Num.Pct(Math.Max(0, h.bossHp / Math.Max(1, h.bossMax))));
+                heatF.Frac((float)(h.bossHp / Math.Max(1, h.bossMax)));
+                heatBox.On("spot", h.spotted > .3f);
+            }
+            else
+            {
+                heatT.Set((h.spotted > .05f ? "SPOTTED  " : "SWEEP  ") + Mathf.CeilToInt(h.left) + "s");
+                heatF.Frac(h.spotted);
+                heatBox.On("spot", h.spotted > .3f);
+            }
+        }
         readonly Dictionary<string, Row> rows = new Dictionary<string, Row>();
         readonly List<Label> tokens = new List<Label>();
         readonly Queue<Action> toastQ = new Queue<Action>();
@@ -179,7 +210,7 @@ namespace LT
             return l;
         }
 
-        static readonly string[] SlotIcon = { "hand", "pail", "shovel", "vacuum", "drone" };
+        static readonly string[] SlotIcon = { "hand", "pail", "shovel", "vacuum", "wind", "hand-grabbing", "megaphone" };
         void BuildHud()
         {
             hud = root.E("fill hud");
@@ -218,13 +249,24 @@ namespace LT
             taskT = tr.L("", "t h grow pic");
             taskN = tr.L("", "n h");
             taskF = tg.Bar().f;
+            jobBox = left.E("task job out");
+            jobBox.E("disc").Ic("note-pencil");
+            var jg = jobBox.E("grow shrink");
+            jg.L("JOB", "tiny h");
+            var jr = jg.E("row");
+            jobT = jr.L("", "t h grow");
+            jobN = jr.L("", "n h");
+            jobF = jg.Bar().f;
+            heatBox = hud.E("heat out");
+            heatT = heatBox.L("", "h");
+            heatF = heatBox.Bar().f;
             boosts = left.E("boosts");
 
             var tray = hud.E("tray");
             sigBox = tray.E("move");
             sigT = sigBox.L("", "h pic");
             slots = tray.E("slots");
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < Tools.Slots; i++)
             {
                 var s = sl[i] = new Slot { e = slots.E("slot") };
                 s.cd = s.e.E("cd");
@@ -242,6 +284,9 @@ namespace LT
             fuelBox = mid.E("flow fuel");
             fuelBox.L("FUEL", "h");
             fuelF = fuelBox.Bar().f;
+            comboBox = mid.E("flow combo");
+            comboT = comboBox.L("FRENZY", "h");
+            comboF = comboBox.Bar().f;
             Carry C(string ic)
             {
                 var c = new Carry { box = mid.E("carry") };
@@ -253,6 +298,7 @@ namespace LT
             }
             bagC = C("bag");
             handC = C("hand");
+            hopC = C("package");
 
             keys = hud.E("keys");
             Label Hint(string id, string tok, string t, string ic, string badge)
@@ -377,16 +423,42 @@ namespace LT
             bannerT = 3;
         }
         public bool TipShowing => tipLeft > 0;
+        /// The name over a speech bubble.
+        public static string Who(string who)
+        {
+            switch (who)
+            {
+                case "gus": return Game.I && Game.I.St[Stat.GusForm] >= 1 ? Content.GusName.ToUpperInvariant() : "GUS";
+                case "penny": return "PENNY";
+                case "dime": return "OLD DIME";
+                case "hoyt": return "SHERIFF HOYT";
+                case "audit": return "A.U.D.I.T.";
+                case "tannoy": return Wing.Cur.sign.ToUpperInvariant();
+                case "nickel": return "NICKEL";
+            }
+            foreach (var m in Content.Mates)
+                if (m.id == who)
+                    return m.name.ToUpperInvariant();
+            return who.ToUpperInvariant();
+        }
+        /// A speaker's portrait, falling back to their talking face, then to an icon.
+        public static Texture2D Face(string who, string face)
+        {
+            Texture2D t = null;
+            if (face != null) t = Resources.Load<Texture2D>("Portraits/" + who + "_" + face);
+            if (!t) t = Resources.Load<Texture2D>("Portraits/" + who + (who == "gus" ? "_hungry" : "_talk"));
+            if (!t)
+                t = X.Tex(who == "tannoy" ? "megaphone" : who == "hoyt" ? "siren" : who == "audit" ? "eye" : "paw-print");
+            return t;
+        }
         void OnTip(string t, float s, string who)
         {
             tipFull = t;
             tipType = 0;
-            tipN.Set(who == "gus" ? "GUS" : who == "tannoy" ? "GILDED TRUST" : "NICKEL");
+            tipN.Set(Who(who));
             tip.On("gus", who == "gus");
-            tip.On("tannoy", who == "tannoy");
-            tipFace.style.backgroundImage = Resources.Load<Texture2D>(who == "gus"      ? "Portraits/gus_hungry"
-                                                                      : who == "tannoy" ? "Icons/megaphone"
-                                                                                        : "Portraits/nickel_talk");
+            tip.On("tannoy", who == "tannoy" || who == "hoyt" || who == "audit");
+            tipFace.style.backgroundImage = Face(who, null);
             float v = Voice.Say(t, who);
             tipLeft = Mathf.Max(s, 2.2f + t.Length * .055f, v + .6f);
             tip.RemoveFromClassList("out");
@@ -414,11 +486,12 @@ namespace LT
             talk.RemoveFromClassList("out");
             foreach (var l in lines)
             {
-                bool gus = l.face.StartsWith("gus");
-                talkN.Set(gus ? "GUS" : "NICKEL");
-                talkFace.style.backgroundImage = Resources.Load<Texture2D>("Portraits/" + (gus ? l.face : "nickel_" + l.face));
+                int us = l.face.IndexOf('_');
+                string who = us < 0 ? "nickel" : l.face.Substring(0, us), face = us < 0 ? l.face : l.face.Substring(us + 1);
+                talkN.Set(Who(who));
+                talkFace.style.backgroundImage = Face(who, face);
                 talkFace.AddToClassList("hop");
-                float n = 0, v = Voice.Say(l.text, gus ? "gus" : "nickel"), t = 0;
+                float n = 0, v = Voice.Say(l.text, who), t = 0;
                 talkT.text = "";
                 if (v <= 0) Sfx.Play("nickel", .6f, .12f);
                 yield return null;
@@ -543,12 +616,13 @@ namespace LT
             lvl.Set(s.level.ToString());
             xpF.Frac((float)(s.xp / GameState.XpNeed(s.level)));
             count.Set(Num.Full(World.I.TotalLeft));
-            vaultF.Frac((float)(1 - Pile.I.Remaining / (double)VaultLayout.TotalBundles));
+            vaultF.Frac(Story.Cleared);
             clock.Set(Num.Time(s.played));
             Pops(dt);
             if (!show) return;
             Carries(g, t);
             Task();
+            JobTick();
             Boosts(g);
             cross.On("hot", t.atGus || World.I.focus != null);
             string pr = In.Scene ? null : World.I.prompt;
@@ -565,6 +639,14 @@ namespace LT
             flowF.Frac(g.flow / g.St.F(Stat.FlowMax));
             fuelBox.Show(g.St.Has(Stat.UJet) && Player.I.fuel < .995f);
             fuelF.Frac(Player.I.fuel);
+            bool frenzy = Combo.Value > .01f;
+            comboBox.Show(frenzy);
+            if (frenzy)
+            {
+                comboT.Set($"FRENZY  x{1 + Combo.Value:0.00}");
+                comboF.Frac(Combo.Frac);
+                comboBox.On("on", Combo.Frac > .95f);
+            }
             if (Time.frameCount % 5 == 0 || dirty) SlotsTick(t);
             if (dirty || Time.frameCount % 30 == 0)
             {
@@ -580,21 +662,24 @@ namespace LT
         }
         void SlotsTick(Tools t)
         {
-            for (int i = 0; i < 5; i++)
+            bool drive = Dozer.Driving;
+            slots.Show(!drive);
+            for (int i = 0; i < Tools.Slots; i++)
             {
                 var s = sl[i];
-                bool own = t.Owned(i), sig = t.SigOwned(i);
+                int q = Tools.SigOf(i);
+                bool own = t.Owned(i), sig = t.SigOwned(q);
                 s.e.Show(i < 4 || own);
                 s.e.On("on", t.slot == i);
-                s.e.On("cool", t.cd[i] > 0);
+                s.e.On("cool", t.cd[q] > 0);
                 s.e.On("locked", !own);
                 s.icon.SetIcon(own ? SlotIcon[i] : "lock-simple");
                 s.sig.Show(own && sig && t.slot != i);
-                s.sig.On("wait", t.cd[i] > 0);
-                s.cd.style.height = Length.Percent(t.CdFrac(i) * 100);
-                s.cdt.Set(t.cd[i] > 0 ? Mathf.CeilToInt(t.cd[i]).ToString() : "");
+                s.sig.On("wait", t.cd[q] > 0);
+                s.cd.style.height = Length.Percent(t.CdFrac(q) * 100);
+                s.cdt.Set(t.cd[q] > 0 ? Mathf.CeilToInt(t.cd[q]).ToString() : "");
             }
-            int k = t.slot;
+            int k = drive ? 8 : Tools.SigOf(t.slot);
             bool has = t.SigOwned(k);
             sigBox.On("on", has);
             if (!has) return;
@@ -617,7 +702,10 @@ namespace LT
             }
             bool bag = g.St.Has(Stat.UBucket);
             C(bagC, g.bag.count, g.BagCap, bag && (t.UsesBag || g.bag.count > 0));
-            C(handC, g.hand.count, g.HandCap, !t.UsesBag && t.slot != 4 || g.hand.count > 0);
+            bool drive = Dozer.Driving;
+            C(handC, g.hand.count, g.HandCap, !drive && (!t.UsesBag && t.slot < 4 || g.hand.count > 0));
+            if (Dozer.I) C(hopC, Dozer.I.hopper.count, Dozer.I.Cap, drive || Dozer.I.hopper.count > 0);
+            else hopC.box.Show(false);
         }
         void Task()
         {

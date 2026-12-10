@@ -8,7 +8,7 @@ namespace LT
     public class ViewModel : MonoBehaviour
     {
         public static ViewModel I;
-        public GameObject armPrefab, bucketPrefab, shovelPrefab, vacuumPrefab;
+        public GameObject armPrefab, bucketPrefab, shovelPrefab, vacuumPrefab, cannonPrefab;
         public Mesh bundleMesh;
         public Material bundleMat;
         class Arm
@@ -121,11 +121,12 @@ namespace LT
             }
         }
         Arm R, L;
-        Transform bucket, shovel, vac, vacFan, vacLed, stack, fill;
+        Transform bucket, shovel, vac, vacFan, vacLed, stack, fill, cannon, drum, vacNozzle, canNozzle;
         readonly List<Renderer> held = new List<Renderer>(), fillR = new List<Renderer>();
         MaterialPropertyBlock mpb;
         static readonly Dictionary<Material, Material> vm = new Dictionary<Material, Material>();
-        public Transform HandAnchor, BagAnchor, Nozzle;
+        public Transform HandAnchor, BagAnchor;
+        public Transform Nozzle => shown == 4 && canNozzle ? canNozzle : vacNozzle;
         public float draw;
         int shown = -1;
         float drawT = 1;
@@ -194,7 +195,32 @@ namespace LT
             }
             stack = A("Stack", transform, Vector3.zero);
             HandAnchor = A("HandAnchor", stack, Vector3.up * .05f);
-            Nozzle = A("Nozzle", vac, new Vector3(0, -.12f, .55f));
+            vacNozzle = A("Nozzle", vac, new Vector3(0, -.12f, .55f));
+            // the Money Cannon: its own model if the kit has one, otherwise a beefed-up, gilded vacuum
+            if (cannonPrefab)
+            {
+                cannon = T(cannonPrefab);
+                foreach (var t in cannon.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "Cannon_Drum") drum = t;
+                    if (t.name == "Muzzle") canNozzle = t;
+                }
+                if (drum && drum.GetComponent<Renderer>())
+                {
+                    var hub = A("DrumHub", cannon, cannon.InverseTransformPoint(drum.GetComponent<Renderer>().bounds.center));
+                    drum.SetParent(hub, true);
+                    drum = hub;
+                }
+            }
+            else
+            {
+                cannon = Instantiate(vac.gameObject, vac.parent).transform;
+                cannon.name = "CannonStandIn";
+                foreach (var r in cannon.GetComponentsInChildren<Renderer>(true))
+                    r.material.color = Color.Lerp(r.sharedMaterial.color, new Color(1f, .78f, .25f), .45f);
+                drum = cannon.Find("FanHub");
+            }
+            if (!canNozzle) canNozzle = A("Muzzle", cannon, new Vector3(0, -.135f, .602f));
             fill = A("Fill", bucket, new Vector3(0, -.2f, 0));
             BagAnchor = A("BagAnchor", transform, new Vector3(.30f, -.80f, .10f));
             mpb = new MaterialPropertyBlock();
@@ -260,7 +286,7 @@ namespace LT
             if (!g || !t || !pl || Time.deltaTime <= 0) return;
             float dt = Mathf.Min(Time.deltaTime, .05f);
             Sway(pl, dt);
-            int slot = t.slot;
+            int slot = Dozer.Driving ? 7 : t.slot;
             if (shown != slot)
             {
                 drawT = Mathf.MoveTowards(drawT, 0, dt * 9);
@@ -271,6 +297,7 @@ namespace LT
                     bucket.gameObject.SetActive(slot == 1);
                     shovel.gameObject.SetActive(slot == 2);
                     vac.gameObject.SetActive(slot == 3);
+                    cannon.gameObject.SetActive(slot == 4);
                 }
             }
             else
@@ -299,9 +326,27 @@ namespace LT
                 Vac(g, t, off, dt);
                 break;
             case 4:
+                Cannon(g, t, off, dt);
+                break;
+            case 5:
+            case 6:
                 Rally(t, off);
                 break;
+            case 7:
+                Drive(off);
+                break;
             }
+        }
+        /// Both hands on the Dozer's wheel, turning with it.
+        void Drive(Vector3 off)
+        {
+            float a = Dozer.I ? Dozer.I.SteerAngle : 0;
+            var c = V(0, -.34f, .46f) + off;
+            var q = E(0, 0, a);
+            R.Grip(.9f, .7f);
+            R.Pose(c + q * V(.2f, .02f, 0), q * E(18, -12, 28), ER, S);
+            L.Grip(.9f, .7f);
+            L.Pose(c + q * V(-.2f, .02f, 0), q * E(18, 12, -28), EL, S);
         }
         void Sway(Player pl, float dt)
         {
@@ -476,6 +521,32 @@ namespace LT
             {
                 float k = Bump(tossT / .4f);
                 vac.localPosition += V(0, .03f, -.05f) * k;
+            }
+            R.Grip(.9f, .7f);
+            R.Pose(p + off + q * V(.005f, .032f, -.005f), q * Quaternion.LookRotation(V(-.72f, -.08f, .69f), V(.1f, 1, 0)),
+                   V(.58f, -.46f, -.05f), S);
+            L.Grip(.45f, .2f);
+            L.Pose(p + off + q * V(-.14f, -.14f, .26f), q * Quaternion.LookRotation(V(.45f, .30f, .84f), V(-.80f, .55f, .1f)),
+                   V(-.42f, -.72f, .02f), S);
+        }
+        float drumSpeed;
+        /// Same grip as the vacuum, a heavier kick: the drum winds up while it inhales and the whole thing bucks when it fires.
+        void Cannon(Game g, Tools t, Vector3 off, float dt)
+        {
+            float w = t.work, o = t.over > 0 ? 1 : 0;
+            var j = Random.insideUnitSphere * (.005f * w + .008f * o * w);
+            var p = V(.26f, -.165f, .48f) + V(-.04f, .02f, .03f) * w + j;
+            var q = E(3 - 4 * w, -15, 2 + Mathf.Sin(Time.time * 24) * 1.2f * w);
+            drumSpeed = Mathf.Lerp(drumSpeed, (90 + 1500 * w) * (1 + o), 1 - Mathf.Exp(-3 * dt));
+            if (drum) drum.Rotate(0, 0, drumSpeed * dt, Space.Self);
+            cannon.localPosition = p + off;
+            cannon.localRotation = q;
+            cannon.localScale = Vector3.one * .86f;
+            if (tossT < .4f)
+            {
+                float k = Bump(tossT / .4f);
+                cannon.localPosition += V(0, .045f, -.09f) * k;
+                cannon.localRotation *= E(-10 * k, 0, 0);
             }
             R.Grip(.9f, .7f);
             R.Pose(p + off + q * V(.005f, .032f, -.005f), q * Quaternion.LookRotation(V(-.72f, -.08f, .69f), V(.1f, 1, 0)),

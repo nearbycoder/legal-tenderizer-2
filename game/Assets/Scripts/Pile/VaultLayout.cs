@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace LT
 {
-    /// Single source of truth for vault dimensions. Mirrored by art/blender/vault.py.
+    /// Vault dimensions for the wing being played. The footprint never changes, the pit inside it does. Mirrored by
+    /// art/blender/wings.py.
     public static class VaultLayout
     {
         public const int N = 256;        // pile grid resolution
@@ -11,12 +12,25 @@ namespace LT
         public const float Half = 32f;   // hall half-extent
         public const float CeilingY = 13f;
         public const float LobbyHalfX = 16f, LobbyBackZ = -48f, LobbyFrontZ = -32f, LobbyCeil = 6.5f;
-        public const int Levels = 5;
-        public const float Drop = 4f; // height between levels
-        public const long TotalBundles = 1_000_000_000L;
+        public static int Levels = 5;
+        public static float Drop = 4f; // height between levels
+        public static long TotalBundles = 2_000_000_000L;
+        public static float[] LevelHalf = { 32f, 26f, 20f, 14f, 8f };
+        public static double[] DenomValue = { 1, 3, 10, 34, 120 };
+        public static float DuneAmp = 1, DuneRise = 2.3f;
 
-        public static readonly float[] LevelHalf = { 32f, 26f, 20f, 14f, 8f };
+        public static void Use(Wing w)
+        {
+            Levels = w.half.Length;
+            Drop = w.drop;
+            LevelHalf = w.half;
+            TotalBundles = w.total;
+            DenomValue = w.denom;
+            DuneAmp = w.duneAmp;
+            DuneRise = w.duneRise;
+        }
         public static float LevelY(int i) => -Drop * (i + 1);
+        public static float Bottom => LevelY(Levels - 1);
 
         /// Stairs hug the riser of each terrace: (corner x, z, dir x, dir z, level they descend to)
         public const float StairW = 2.5f, StairRun = 7f;

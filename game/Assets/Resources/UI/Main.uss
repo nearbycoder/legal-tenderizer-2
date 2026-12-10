@@ -81,6 +81,14 @@ Label { margin: 0; padding: 0; }
 .left { position: absolute; top: 24px; left: 28px; width: 430px; align-items: flex-start; }
 .task { width: 430px; background-color: var(--ink-soft); border-radius: 18px; border-width: 2px; border-color: rgba(255, 243, 217, 0.2); padding: 11px 20px 15px 14px; flex-direction: row; align-items: center; transition: translate 350ms ease-out-back, opacity 300ms; }
 .task.out { translate: -500px 0; opacity: 0; }
+.task.job { margin-top: 10px; border-color: var(--mint); }
+.task.job .disc { background-color: var(--mint); }
+.task.job .f { background-color: var(--mint); }
+.heat { position: absolute; top: 130px; left: 50%; width: 520px; translate: -260px 0; background-color: rgba(60, 8, 10, 0.78); border-radius: 16px; border-width: 2px; border-color: rgb(255, 70, 50); padding: 8px 20px 12px 20px; transition: opacity 300ms; }
+.heat.out { opacity: 0; }
+.heat Label { font-size: 24px; color: rgb(255, 210, 200); -unity-text-align: middle-center; margin-bottom: 6px; }
+.heat .f { background-color: rgb(255, 70, 50); }
+.heat.spot { background-color: rgba(140, 12, 10, 0.9); scale: 1.04 1.04; }
 .task .disc { width: 56px; height: 56px; border-radius: 28px; margin-right: 16px; background-color: var(--brass); }
 .task .disc .icon { width: 34px; height: 34px; -unity-background-image-tint-color: var(--night); }
 .task .t { font-size: 24px; white-space: normal; flex-shrink: 1; flex-basis: 0; margin-bottom: 8px; }
@@ -133,7 +141,11 @@ Label { margin: 0; padding: 0; }
 .flow .bar { flex-grow: 1; }
 .flow .f { background-color: var(--sky); }
 .mid > .flow { opacity: 0; transition: opacity 200ms; }
-.mid > .flow.on, .mid > .flow.fuel { opacity: 1; }
+.mid > .flow.on, .mid > .flow.fuel, .mid > .flow.combo { opacity: 1; }
+.flow.combo Label { color: var(--brass); }
+.flow.combo .f { background-color: var(--brass); }
+.flow.combo.on { background-color: rgba(255, 170, 40, 0.35); scale: 1.06 1.06; }
+.slot { width: 72px; height: 72px; margin-right: 10px; }
 .fuel Label { color: #ffb066; }
 .fuel .f { background-color: #ffa04a; }
 
@@ -185,7 +197,7 @@ Label { margin: 0; padding: 0; }
 .caption .ca { font-size: 60px; color: var(--brass); background-color: var(--ink2); border-radius: 20px; padding: 6px 38px 10px 38px; }
 .caption .cb { font-size: 31px; background-color: var(--ink2); border-radius: 14px; padding: 4px 26px 7px 26px; margin-top: 12px; }
 .caption.cnt .ca { font-size: 92px; color: var(--mint); }
-.endtitle { align-items: center; justify-content: flex-end; padding-bottom: 44px; }
+.endtitle { align-items: center; justify-content: flex-end; padding-bottom: 290px; }
 .endtitle Label { font-size: 150px; color: #ffc02e; background-color: rgba(26, 14, 46, 0.9); border-radius: 28px; padding: 0 56px 6px 56px; }
 .sweep { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; }
 
@@ -234,7 +246,16 @@ Label { margin: 0; padding: 0; }
 .toolbar .sub { margin: 8px 0 0 20px; }
 .sub { font-size: 22px; color: var(--dim); white-space: normal; }
 
-.cats { width: 236px; margin-right: 24px; flex-shrink: 0; justify-content: space-between; }
+.cats { width: 236px; margin-right: 24px; flex-shrink: 0; }
+.pillars { flex-direction: row; justify-content: space-between; margin-bottom: 6px; }
+.pillar { width: 42px; height: 42px; border-radius: 12px; background-color: var(--ink2); align-items: center; justify-content: center; }
+.pillar .icon { width: 26px; height: 26px; }
+.pillar:hover { background-color: var(--ink3); }
+.pillar.on { background-color: var(--brass); }
+.pillar.on .icon { -unity-background-image-tint-color: var(--night); }
+.pillar.shut { opacity: 0.35; }
+.pillar .badge { position: absolute; right: -6px; top: -6px; }
+.pname { font-size: 17px; color: var(--dim); margin: 2px 4px 4px 4px; letter-spacing: 3px; }
 .cat { flex-direction: row; align-items: center; background-color: var(--ink2); border-radius: 16px; padding: 0 14px; flex-grow: 1; flex-basis: 0; max-height: 78px; margin: 3px 0; }
 .cat .icon { width: 36px; height: 36px; margin-right: 14px; }
 .cat .t { font-size: 25px; }

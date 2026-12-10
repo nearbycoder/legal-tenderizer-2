@@ -14,6 +14,12 @@ namespace LT
         public List<string> relics = new List<string>(), hats = new List<string> { "none", "cap" }, done = new List<string>(),
                             prizes = new List<string>();
         public string hat = "cap";
+        public int wing;
+        public double notes;
+        public int[] crew = new int[Content.Mates.Length], perks = new int[Content.Perks.Length];
+        public int contractsDone;
+        public double awayAt; // unix seconds when last saved, for earnings while away
+        public bool freshWing; // just rode the lift: the new wing's pile starts full
         public List<string> counterKeys = new List<string>();
         public List<double> counterVals = new List<double>();
         [NonSerialized]
@@ -68,6 +74,10 @@ namespace LT
                 if (relics.Contains(r.id)) t.Apply(r.fx, 1);
             foreach (var h in Content.Hats)
                 if (h.id == hat && h.mesh != null) t.Apply(h.fx, 1);
+            foreach (var m in Content.Mates)
+                if (crew[m.index] > 0) t.Apply(m.perk, crew[m.index]);
+            foreach (var p in Content.Perks)
+                if (perks[p.index] > 0) t.Apply(p.fx, 1);
             foreach (var p in prizes)
                 if (int.TryParse(p, out int pi))
                 {
@@ -87,7 +97,59 @@ namespace LT
             if (k != null) kn[k.index]--;
             return t;
         }
-        public bool Revealed(Upgrade u) => u.req == null || up[Content.U[u.req].index] > 0;
+        public bool Revealed(Upgrade u) => u.wing <= wing && (u.req == null || up[Content.U[u.req].index] > 0);
+        public bool WingLocked(Upgrade u) => u.wing > wing;
+        public int crewHired
+        {
+            get {
+                int n = 0;
+                foreach (var c in crew)
+                    if (c > 0) n++;
+                return n;
+            }
+        }
+        public int CrewLevels
+        {
+            get {
+                int n = 0;
+                foreach (var c in crew) n += c;
+                return n;
+            }
+        }
+        public int MarketOwned
+        {
+            get {
+                int n = 0;
+                foreach (var c in perks) n += c;
+                return n;
+            }
+        }
+        /// Clean Notes come in whole numbers, boosted by perks.
+        public double GainNotes(double n)
+        {
+            n = Math.Max(1, Math.Round(n * stats[Stat.NotesGain]));
+            notes += n;
+            Inc("notesall", n);
+            return n;
+        }
+        public bool CanHire(Mate m) => m.wing <= wing && crew[m.index] < m.max && notes >= (crew[m.index] == 0 ? m.hire : m.TrainCost(crew[m.index]));
+        public bool Hire(Mate m)
+        {
+            if (!CanHire(m)) return false;
+            notes -= crew[m.index] == 0 ? m.hire : m.TrainCost(crew[m.index]);
+            crew[m.index]++;
+            Recalc();
+            return true;
+        }
+        public bool CanPerk(Perk p) => p.wing <= wing && perks[p.index] == 0 && notes >= p.cost;
+        public bool BuyPerk(Perk p)
+        {
+            if (!CanPerk(p)) return false;
+            notes -= p.cost;
+            perks[p.index] = 1;
+            Recalc();
+            return true;
+        }
         public double Cost(Upgrade u) => Math.Max(1, Math.Floor(u.CostAt(up[u.index]) * (1 - discount)));
         public bool CanBuy(Upgrade u) => Revealed(u) && up[u.index] < u.max && money >= Cost(u);
         public bool Buy(Upgrade u)

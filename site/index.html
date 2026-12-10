@@ -3,116 +3,292 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legal Tenderizer: a free game about shredding stolen cash</title>
-<meta name="description" content="You stole a billion bundles of cash and every bill is numbered. Feed the lot to Gus. A free, open-source game for Windows, Mac, Linux, Android and your browser.">
-<meta name="theme-color" content="#2b0f2f">
-<meta property="og:title" content="Legal Tenderizer">
-<meta property="og:description" content="You stole a billion bundles of cash and every bill is numbered. Shred the lot. Free for everyone.">
+<title>Legal Tenderizer 2: Mint Condition · a free game about shredding stolen cash</title>
+<meta name="description" content="Two years later, Nickel and Gus are back. Empty five vaults and shred 3.6 trillion bundles of cash with your paws, a bulldozer, a giant claw and a crew of critters. Free for Windows, Mac, Linux, Android and your browser.">
+<meta name="theme-color" content="#1d0a1f">
+<link rel="canonical" href="https://nearbycoder.github.io/legal-tenderizer-2/">
+<meta property="og:title" content="Legal Tenderizer 2: Mint Condition">
+<meta property="og:description" content="Five vaults. 3.6 trillion bundles. Four ways to move money. One very hungry shredder. Free for everyone.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://nearbycoder.github.io/legal-tenderizer/">
-<meta property="og:image" content="https://nearbycoder.github.io/legal-tenderizer/img/card.jpg">
+<meta property="og:site_name" content="Legal Tenderizer 2">
+<meta property="og:url" content="https://nearbycoder.github.io/legal-tenderizer-2/">
+<meta property="og:image" content="https://nearbycoder.github.io/legal-tenderizer-2/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Legal Tenderizer 2 logo above Nickel, GUSZILLA and Penny, surrounded by cash">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Legal Tenderizer 2: Mint Condition">
+<meta name="twitter:description" content="Five vaults. 3.6 trillion bundles. One very hungry shredder. Free for everyone.">
+<meta name="twitter:image" content="https://nearbycoder.github.io/legal-tenderizer-2/img/card.jpg">
 <link rel="icon" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preload" href="fonts/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/logo.webp" as="image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="hero">
+<header class="hero" id="top">
   <div class="stage" id="stage">
-    <video id="gus" src="media/gus.mp4" poster="media/gus.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
-    <nav><a href="#trailer">Trailer</a><a href="#floors">Game</a><a href="#download">Download</a><a href="https://github.com/nearbycoder/legal-tenderizer">GitHub</a><a href="https://buymeacoffee.com/nearbycoder">Coffee</a></nav>
-    <h1><img src="img/logo.webp" width="1300" height="643" alt="Legal Tenderizer"></h1>
+    <nav aria-label="Sections"><a href="#trailer">Trailer</a><a href="#wings">Wings</a><a href="#cast">Cast</a><a href="#play">Play</a><a href="#download">Download</a><a class="far" href="https://github.com/nearbycoder/legal-tenderizer-2">GitHub</a></nav>
+    <h1><img src="img/logo.webp" width="1300" height="643" alt="Legal Tenderizer 2: Mint Condition" fetchpriority="high"></h1>
+    <div class="gang" aria-hidden="true">
+      <img class="nickel" src="img/hero-nickel.webp" width="600" height="600" alt="">
+      <img class="penny" src="img/hero-penny.webp" width="600" height="600" alt="">
+      <img class="gus" id="gus" src="img/gus.webp" width="820" height="651" alt="">
+    </div>
     <div id="cash" aria-hidden="true"></div>
   </div>
   <div class="counter">
-    <p>You stole a billion bundles of cash. Every bill is numbered. Shred the lot.</p>
-    <div class="go"><a class="btn" href="#play">Play in your browser</a><a class="btn quiet" id="get" href="#download">Download it free</a></div>
+    <p>Two years later, Nickel and Gus are out of jail and into the evidence room. Five vaults. 3.6 trillion bundles. Shred the lot.</p>
+    <div class="go"><a class="btn" id="get" href="#download">Download it free</a><a class="btn quiet" href="#play">Play in your browser</a></div>
   </div>
 </header>
 
 <main>
 <section class="trailer" id="trailer">
-  <p><b id="left">1,000,000,000</b> <span id="say">bundles to go. Throw Gus one.</span></p>
-  <video controls preload="none" playsinline poster="media/trailer.jpg" src="trailer.mp4">
-    <track kind="captions" srclang="en" label="English" src="media/trailer.vtt">
-  </video>
+  <p class="tally"><b id="left">3,600,400,000,000</b> <span id="say">bundles to go. Throw Gus one.</span></p>
+  <div class="tv">
+    <video controls preload="none" playsinline poster="media/trailer.jpg">
+      <source src="media/trailer.mp4" type="video/mp4">
+      <source src="trailer.mp4" type="video/mp4">
+    </video>
+  </div>
 </section>
 
-<div class="pit" id="floors">
-  <section class="floor" style="--i:0;--wall:url(img/wall0.webp);--deck:#5a2a23">
-    <p class="sign">Petty Cash</p>
-    <video data-src="media/petty.mp4" poster="media/petty.jpg" muted loop playsinline preload="none"></video>
-    <div><h2>Start with two paws</h2><p>Grab bundles and feed them to Gus. He pays you for it, so buy something faster than paws.</p></div>
-  </section>
-  <section class="floor" style="--i:1;--wall:url(img/wall1.webp);--deck:#d79aa0;--on:#3a1226">
-    <p class="sign">Savings</p>
-    <video data-src="media/savings.mp4" poster="media/savings.jpg" muted loop playsinline preload="none"></video>
-    <div><h2>Bring a shovel</h2><p>There are more than 80 upgrades, including a pail, a jetpack and several hats.</p></div>
-  </section>
-  <section class="floor" style="--i:2;--wall:url(img/wall2.webp);--deck:#8d1f2c">
-    <p class="sign">Bonds</p>
-    <video data-src="media/bonds.mp4" poster="media/bonds.jpg" muted loop playsinline preload="none"></video>
-    <div><h2>Bring a vacuum</h2><p>The Le Suck 3000 makes a vortex. For money.</p></div>
-  </section>
-  <section class="floor" style="--i:3;--wall:url(img/wall3.webp);--deck:#1d5c4c">
-    <p class="sign">Offshore</p>
-    <video data-src="media/offshore.mp4" poster="media/offshore.jpg" muted loop playsinline preload="none"></video>
-    <div><h2>Bring some birds</h2><p>Robot magpies steal the cash for you while you dig for treasure.</p></div>
-  </section>
-  <section class="floor" style="--i:4;--wall:url(img/wall4.webp);--deck:#f0cd1e;--on:#3a1226">
-    <p class="sign">The Foundation</p>
-    <video data-src="media/door.mp4" poster="media/door.jpg" muted loop playsinline preload="none"></video>
-    <div><h2>Open the round door</h2><p>Nobody knows what is behind it. Nickel thinks it’s more money.</p></div>
-  </section>
-</div>
+<section class="lift" id="wings">
+  <header class="head">
+    <p class="kicker">Take the freight lift down</p>
+    <h2>Five vaults, each one bigger than the last</h2>
+    <p>Every wing is its own vault, as big as the whole first game, with its own floor plan, music, money and a set piece when you clear it. Gus rides down with you on the freight lift.</p>
+  </header>
+  <ol class="floors">
+    <li class="wing" style="--sky:#7f97a8;--ground:#2e3640;--fog:#3b5566;--hi:#cfe6f5">
+      <span class="badge" aria-hidden="true">B1</span>
+      <figure class="shot"><video data-src="media/w1.mp4" poster="media/w1.jpg" muted loop playsinline preload="none" aria-label="The Evidence Lockup"></video></figure>
+      <div class="info">
+        <p class="where">Wing 1 · Gilded County Sheriff’s Dept.</p>
+        <h3>Evidence Lockup</h3>
+        <p class="sum"><b>400 million</b> bundles of seized cash, bagged and tagged.</p>
+        <blockquote><p>“Gus was impounded. Gus has a TAG on his ear. Gus is EXHIBIT NINE.”</p><cite>Gus</cite></blockquote>
+        <p class="new"><span>New</span> Paws and tools, a reunion with Gus, and Old Dime in the evidence cage.</p>
+        <ul class="levels"><li>Exhibit A</li><li>Exhibit B</li><li>Cold Cases</li></ul>
+      </div>
+    </li>
+    <li class="wing" style="--sky:#b08a62;--ground:#3a2a20;--fog:#6a4a30;--hi:#ffd98f">
+      <span class="badge" aria-hidden="true">B2</span>
+      <figure class="shot"><video data-src="media/w2.mp4" poster="media/w2.jpg" muted loop playsinline preload="none" aria-label="The Armored Depot"></video></figure>
+      <div class="info">
+        <p class="where">Wing 2 · Ironclad Cash Logistics</p>
+        <h3>Armored Depot</h3>
+        <p class="sum"><b>40 billion</b> bundles in strapped bricks of twenties.</p>
+        <blockquote><p>“I built you something. It’s a bulldozer. With a hopper. And a cup holder. The cup holder was the hard part.”</p><cite>Penny</cite></blockquote>
+        <p class="new"><span>New</span> Wheels: Penny’s Dozer, then the Harvester.</p>
+        <ul class="levels"><li>Loading Bay</li><li>Sorting Floor</li><li>Strongroom</li><li>The Cage</li></ul>
+      </div>
+    </li>
+    <li class="wing" style="--sky:#a77ab8;--ground:#2a1636;--fog:#5a2a6a;--hi:#f3b8ff">
+      <span class="badge" aria-hidden="true">B3</span>
+      <figure class="shot"><video data-src="media/w3.mp4" poster="media/w3.jpg" muted loop playsinline preload="none" aria-label="The Lucky Lagoon"></video></figure>
+      <div class="info">
+        <p class="where">Wing 3 · Casino count room</p>
+        <h3>The Lucky Lagoon</h3>
+        <p class="sum"><b>360 billion</b> bundles of cash and racks of chips.</p>
+        <blockquote><p>“You rigged a claw machine to actually win? That’s the most criminal thing anyone’s ever done.”</p><cite>Nickel</cite></blockquote>
+        <p class="new"><span>New</span> The Claw: every claw machine upstairs, rewired into one on the ceiling.</p>
+        <ul class="levels"><li>The Floor</li><li>High Limit</li><li>Whale Room</li><li>The House</li><li>The House Always Wins</li></ul>
+      </div>
+    </li>
+    <li class="wing" style="--sky:#86b096;--ground:#1e3326;--fog:#3e6a4c;--hi:#b9f7cf">
+      <span class="badge" aria-hidden="true">B4</span>
+      <figure class="shot"><video data-src="media/w4.mp4" poster="media/w4.jpg" muted loop playsinline preload="none" aria-label="The Press Hall"></video></figure>
+      <div class="info">
+        <p class="where">Wing 4 · The Evergreen Mint</p>
+        <h3>The Press Hall</h3>
+        <p class="sum"><b>800 billion</b> bundles in uncut sheets, still warm.</p>
+        <blockquote class="loud"><p>“I HAVE COUNTED EVERY BILL IN THIS BUILDING. TWICE. YOU ARE NOT ON MY LIST.”</p><cite>A.U.D.I.T.</cite></blockquote>
+        <p class="new"><span>New</span> Crew: conveyor belts and pneumatic tubes that feed Gus day and night.</p>
+        <ul class="levels"><li>Proofing</li><li>Plate Room</li><li>Intaglio</li><li>The Curing Vats</li><li>Master Plates</li></ul>
+      </div>
+    </li>
+    <li class="wing" style="--sky:#c9a66a;--ground:#3a2a16;--fog:#7a5a30;--hi:#ffe08a">
+      <span class="badge" aria-hidden="true">B5</span>
+      <figure class="shot"><video data-src="media/w5.mp4" poster="media/w5.jpg" muted loop playsinline preload="none" aria-label="The Reserve"></video></figure>
+      <div class="info">
+        <p class="where">Wing 5 · Beneath the Evergreen Mint</p>
+        <h3>The Reserve</h3>
+        <p class="sum"><b>2.4 trillion</b> bundles in gold-banded bricks.</p>
+        <blockquote class="loud"><p>“NOTHING HAS LEFT THE RESERVE IN NINETY YEARS. NOTHING WILL.”</p><cite>A.U.D.I.T.</cite></blockquote>
+        <p class="new"><span>New</span> Everything you’ve got, GUSZILLA, and a showdown with AUDIT.</p>
+        <ul class="levels"><li>The Nave</li><li>The Gallery</li><li>The Crypt</li><li>The Treasury</li><li>The Sanctum</li><li>The Core</li></ul>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="ways" id="ways">
+  <header class="head">
+    <p class="kicker">Four ways to move money</p>
+    <h2>Paws, Wheels, Claw and Crew</h2>
+    <p>Each way has its own upgrades, its own skill tree and a signature move. Mix them however you like. Gus doesn’t mind how the money gets to him.</p>
+  </header>
+  <div class="pillars">
+    <article class="pillar" style="--c:#e4483a;--d:#8e2230">
+      <header><img class="ico" src="img/ico/paw-print.webp" alt="" width="48" height="48"><h3>Paws</h3><span class="chip">From wing 1</span></header>
+      <img class="art" src="img/paws.webp" alt="The pail, the shovel and the Money Cannon" loading="lazy" width="900" height="640">
+      <p>Start with your paws, then a pail, a shovel, a vacuum and the new <b>Money Cannon</b>, which inhales cash and fires it straight into Gus.</p>
+      <ul>
+        <li><b>Le Suck 4000</b> One thousand more than last time.</li>
+        <li><b>The Money Cannon</b> Penny built it from a leaf blower and spite.</li>
+        <li><b>Signature moves</b> ARMFUL, HEAVE, GROUND POUND, OVERLOAD, BARRAGE</li>
+      </ul>
+      <p class="tally"><b>60</b> upgrades · <b>290</b> levels</p>
+    </article>
+    <article class="pillar" style="--c:#f2ae22;--d:#9a5c14;--on:#2a1606">
+      <header><img class="ico" src="img/ico/tractor.webp" alt="" width="48" height="48"><h3>Wheels</h3><span class="chip">From wing 2</span></header>
+      <img class="art" src="img/wheels.webp" alt="Penny’s Dozer and the Harvester" loading="lazy" width="980" height="700">
+      <p><b>Penny’s Dozer</b> is a ride-on bulldozer, raccoon sized. Drive into the pile, fill the hopper, dump it at Gus.</p>
+      <ul>
+        <li><b>NITRO</b> Twice as fast, twice as hungry.</li>
+        <li><b>The Harvester</b> A spinning reel on the front. It harvests money now. Like wheat, but crime.</li>
+        <li><b>Plasma Blade</b> Cuts through cash like it owes us.</li>
+      </ul>
+      <p class="tally"><b>25</b> upgrades · <b>133</b> levels</p>
+    </article>
+    <article class="pillar" style="--c:#b06ad0;--d:#5a2a6a">
+      <header><img class="ico" src="img/ico/hand-grabbing.webp" alt="" width="48" height="48"><h3>Claw</h3><span class="chip">From wing 3</span></header>
+      <img class="art tall" src="img/claw.webp" alt="The Big Claw on its ceiling gantry" loading="lazy" width="309" height="640">
+      <p><b>The Big Claw</b> is an arcade claw on a ceiling crane. Aim Penny’s remote at the pile and pull. It always wins here.</p>
+      <ul>
+        <li><b>JACKPOT</b> The next drop takes five times more.</li>
+        <li><b>Auto-Claw</b> Penny calls it “self-checkout”.</li>
+        <li><b>Fourth Claw</b> It’s a claw party.</li>
+      </ul>
+      <p class="tally"><b>24</b> upgrades · <b>110</b> levels</p>
+    </article>
+    <article class="pillar" style="--c:#2fbf78;--d:#0f5a3e">
+      <header><img class="ico" src="img/ico/users-three.webp" alt="" width="48" height="48"><h3>Crew</h3><span class="chip">From wing 1</span></header>
+      <img class="art" src="img/crew.webp" alt="A Magpie drone flying over a conveyor belt" loading="lazy" width="900" height="700">
+      <p>Magpie drones, hired critters and conveyor belts move money while you do other things. Even while the game is closed.</p>
+      <ul>
+        <li><b>Conveyor Belts</b> They gnaw at the edge of the pile and carry it to Gus. Day and night.</li>
+        <li><b>OVERTIME</b> The whole crew works three times as hard. Briefly.</li>
+        <li><b>Money Hyperloop</b> It’s a tube, but confident.</li>
+      </ul>
+      <p class="tally"><b>27</b> upgrades · <b>143</b> levels</p>
+    </article>
+  </div>
+</section>
+
+<section class="cast" id="cast">
+  <header class="head">
+    <p class="kicker">The usual suspects</p>
+    <h2>Nickel’s got a family now</h2>
+    <p>Nickel wanted one perfect job, alone. He’s ending up with a family of misfits. Hire the crew in the Crew book and level them up. <span class="hint">Tap a face.</span></p>
+  </header>
+  <ul class="faces">
+    <li style="--c:#3a2148"><button type="button" class="face" aria-label="Nickel, another face"><img src="img/cast/nickel.webp" data-alt="img/cast/nickel-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Nickel</h3><p class="role">Raccoon · Your partner</p><p>A chatty schemer, two years out of a cell and still sentimental about the crew.</p><q>Partner. Feed. The. Exhibit.</q></li>
+    <li style="--c:#8e2230"><button type="button" class="face" aria-label="Gus, another face"><img src="img/cast/gus.webp" data-alt="img/cast/gus-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Gus</h3><p class="role">Shredder · Always hungry</p><p>He was impounded as Exhibit Nine. Upgrade him and he grows a new body, five times over.</p><q>Is it dinner? It has been two years. Gus would like two years of dinner.</q></li>
+    <li style="--c:#9a5c14"><button type="button" class="face" aria-label="Penny, another face"><img src="img/cast/penny.webp" data-alt="img/cast/penny-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Penny</h3><p class="role">Raccoon · Inventor, Nickel’s niece</p><p>Builds the Dozer, the Claw and the belts, and runs the Workshop. Unimpressed by her uncle.</p><q>Science, Uncle Nickel! Science and a very large engine!</q></li>
+    <li style="--c:#4b3a2a"><button type="button" class="face" aria-label="Old Dime, another face"><img src="img/cast/dime.webp" data-alt="img/cast/dime-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Old Dime</h3><p class="role">Opossum · The fence</p><p>Your cellmate in wing 1. Runs the Black Market for Clean Notes and plays dead when he’s nervous.</p><q>Back in my day we stole with our hands.</q></li>
+    <li style="--c:#6a4a12"><button type="button" class="face" aria-label="AUDIT, another face"><img src="img/cast/audit.webp" data-alt="img/cast/audit-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>A.U.D.I.T.</h3><p class="role">The Mint’s computer · Counts everything</p><p>Polite, passive-aggressive and the last thing between you and an empty Reserve.</p><q class="loud">A.U.D.I.T. HAS FILED A COMPLAINT WITH A.U.D.I.T.</q></li>
+    <li style="--c:#7a2a22"><button type="button" class="face" aria-label="Tater, another face"><img src="img/cast/tater.webp" data-alt="img/cast/tater-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Tater</h3><p class="role">Badger · Digger</p><p>Digs into the pile for you, and digs faster with every level.</p><q>Tater. I dig. You point. We get along.</q></li>
+    <li style="--c:#2a3f7a"><button type="button" class="face" aria-label="Mops, another face"><img src="img/cast/mops.webp" data-alt="img/cast/mops-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Mops</h3><p class="role">Rabbit · Getaway driver</p><p>Makes every Dozer run go faster. Do you need fast? You look like you need fast.</p><q>Mirrors, signal, steal.</q></li>
+    <li style="--c:#5a1a2a"><button type="button" class="face" aria-label="Velvet, another face"><img src="img/cast/velvet.webp" data-alt="img/cast/velvet-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Velvet</h3><p class="role">Cat · Croupier</p><p>Ran the tables at the Lucky Lagoon for nine years. Her claw grabs get bigger.</p><q>The house always wins, darling. We’re the house now.</q></li>
+    <li style="--c:#1f5a4a"><button type="button" class="face" aria-label="Quill, another face"><img src="img/cast/quill.webp" data-alt="img/cast/quill-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Quill</h3><p class="role">Porcupine · Accountant</p><p>Has audited everyone in the building. They’re all crooks. He wants in, and he raises all your income.</p><q>That’s a rounding error. In our favour.</q></li>
+    <li style="--c:#7a3a12"><button type="button" class="face" aria-label="Bolt, another face"><img src="img/cast/bolt.webp" data-alt="img/cast/bolt-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Bolt</h3><p class="role">Squirrel · Mechanic</p><p>Keeps the conveyor belts running. Fast. Please don’t give Bolt more coffee.</p><q>Bolt! Mechanic! I fix things! Fast! Sorry! Coffee!</q></li>
+    <li style="--c:#24407a"><button type="button" class="face" aria-label="Pip and Squeak, another face"><img src="img/cast/pip.webp" data-alt="img/cast/pip-2.webp" alt="" width="400" height="400" loading="lazy"></button>
+      <h3>Pip &amp; Squeak</h3><p class="role">Mice · Tube runners</p><p>Run the pneumatic tubes, so every belt, crew member and Magpie delivers faster.</p><q>We finish each other’s… sandwiches.</q></li>
+    <li class="radio" style="--c:#2b2b33"><div class="face"><img src="img/ico/radio.webp" alt="" width="96" height="96"></div>
+      <h3>Sheriff Hoyt</h3><p class="role">On the radio · Wings 1 to 3</p><p>The sheriff from the first game. He calls in security sweeps, lockdowns and his lunch order.</p><q>Hoyt here. Anybody seen my badge? I may have bet my badge.</q></li>
+  </ul>
+</section>
+
+<section class="ledger" id="numbers">
+  <header class="head">
+    <p class="kicker">The ledger</p>
+    <h2>Five times the first heist</h2>
+  </header>
+  <ul class="stats">
+    <li class="hero-stat"><b data-to="3.6" data-dp="1">3.6</b><span>trillion bundles to shred, across five vaults</span></li>
+    <li><b data-to="188">188</b><span>upgrades, with 978 levels to buy, in 20 categories</span></li>
+    <li><b data-to="142">142</b><span>knacks in the skill trees</span></li>
+    <li><b data-to="7">7</b><span>critters to hire and train</span></li>
+    <li><b data-to="38">38</b><span>Black Market perks from Old Dime</span></li>
+    <li><b data-to="45">45</b><span>finds to dig up, nine in each wing</span></li>
+    <li><b data-to="25">25</b><span>hats buried in chests</span></li>
+    <li><b data-to="137">137</b><span>achievements</span></li>
+    <li><b data-to="3">3</b><span>contracts always on the board, with timed jobs and big tips</span></li>
+  </ul>
+  <div class="evo">
+    <h3>Gus evolves five times</h3>
+    <ol>
+      <li><img src="img/cast/evo1.webp" alt="" width="360" height="360" loading="lazy"><b>Gus</b><span>Gus would like two years of dinner.</span></li>
+      <li><img src="img/cast/evo2.webp" alt="" width="360" height="360" loading="lazy"><b>Gus Plus</b><span>Gus has chrome. Gus has CONFIDENCE.</span></li>
+      <li><img src="img/cast/evo3.webp" alt="" width="360" height="360" loading="lazy"><b>Deluxe Gus</b><span>Gus would like a robe.</span></li>
+      <li><img src="img/cast/evo4.webp" alt="" width="360" height="360" loading="lazy"><b>Gus Supreme</b><span>Gus did not ask for the crown. Gus accepts the crown.</span></li>
+      <li><img src="img/cast/evo5.webp" alt="" width="360" height="360" loading="lazy"><b>GUSZILLA</b><span>G U S Z I L L A.</span></li>
+    </ol>
+  </div>
+</section>
 
 <section class="play" id="play">
   <h2>Play it right here</h2>
   <div class="screen" id="screen">
-    <img src="media/play.jpg" alt="The first moments of the game, with Gus waiting to be fed" loading="lazy">
-    <button class="btn" id="start">Play now</button>
+    <img src="media/play.jpg" alt="The Evidence Lockup, with Gus and Penny’s Dozer waiting" loading="lazy" width="1280" height="720">
+    <button class="btn" id="start" type="button">Play now</button>
   </div>
-  <p>It’s a 50 MB download, and your game is saved in this browser. Use a mouse and keyboard, a controller, or touch. <a href="play/">Open it in its own tab</a></p>
+  <p>Your game is saved in this browser. Use a mouse and keyboard, a controller, or touch. <a href="play/">Open it in its own tab</a></p>
 </section>
 
 <section class="get" id="download">
   <h2>Download it free</h2>
-  <p>No ads, no account and nothing to buy. The desktop version looks sharper and runs faster.</p>
-  <ul>
-    <li data-os="windows"><h3>Windows</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Windows.zip">Download for Windows</a>
-      <p>Unzip it and open Legal Tenderizer. If Windows warns you, choose <b>More info</b>, then <b>Run anyway</b>.</p></li>
-    <li data-os="mac"><h3>Mac</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Mac.dmg">Download for Mac</a>
+  <p class="lede">No ads, no account and nothing to buy. The desktop version looks sharper and runs faster.</p>
+  <ul class="platforms">
+    <li data-os="windows"><h3>Windows</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-Windows.zip">Download for Windows</a>
+      <p>Unzip it and open Legal Tenderizer 2. If Windows warns you, choose <b>More info</b>, then <b>Run anyway</b>.</p></li>
+    <li data-os="mac"><h3>Mac</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-Mac.dmg">Download for Mac</a>
       <p>For Apple silicon and Intel. Open the disk image and feed the game to Gus.</p></li>
-    <li data-os="linux"><h3>Linux</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Linux.tar.gz">Download for Linux</a>
-      <p>Unpack it and run <code>LegalTenderizer.x86_64</code>, or grab the <a href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-x86_64.AppImage">x86_64 AppImage</a>.</p></li>
-    <li data-os="android"><h3>Android</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-Android.apk">Download for Android</a>
+    <li data-os="linux"><h3>Linux</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-Linux.tar.gz">Download for Linux</a>
+      <p>Unpack it and run <code>LegalTenderizer2.x86_64</code>, or grab the <a href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-x86_64.AppImage">x86_64 AppImage</a>.</p></li>
+    <li data-os="android"><h3>Android</h3><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-Android.apk">Download for Android</a>
       <p>For phones, tablets and handhelds. Open the APK and, if Android asks, let your browser install apps. Play with touch or a controller.</p></li>
+    <li data-os="ios" class="soon" id="ios"><h3>iPhone &amp; iPad</h3><a class="btn" aria-disabled="true">Coming soon to the App Store</a>
+      <p>Until then, <a href="#play">play it in Safari</a>. Add it to your Home Screen for full screen.</p></li>
   </ul>
   <div class="droiddeck" id="droiddeck">
     <div>
       <h3>Already use DroidDeck?</h3>
-      <p>You can also play the Linux build on Android phones and handhelds with <a href="https://github.com/Droid-Deck/DroidDeck">DroidDeck</a>. Copy the repo below, then in DroidDeck open <b>Desktop</b> → <b>Add</b> → <b>GitHub</b>, paste <code>nearbycoder/legal-tenderizer</code> and tap <b>Add</b> — DroidDeck downloads the x86_64 AppImage, runs it through FEX, and checks for updates automatically.</p>
+      <p>You can also play the Linux build on Android phones and handhelds with <a href="https://github.com/Droid-Deck/DroidDeck">DroidDeck</a>. Copy the repo below, then in DroidDeck open <b>Desktop</b> → <b>Add</b> → <b>GitHub</b>, paste <code>nearbycoder/legal-tenderizer-2</code> and tap <b>Add</b>. DroidDeck downloads the x86_64 AppImage, runs it through FEX and checks for updates automatically.</p>
     </div>
     <div class="dd-actions">
-      <button class="btn" type="button" data-copy="nearbycoder/legal-tenderizer">Copy repo for DroidDeck</button>
-      <a class="btn quiet" href="https://github.com/nearbycoder/legal-tenderizer/releases/latest/download/LegalTenderizer-x86_64.AppImage">Download .AppImage</a>
+      <button class="btn" type="button" data-copy="nearbycoder/legal-tenderizer-2">Copy repo for DroidDeck</button>
+      <a class="btn quiet" href="https://github.com/nearbycoder/legal-tenderizer-2/releases/latest/download/LegalTenderizer2-x86_64.AppImage">Download .AppImage</a>
       <p class="dd-note">Or download the <code>.AppImage</code> and pick it under <b>Desktop → Add → AppImage</b>.</p>
     </div>
   </div>
 </section>
 
 <section class="open">
-  <img src="img/nickel.webp" width="420" height="420" alt="" loading="lazy">
+  <img src="img/cast/nickel-2.webp" width="400" height="400" alt="" loading="lazy">
   <div><h2>Steal the source code too</h2>
-  <p>It’s all open source. The models are Python scripts that Blender builds, so you can make your own vault.</p>
-  <div class="go"><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer">See how it’s made</a><a class="btn quiet" href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></div></div>
+  <p>It’s all open source. The models are Python scripts that Blender builds, so you can make your own vault. Missed the first heist? <a href="https://nearbycoder.github.io/legal-tenderizer/">Play Legal Tenderizer</a>.</p>
+  <div class="go"><a class="btn" href="https://github.com/nearbycoder/legal-tenderizer-2">See how it’s made</a><a class="btn quiet" href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></div></div>
 </section>
 </main>
 
 <footer><p>A tribute to <i>Shred a Billion</i>, made with Unity and Blender. Not connected to the makers of that game.</p>
-  <p><a href="support/">Game support</a> · <a href="privacy/">Privacy policy</a></p></footer>
+  <p><a href="support/">Game support</a> · <a href="privacy/">Privacy policy</a> · <a href="https://github.com/nearbycoder/legal-tenderizer-2">GitHub</a></p></footer>
 <script src="app.js"></script>
 </body>
 </html>

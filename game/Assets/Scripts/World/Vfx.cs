@@ -203,10 +203,17 @@ namespace LT
                                                             startLifetime = life },
                             1);
         }
+        static float lastPop;
         public static void Confetti(Vector3 p, int n, Vector3 dir, float spread, float size = .07f, float life = 3.2f,
                                     bool money = false)
         {
             if (!I) return;
+            // a proper burst (not the trickle from a scoop) gets its pop, at most a few times a second
+            if (!money && n >= 40 && Time.time - lastPop > .3f)
+            {
+                lastPop = Time.time;
+                Sfx.Play("confetti_burst", Mathf.Clamp01(n / 160f) * .7f + .2f, .1f);
+            }
             var sys = money ? I.scrap : I.confetti;
             for (int i = 0; i < n; i++)
             {

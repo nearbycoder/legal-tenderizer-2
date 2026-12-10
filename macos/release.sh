@@ -14,9 +14,9 @@ shift 2
 scripts=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "$output/.mac-release.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-app="$work/Legal Tenderizer.app"
-dmg="$work/LegalTenderizer-Mac.dmg"
-zip="$work/LegalTenderizer-Mac.zip"
+app="$work/Legal Tenderizer 2.app"
+dmg="$work/LegalTenderizer2-Mac.dmg"
+zip="$work/LegalTenderizer2-Mac.zip"
 
 notarize() {
   local file=$1 id
@@ -38,7 +38,7 @@ if [[ $# -gt 0 ]]; then
 fi
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 uv run --script "$scripts/installer.py" "$app" "$dmg"
-codesign --force --timestamp --identifier com.nightdeposit.legaltenderizer.dmg --sign "$MAC_SIGN_IDENTITY" "$dmg"
+codesign --force --timestamp --identifier com.nightdeposit.legaltenderizer2.dmg --sign "$MAC_SIGN_IDENTITY" "$dmg"
 if [[ $# -gt 0 ]]; then
   notarize "$dmg" "$@"
   xcrun stapler staple "$dmg"
