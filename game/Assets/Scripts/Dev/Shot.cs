@@ -9,7 +9,7 @@ namespace LT
     public static class Shot
     {
         static RenderTexture ui;
-        static UnityEngine.UIElements.PanelSettings real;
+        static UnityEngine.UIElements.PanelSettings real, mine;
         /// Redirects the UI panel into a texture so batch-mode captures include it. Works on a copy of the panel settings:
         /// in the editor a change to the asset itself outlives play mode, and a panel that clears the screen hides the game.
         public static void UiOn(int w = 1600, int h = 900)
@@ -22,7 +22,16 @@ namespace LT
             ps.targetTexture = ui;
             ps.clearColor = true;
             ps.colorClearValue = Color.clear;
-            doc.panelSettings = ps;
+            doc.panelSettings = mine = ps;
+        }
+        /// A new scene brings a new UI that draws to the screen again: point it back at the texture.
+        public static void Keep()
+        {
+            if (!ui || !Ui.I || Ui.I.doc.panelSettings == mine) return;
+            int w = ui.width, h = ui.height;
+            real = Ui.I.doc.panelSettings;
+            ui.Release();
+            UiOn(w, h);
         }
         public static void UiOff()
         {

@@ -134,6 +134,7 @@ namespace LT
         public void Mount()
         {
             if (!Game.I.St.Has(Stat.UDozer)) return;
+            Player.I.riding = null; // can't hang off a drone and drive at once
             driving = true;
             Player.I.yaw = yaw;
             Player.I.pitch = 12;

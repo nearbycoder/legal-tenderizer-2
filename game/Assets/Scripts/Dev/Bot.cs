@@ -16,6 +16,7 @@ namespace LT
         Vector3 lastP, aim, dzTarget;
         float menuT, miss, stuckT, modeT, shopT, logT, aimT, clawT, jobT, dzStuck, dzBack, liftT, tick;
         public int stucks, trips, rescues, wingSeen = -1;
+        double lastShred = -1;
         float seenTask = -1;
         readonly HashSet<string> seen = new HashSet<string>();
         public static Bot Run(string log)
@@ -56,6 +57,7 @@ namespace LT
         void LateUpdate()
         {
             if (Dark && Camera.main && Camera.main.enabled) Camera.main.enabled = false;
+            if (SnapDir != null) Shot.Keep();
             if (SnapDir != null && Game.I && Game.I.playing && Game.I.S.played >= snapAt)
             {
                 snapAt = (float)Game.I.S.played + 240;
@@ -117,6 +119,12 @@ namespace LT
                     $"sp0={Num.Short(g.S.Get("sp0"))} sp1={Num.Short(g.S.Get("sp1"))} sp2={Num.Short(g.S.Get("sp2"))} sp3={Num.Short(g.S.Get("sp3"))} " +
                     $"notes={g.S.notes:0} crew={g.S.CrewLevels} perks={g.S.MarketOwned} jobs={g.S.Get("contract")} heat={g.S.Get("heatwin")}/{g.S.Get("heat")} " +
                     $"ups={g.S.upgradesBought} ach={g.S.done.Count} gov={g.S.gov:0.000} mode={mode} stuck={stucks} rescue={rescues} fps={1 / Mathf.Max(.001f, Time.unscaledDeltaTime):0}");
+                // the chosen way of moving money did nothing for two minutes: say where everything is
+                double sum = mode == 2 ? g.S.Get("sp1") + 1e15 : g.S.shredded;
+                if (sum <= lastShred && g.S.played > 300)
+                    Log($"STALL pos={p.transform.position} ride={(p.riding ? p.riding.name : "-")} drive={Dozer.Driving} dz={(Dozer.I ? Dozer.I.transform.position.ToString() : "-")} " +
+                        $"hop={(Dozer.I ? Dozer.I.hopper.count : 0)} hand={g.hand.count} bag={g.bag.count} busy={Director.I.Busy} scene={In.Scene} menu={In.Menu} prompt={World.I.prompt} task={Director.I.Current?.text}");
+                lastShred = sum;
             }
             Shop(g, dt);
             Crew(g, t, dt);

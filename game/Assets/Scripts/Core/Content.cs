@@ -96,9 +96,21 @@ namespace LT
         static Fx M(Stat s, double v) => new Fx(s, Op.Mul, v);
         static Fx Un(Stat s) => new Fx(s, Op.Flag, 1);
         static int curWing;
+        // The late times were written against a longer plan, with the Reserve running from 5:28 to 7:20. Playing, the Reserve
+        // opens near 4:16 and the game ends near 5:30, so a tenth of the shop was priced for after the credits and the last
+        // two wings had little to buy. Map the authored times onto the real wings.
+        static readonly double[] Wrote = { 0, 140, 228, 328, 440 }, Plays = { 0, 140, 204, 258, 330 };
+        public static double Plan(double t)
+        {
+            for (int i = 1; i < Wrote.Length; i++)
+                if (t <= Wrote[i]) return Plays[i - 1] + (t - Wrote[i - 1]) * (Plays[i] - Plays[i - 1]) / (Wrote[i] - Wrote[i - 1]);
+            return Plays[^1] + (t - Wrote[^1]) * (Plays[^1] - Plays[^2]) / (Wrote[^1] - Wrote[^2]);
+        }
         static void Add(Cat c, string id, string name, string icon, double t0, double t1, int max, string req, string desc,
                         params Fx[] fx)
         {
+            t0 = Plan(t0);
+            t1 = Plan(t1);
             var u = new Upgrade { cat = c,   id = id,     name = name, icon = icon,           t0 = t0, t1 = t1, max = max,
                                   req = req, desc = desc, fx = fx,     index = Upgrades.Count, wing = curWing };
             Upgrades.Add(u);
