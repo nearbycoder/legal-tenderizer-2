@@ -31,6 +31,8 @@ namespace LT
         readonly Queue<(Vector3 at, bool player)> orders = new Queue<(Vector3, bool)>();
         float autoT;
         public int Busy { get; private set; }
+        /// The first claw's grabber, for the trailer camera.
+        public Transform Head => claws.Count > 0 ? claws[0].head : null;
         public Vector3 Chute => new Vector3(Mathf.Clamp(Shredder.I ? Shredder.I.mouth.position.x : 0, -10, 10), Travel, -VaultLayout.Half + 1.2f);
 
         void Awake() => I = this;

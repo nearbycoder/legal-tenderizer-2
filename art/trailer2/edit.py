@@ -57,12 +57,12 @@ WORDS = [
     (12.8, 14.9, 'FIVE VAULTS', 300, .5, .5, -3),
     (31.0, 31.85, 'DIG IT!', 300, .5, .24, -4), (31.86, 32.67, 'DRIVE IT!', 300, .5, .24, 3),
     (32.68, 33.43, 'GRAB IT!', 300, .5, .24, -3), (33.44, 35.1, 'HIRE A CREW!', 270, .5, .8, 3),
-    (40.28, 43.5, 'STILL HUNGRY', 300, .5, .8, -2),
+    (41.45, 43.6, 'STILL HUNGRY', 300, .5, .8, -2),
 ]
 # Camera kicks: time, strength
 KICKS = [(14.9, 1.2), (17.0, .5), (23.9, .7), (27.4, .5), (31.0, .7), (31.86, .7), (32.68, .7), (33.44, .7), (35.2, .5),
-         (39.6, .8), (40.28, .8), (41.26, .8), (42.22, 1.1), (43.7, .6), (54.2, 1.4), (55.0, .6), (55.8, .6), (TITLE, 1.4),
-         (61.34, 1), (69.6, 1.2)]
+         (39.68, .8), (40.7, .8), (41.45, .8), (42.58, 1.1), (43.7, .6), (54.2, 1.4), (55.0, .6), (55.8, .6), (TITLE, 1.4),
+         (61.77, 1), (69.6, 1.2)]
 GOLD, AMBER, PLUM = (255, 246, 214), (255, 190, 62), (74, 10, 44)
 
 
@@ -214,7 +214,7 @@ def title(fr, t):
     if a > 0: fr = put(fr, art('where', lambda: small('Mac     Windows     Linux     Android     iPhone     Web browser', 50)), .5, .87, 1, 0, ease(a / .25))
     a = t - 69.6
     if a > 0:  # the last hit: where to get it
-        fr = fr * (1 - .6 * ease(a / .2))
+        fr = fr * (1 - .85 * ease(a / .2))
         fr = put(fr, art('now', lambda: big('PLAY IT NOW', 150)), .5, .45, 1.4 - .4 * out(a / .18, 4), 0, min(1, a / .06))
         fr = put(fr, art('url', lambda: small('nearbycoder.github.io/legal-tenderizer-2', 58)), .5, .62, 1, 0, ease((a - .2) / .3))
     return fr

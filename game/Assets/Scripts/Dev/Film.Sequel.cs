@@ -155,15 +155,32 @@ namespace LT
             yield return ("T04", 0, 8, () => Paws(40, 0, false, (-2, 10, 24), (3, -10, 30), (6, 8, 28), (9, -6, 26)));
             IEnumerator Cannon()
             {
-                Kit(0, 40);
-                Eyes(On(1, -33), (-2, 0, 30), (1.5f, 0, 32), (3, 178, -2), (6, 182, 0));
+                Kit(2, WingMinutes[2] + 15); // the cannon comes late in the third wing
+                Tidy();
+                Eyes(On(1, -33), (-2, -14, 26), (1, -4, 22), (3.5f, 8, 20), (6, 16, 24));
                 clock = -1.6f;
                 yield return null;
                 In.bSlot = 4;
                 yield return W(.6f);
                 In.bFire = true;
+                float barrageAt = clock + .9f;
+                for (;;) // the first shots set off a story beat, which would take the trigger away
+                {
+                    In.bAlt = clock > barrageAt && clock < barrageAt + .1f; // BARRAGE: full auto
+                    if (In.Blocked)
+                    {
+                        Director.I.StopAllCoroutines();
+                        Ui.I.StopAllCoroutines();
+                        Ui.I.EndDialogue();
+                        Director.I.Busy = false;
+                        In.Scene = false;
+                        if (Ui.I.screen != null) Ui.I.Open(null);
+                        Ui.HudHidden = true;
+                    }
+                    yield return null;
+                }
             }
-            yield return ("T05", 0, 6, Cannon);
+            yield return ("T05", 2, 6, Cannon);
 
             // ---- wheels: the Harvester ploughs into the money
             IEnumerator Plough()
@@ -218,11 +235,24 @@ namespace LT
                 Tidy();
                 hand = .06f;
                 var target = On(4, -6);
-                K(0, target + V(-9, 7, -11), target + V(0, 2, 0), 48);
-                K(8, target + V(-6, 5, -12), target + V(0, 3, -2), 44);
+                K(0, target + V(-4.5f, 3.2f, -5.5f), target + V(0, 2.2f, 0), 50);
                 clock = -.2f;
                 yield return null;
                 ClawRig.I.Order(target, true);
+                yield return null;
+                var head = ClawRig.I.Head;
+                if (head)
+                {
+                    // chase the grabber down to the money and back up, a few metres off and never inside the pile
+                    var p = head.position;
+                    follow = () =>
+                    {
+                        p = Vector3.Lerp(p, head.position, 1 - Mathf.Exp(-3 * Time.deltaTime));
+                        var c = p + Quaternion.Euler(0, 215 + clock * 5, 0) * V(0, 0, 4.2f) + Vector3.up * .6f;
+                        c.y = Mathf.Max(c.y, Pile.I.HeightAt(c.x, c.z) + 1.4f);
+                        return (c, p + Vector3.down * .4f, 50);
+                    };
+                }
                 yield return W(3.6f);
                 ClawRig.I.Order(On(-5, -2), true);
             }
@@ -237,14 +267,30 @@ namespace LT
                 yield return W(.1f);
                 var rc = CrewWorks.I.GetComponentsInChildren<Raccoon>().FirstOrDefault();
                 var at = rc ? rc.transform.position : On(0, -24);
-                K(0, at + V(-3.5f, 2.2f, -4.5f), at + V(0, .6f, 0), 46);
-                K(8, at + V(-1.5f, 1.8f, -5.2f), at + V(.5f, .5f, 0), 42);
+                if (rc)
+                {
+                    var t = rc.transform;
+                    var p = t.position;
+                    follow = () =>
+                    {
+                        p = Vector3.Lerp(p, t.position, 1 - Mathf.Exp(-4 * Time.deltaTime));
+                        var swing = Quaternion.Euler(0, 200 + clock * 4, 0);
+                        var c = p + swing * V(0, 0, 2.8f) + Vector3.up * 1.3f;
+                        c.y = Mathf.Max(c.y, Pile.I.HeightAt(c.x, c.z) + 1.1f); // they dig down; the camera stays up
+                        return (c, p + Vector3.up * .45f, 40);
+                    };
+                }
+                else
+                {
+                    K(0, at + V(-2, 1.4f, -2.6f), at + V(0, .5f, 0), 40);
+                    K(8, at + V(-1.2f, 1.2f, -2.8f), at + V(.3f, .45f, 0), 38);
+                }
                 while (clock < 0) yield return null;
             }
             yield return ("T09", 3, 8, Crew);
             IEnumerator Belts()
             {
-                Kit(3, WingMinutes[3]);
+                Kit(3, 240); // the belts come late in the fourth wing
                 Tidy();
                 hand = .05f;
                 clock = -4;
@@ -273,12 +319,13 @@ namespace LT
                     shake = .7f;
                 }
                 Look(0, m + V(1.4f, -1, 7), 52, 0);
-                while (clock < .95f) yield return null;
-                Look(.95f, m + V(-1.8f, -.6f, 5.6f), 50, -5);
-                while (clock < 1.9f) yield return null;
-                Look(1.9f, m + V(.6f, .2f, 4.4f), 52, 4);
-                while (clock < 2.85f) yield return null;
-                Look(2.85f, m + V(0, .1f, 3.4f), 56, 0);
+                // each cut lands just before a word of the take: GUS .18, IS 1.29, STILL 2.04, HUNGRY 3.17
+                while (clock < 1.2f) yield return null;
+                Look(1.2f, m + V(-1.8f, -.6f, 5.6f), 50, -5);
+                while (clock < 1.95f) yield return null;
+                Look(1.95f, m + V(.6f, .2f, 4.4f), 52, 4);
+                while (clock < 3.08f) yield return null;
+                Look(3.08f, m + V(0, .1f, 3.4f), 56, 0);
                 for (int i = 0; i < 6; i++)
                 {
                     shake = .8f;
@@ -376,10 +423,10 @@ namespace LT
                 hand = .04f;
                 var m = mouth().position;
                 K(0, V(0, 2.2f, -33), m + V(0, .8f, 0), 52);
-                K(10, V(0, 3.4f, -27), m + V(0, 1.4f, 0), 58);
+                K(14.5f, V(0, 3.8f, -25), m + V(0, 1.5f, 0), 60); // runs under the title to 71.5
                 yield return null;
             }
-            yield return ("T17", 4, 10, Final);
+            yield return ("T17", 4, 14.5f, Final);
 
             // ---- the site: one quiet loop per wing, and the frame behind "Play now"
             IEnumerator Play()

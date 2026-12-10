@@ -351,10 +351,10 @@ namespace LT
             gus.Chew(h.count, h.gold);
             Combo.Fed(dt * 1.6f);
             G.S.Inc("pillar0");
-            cannonVis += t * (barrage > 0 ? 70 : 34);
+            cannonVis += t * (barrage > 0 ? 200 : 100); // a river, not a trickle: the vacuum draws 150 a second
             int n = (int)cannonVis;
             cannonVis -= n;
-            Fly.Send(hit, G.St.F(Stat.CannonWidth) * .8f, VM.Nozzle, Vector3.zero, n, h.denom, h.gold, .4f, .25f, 1.6f, .5f, .8f);
+            Fly.Send(hit, G.St.F(Stat.CannonWidth) * .8f, VM.Nozzle, Vector3.zero, n, h.denom, h.gold, .45f, .3f, 1.7f, .5f, .9f);
             if (n > 0)
                 Fly.Send(VM.Nozzle.position, .1f, gus.mouth, UnityEngine.Random.insideUnitSphere * .5f, Mathf.Max(1, n / 2),
                          h.denom, h.gold, .55f, 1.2f, 1.1f, 1);
