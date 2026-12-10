@@ -147,7 +147,10 @@ namespace LT
             if (World.I.focus != null && pr != null &&
                 (pr.StartsWith("Pocket") || pr.StartsWith("Take") || pr.StartsWith("Open") || pr.StartsWith("Insert") ||
                  pr.StartsWith("Talk to Old Dime") && g.S.Get("metdime") == 0))
+            {
                 In.bInteract = true;
+                modeT = Mathf.Min(modeT, 5); // open it first; climbing into the Dozer the same frame turned USE into "hop out"
+            }
             if (g.S.Get("metdime") == 0 && Director.I.Current != null && Director.I.Current.text.Contains("evidence cage"))
             {
                 if (Dozer.Driving) Dozer.I.Dismount();

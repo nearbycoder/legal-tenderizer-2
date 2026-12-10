@@ -23,6 +23,7 @@ namespace LT
         public static bool Bot, bFire, bAlt, bJump, bSprint, bInteract, bCrouch;
         public static Vector2 bMove, bLook;
         public static int bSlot = -1;
+        static int bInteractFrame = -1;
         static bool bj;
 
         public static Device Device = Application.isMobilePlatform ? Device.Touch : Device.Keys;
@@ -270,9 +271,14 @@ namespace LT
                 if (Blocked) return false;
                 if (Bot)
                 {
-                    bool d = bInteract;
-                    bInteract = false;
-                    return d;
+                    // a press lasts the whole frame, like a real key; the first reader used to swallow it, which left
+                    // the bot stuck beside chests and notes it could see but never open
+                    if (bInteract)
+                    {
+                        bInteract = false;
+                        bInteractFrame = Time.frameCount;
+                    }
+                    return bInteractFrame == Time.frameCount;
                 }
                 return !hush && (Hit(Key.E) || PadHit(g => g.buttonWest) || TouchPad.Down("use"));
             }
