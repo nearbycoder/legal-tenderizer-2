@@ -198,7 +198,10 @@ namespace LT
             if (driving)
                 Drive(dt, g);
             else
+            {
                 speed = Mathf.MoveTowards(speed, 0, dt * 12);
+                Settle(dt);
+            }
             Animate(dt);
             Dump(dt, g);
         }
@@ -316,6 +319,16 @@ namespace LT
                 Sfx.Play("dozer_hit", .8f);
                 Vfx.Dust(hopTo, 10, new Color(.7f, .65f, .55f, .4f), 5, 2, 1.4f);
             }
+        }
+        /// A parked dozer rides the pile: a delivery poured on top of it used to bury it until the crew dug it out.
+        void Settle(float dt)
+        {
+            var p = transform.position;
+            if (hopT > 0 || !Pile.InBounds(p.x, p.z)) return;
+            float gy = Ground(p.x, p.z);
+            if (Mathf.Abs(gy - p.y) < .3f) return;
+            p.y = Mathf.MoveTowards(p.y, gy, dt * Mathf.Max(3, Mathf.Abs(gy - p.y) * 4));
+            transform.position = p;
         }
         static float Ground(float x, float z) => Pile.InBounds(x, z) ? Pile.I.HeightAt(x, z) : 0;
 

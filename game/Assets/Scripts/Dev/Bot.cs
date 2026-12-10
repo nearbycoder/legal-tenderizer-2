@@ -446,6 +446,7 @@ namespace LT
                     {
                         modeT = 0;
                         p.Teleport(at + Vector3.up * .2f);
+                        dz.Mount(); // r17 stood 4 minutes beside a dozer it couldn't path to
                     }
                 }
                 else

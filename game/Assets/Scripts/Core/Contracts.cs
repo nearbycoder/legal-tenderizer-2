@@ -53,7 +53,8 @@ namespace LT
                 }
                 sample = 0;
             }
-            if (!Open) return;
+            // pace starts empty after every scene load; jobs written before the first reading asked for a few hundred bundles
+            if (!Open || pace[4] <= 0) return;
             while (offers.Count < 3) offers.Add(Make());
             if (active == null) return;
             peakCombo = Mathf.Max(peakCombo, Combo.Value + 1);

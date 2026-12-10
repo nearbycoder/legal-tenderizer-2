@@ -295,6 +295,12 @@ namespace LT
                     bf.Frac((float)c.Progress(j));
                 };
             }
+            if (c.active == null && c.offers.Count == 0)
+            {
+                // the board waits for a few seconds of play after a scene load, so it can size the targets
+                grid.L("Gus is still sizing you up. Jobs go up in a few seconds.", "d");
+                refresh += () => { if (c.offers.Count > 0 && screen == "jobs") Open("jobs"); };
+            }
             for (int i = 0; i < c.offers.Count; i++)
             {
                 int k = i;
