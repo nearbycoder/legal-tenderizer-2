@@ -442,6 +442,130 @@ namespace LT
                 In.bFire = true;
             }
             yield return ("P1", 0, 2, Play);
+
+            // ---- the site's wing loops: close enough to see who is doing the work, and nothing flies past the lens
+            Bounds Size(Transform t)
+            {
+                var rs = t.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy).ToArray();
+                var b = rs.Length > 0 ? rs[0].bounds : new Bounds(t.position, Vector3.one * 3);
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                return b;
+            }
+            Vector3 Above(Vector3 c, float clear)
+            {
+                if (Pile.InBounds(c.x, c.z)) c.y = Mathf.Max(c.y, Pile.I.HeightAt(c.x, c.z) + clear);
+                return c;
+            }
+            // Gus eating: the money comes in over his shoulder, from the side away from the camera
+            IEnumerator Feed(int w, float side, float near, float far, float lift, float fov)
+            {
+                Kit(w, WingMinutes[w]);
+                Tidy();
+                Shredder.I.Feeding(true);
+                var m = mouth().position;
+                var b = Size(Shredder.I.model ? Shredder.I.model : Shredder.I.transform);
+                float h = Mathf.Max(b.size.y, 1.5f);
+                stage.StartCoroutine(Every(.04f, () =>
+                {
+                    Shredder.I.Chew(20000, Random.value < .25f, Random.value < .15f);
+                    var from = m + V(-side * Random.Range(.2f, 1.3f) * h, Random.Range(0, .3f) * h, Random.Range(.8f, 1.5f) * h);
+                    Fly.Send(Above(from, .2f), .25f * h, mouth(), Vector3.zero, 4, 0, Random.value < .3f, 1.1f, .5f * h, 1.3f, .9f);
+                }));
+                hand = .04f;
+                var at = V(b.center.x, Mathf.Lerp(b.min.y, b.max.y, .52f), b.center.z);
+                K(0, Above(at + V(side * far * h * .55f, lift * h, far * h), 1), at, fov);
+                K(8, Above(at + V(side * near * h * .4f, lift * h * .8f, near * h), 1), at, fov - 2);
+                yield return null;
+                shake = .2f;
+            }
+            yield return ("S1", 0, 8, () => Feed(0, -1, 1.9f, 2.4f, .22f, 44));
+            yield return ("S5", 4, 8, () => Feed(4, -1, 1.55f, 1.85f, .08f, 50));
+
+            // the Harvester, seen from ahead as it ploughs toward Gus
+            IEnumerator Harvest()
+            {
+                Kit(1, WingMinutes[1]);
+                Tidy();
+                var d = Dozer.I;
+                Player.I.enabled = true;
+                d.Mount();
+                d.transform.position = On(-3, 6);
+                d.yaw = 186;
+                Player.I.yaw = 186;
+                clock = -1.5f;
+                yield return null;
+                In.bMove = new Vector2(.1f, 1);
+                Free();
+                var at = d.transform.position;
+                follow = () =>
+                {
+                    var t = d.transform;
+                    at = Vector3.Lerp(at, t.position, 1 - Mathf.Exp(-5 * Time.deltaTime));
+                    var swing = Quaternion.Euler(0, t.eulerAngles.y + 38 - clock * 5, 0);
+                    var c = Above(at + swing * V(0, 0, 6.2f) + Vector3.up * 1.5f, 1.2f);
+                    return (c, at + Vector3.up * .8f + t.forward * -1.2f, 46);
+                };
+                for (;;)
+                {
+                    In.bMove = new Vector2(Mathf.Sin(clock * .5f) * .25f, 1);
+                    yield return null;
+                }
+            }
+            yield return ("S2", 1, 8, Harvest);
+
+            // the Claw, close: down into the money and up again with a fistful
+            IEnumerator Claw()
+            {
+                Kit(2, WingMinutes[2]);
+                Tidy();
+                var target = On(-4, 4);
+                Time.timeScale = .3f; // slow motion, so the grab stays on screen for the whole loop
+                clock = -3.95f;
+                yield return null;
+                ClawRig.I.Order(target, true);
+                yield return null;
+                var head = ClawRig.I.Head;
+                var p = head ? head.position : target;
+                bool grabbed = false;
+                float cap = 2.2f;
+                follow = () =>
+                {
+                    if (head) p = Vector3.Lerp(p, head.position, 1 - Mathf.Exp(-3 * Time.deltaTime));
+                    float ground = Pile.InBounds(p.x, p.z) ? Pile.I.HeightAt(p.x, p.z) : target.y;
+                    if (p.y < ground + 1.2f) grabbed = true; // on the way up, the camera tilts up with the catch
+                    cap = Mathf.Lerp(cap, grabbed ? 6 : 2.2f, 1 - Mathf.Exp(-4 * Time.deltaTime));
+                    var look = V(p.x, Mathf.Min(p.y - .5f, ground + cap), p.z);
+                    var c = V(p.x, ground, p.z) + Quaternion.Euler(0, 196 + clock * 3, 0) * V(0, 0, 5.6f) + Vector3.up * 2.4f;
+                    return (Above(c, 1.8f), look, 46);
+                };
+                yield return W(5.4f);
+                ClawRig.I.Order(On(-5, -2), true);
+            }
+            yield return ("S3", 2, 1.75f, Claw);
+
+            // the crew at work, from in front of the one in charge of the shot
+            IEnumerator Diggers()
+            {
+                Kit(3, 240);
+                Tidy();
+                hand = .05f;
+                clock = -7;
+                yield return W(.1f);
+                var rc = CrewWorks.I.GetComponentsInChildren<Raccoon>().OrderBy(r => Mathf.Abs(r.transform.position.x)).FirstOrDefault();
+                if (!rc) yield break;
+                var t = rc.transform;
+                var p = t.position;
+                var face = t.forward;
+                follow = () =>
+                {
+                    p = Vector3.Lerp(p, t.position, 1 - Mathf.Exp(-2.5f * Time.deltaTime));
+                    face = Vector3.Slerp(face, t.forward, 1 - Mathf.Exp(-.6f * Time.deltaTime));
+                    var c = p + Quaternion.Euler(0, 32 - clock * 4, 0) * Vector3.ProjectOnPlane(face, Vector3.up).normalized * 3f;
+                    return (Above(c + Vector3.up * 2.4f, 2.2f), p + Vector3.up * .6f, 40);
+                };
+                while (clock < 0) yield return null;
+            }
+            yield return ("S4", 3, 8, Diggers);
         }
     }
 }

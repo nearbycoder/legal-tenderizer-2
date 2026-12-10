@@ -51,6 +51,7 @@ namespace LT
             foreach (var o in hidden)
                 if (o) o.SetActive(true);
             hidden.Clear();
+            Time.timeScale = 1;
             Shredder.I.Feeding(false);
             Shredder.I.heat = 0;
             Player.I.Teleport(V(0, .1f, -38.5f));

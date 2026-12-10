@@ -14,10 +14,10 @@ OUT = args[0]
 # name: (fbx, yaw degrees, camera elevation degrees, pixels)
 SHOTS = {
     'Dozer': ('Props/Dozer.fbx', 35, 22, 900), 'Harvester': ('Props/Harvester.fbx', 35, 22, 900),
-    'Claw': ('Props/Claw.fbx', 25, 12, 900), 'Drone': ('Props/Drone.fbx', 30, 18, 700),
+    'Claw': ('Props/Claw.fbx', 25, 12, 1600), 'Drone': ('Props/Drone.fbx', 30, 18, 1100),
     'Gus5': ('Props/Gus5.fbx', 20, 10, 1000), 'Gus5Front': ('Props/Gus5.fbx', 6, 6, 1200),
     'Cannon': ('Player/Cannon.fbx', -60, 20, 800), 'Vacuum': ('Player/Vacuum.fbx', -60, 20, 800),
-    'Shovel': ('Player/Shovel.fbx', -50, 20, 800), 'Bucket': ('Player/Bucket.fbx', 30, 25, 700), 'Conveyor': ('Props/Conveyor.fbx', 40, 30, 900),
+    'Shovel': ('Player/Shovel.fbx', -50, 20, 800), 'Bucket': ('Player/Bucket.fbx', 30, 25, 700), 'Conveyor': ('Props/Conveyor.fbx', 40, 30, 1300),
     'Nickel': ('Props/Nickel.fbx', 20, 8, 900), 'Audit': ('Props/Audit.fbx', 15, 8, 900),
     'FreightLift': ('Props/FreightLift.fbx', 25, 12, 900), 'VaultDoor': ('Props/VaultDoor.fbx', 20, 8, 900),
 }

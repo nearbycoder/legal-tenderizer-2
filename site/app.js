@@ -5,7 +5,7 @@ const APP_STORE = '';
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------------- Cash on the counter. Click a bundle to throw it into GUSZILLA's mouth.
-const cash = $('cash'), gus = $('gus'), TOTAL = 3_600_400_000_000;
+const cash = $('cash'), gus = $('gus'), TOTAL = 3_960_400_000_000;
 let left = TOTAL;
 try { left = +localStorage.bundlesLeft2 || left; } catch {}
 const count = () => { $('left').textContent = left.toLocaleString('en-US'); };

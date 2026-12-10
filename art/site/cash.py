@@ -1,5 +1,5 @@
-"""Renders bundles of cash for the website:  blender -b -P art/site/cash.py -- OUT_DIR REPO_DIR"""
-import bpy, sys, math
+"""Renders bundles of cash for the website:  [CASH_SCALE=2] blender -b -P art/site/cash.py -- OUT_DIR REPO_DIR"""
+import bpy, sys, math, os
 out, root = sys.argv[-2:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=root+'/game/Assets/Art/Models/Bundle.fbx')
@@ -27,7 +27,7 @@ def mat(p):
     n.links.new(mix(paper,band,s.outputs[1]),B.inputs['Base Color']); return m
 sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=96; sc.render.film_transparent=True
 sc.view_settings.view_transform='Standard'
-sc.render.resolution_x=560; sc.render.resolution_y=420
+K=float(os.environ.get('CASH_SCALE','1')); sc.render.resolution_x=int(560*K); sc.render.resolution_y=int(420*K)
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,.85,.8,1); w.node_tree.nodes['Background'].inputs[1].default_value=.42
 def light(p,e,s,c):
     l=bpy.data.lights.new('l','AREA'); l.energy=e; l.size=s; l.color=c; o=bpy.data.objects.new('l',l); o.location=p; sc.collection.objects.link(o)
