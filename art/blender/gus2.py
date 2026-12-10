@@ -165,7 +165,7 @@ def build(lv, lick=True):
     return G, s, base
 
 def assemble2(G, s, base, q=24):
-    T, TF = sim(s, C), sim(s, CF)
+    T, TF = Matrix.Translation((0, 0, LIFT[0])) @ sim(s, C), Matrix.Translation((0, 0, LIFT[1])) @ sim(s, CF)
     for k in ('RollerA', 'RollerB'):
         for p in G[k]: p.data.transform(Matrix.Translation(Gm.ORG[k]))      # gus.py builds rollers at the origin
     for k, v in G.items():
@@ -186,7 +186,9 @@ def assemble2(G, s, base, q=24):
     for k in o:
         if k != 'Shredder': bake_ao([o[k]], (.22 if k in ('Jaw', 'RollerA', 'RollerB') else .05)*s, q)
     return o
-def make(lv, lick=True): return assemble2(*build(lv, lick))
+LIFT = (0, 0)   # body, feet: Guszilla trades the skates for wheels, so both come up to stand on the floor
+def make(lv, lick=True):
+    global LIFT; LIFT = (.27, .09) if lv == 5 else (0, 0); return assemble2(*build(lv, lick))
 def height(o): return max((q.matrix_world @ v.co).z for q in o.values() for v in q.data.vertices)
 
 def mood2(lv, name, path, spp=128, size=720):

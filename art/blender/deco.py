@@ -29,7 +29,7 @@ def plate(outline, d, m, loc=(0,0,0), rot=(0,0,0), c=.015, side=True, ang=50):
     if side and d-c > 1e-4:
         back = [bm.verts.new((p.x, 0, p.y)) for p in P]
         for i in range(n): j = (i+1) % n; bm.faces.new((back[i], back[j], ring[j], ring[i]))
-    if n > 4: bmesh.ops.triangulate(bm, faces=[f])
+    if n > 4: f.normal_update(); bmesh.ops.triangulate(bm, faces=[f])     # the normal first, or concave outlines (stars, steps) fill wrongly
     bm.normal_update(); me = bpy.data.meshes.new('pl'); bm.to_mesh(me); bm.free(); return xform(smooth(link(me, 'pl', m), ang), loc, rot)
 def rect(w, h, cx=0, cz=0): return [(cx-w/2, cz-h/2), (cx+w/2, cz-h/2), (cx+w/2, cz+h/2), (cx-w/2, cz+h/2)]
 def cut(w, h, k, cx=0, cz=0): w /= 2; h /= 2; return [(cx+x, cz+z) for x, z in ((-w+k, -h), (w-k, -h), (w, -h+k), (w, h-k), (w-k, h), (-w+k, h), (-w, h-k), (-w, -h+k))]

@@ -36,7 +36,7 @@ namespace LT
         }
         public static string Take(string path, int w = 1600, int h = 900, int warm = 10)
         {
-            var cam = Camera.main;
+            var cam = Camera.main ? Camera.main : Player.I ? Player.I.cam : null; // a test run switches the main camera off
             if (!cam) return "no camera";
             int ow = w, oh = h;
             w *= 2;

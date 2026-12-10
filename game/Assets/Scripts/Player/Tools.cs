@@ -21,7 +21,7 @@ namespace LT
         public float arc;
         public int arcZone;
         public bool depositing;
-        float grabAcc, tickAcc, flyAcc, depAcc, fullTip;
+        float grabAcc, tickAcc, flyAcc, depAcc, fullTip, fullBeep;
         bool scooped, rallyHeld;
         float swingLen = 1;
         AudioHandle suck, shred;
@@ -96,6 +96,7 @@ namespace LT
             throwT += dt;
             lookClick = Mathf.Max(0, lookClick - dt);
             fullTip -= dt;
+            fullBeep -= dt;
             float reach = G.St.F(Stat.Reach) + .5f;
             if (slot == 3) reach = G.St.F(Stat.VacRange) + 1;
             if (slot == 4) reach = G.St.F(Stat.CannonRange) + 1;
@@ -184,7 +185,7 @@ namespace LT
             Sfx.Play("whistle");
             Sfx.Play("crew_cheer", .8f);
             G.S.Inc("overtime");
-            Game.Big("OVERTIME", "The whole crew works three times as hard");
+            Game.BigFirst("OVERTIME", "The whole crew works three times as hard");
             return true;
         }
         bool Near(ref Vector3 h)
@@ -222,10 +223,17 @@ namespace LT
         }
         void Full(string t)
         {
+            if (fullBeep <= 0)
+            {
+                fullBeep = 1.2f;
+                Sfx.Play("deny", .6f);
+            }
             if (fullTip > 0) return;
-            fullTip = 9;
+            // Nickel says it the first few times; after that the beep and the full bag say it, and he only mentions it every five minutes
+            int n = (int)G.S.Get("fulltips");
+            G.S.Inc("fulltips");
+            fullTip = n < 6 ? 9 + 6 * n : 300;
             Game.Say(t, 3);
-            Sfx.Play("deny", .6f);
         }
 
         // ---------------- collecting ----------------
@@ -447,7 +455,7 @@ namespace LT
                         G.S.Inc("nitro");
                         Sfx.Play("boost");
                         P.Shake(.35f);
-                        Game.Big("NITRO", "Hold on to your hat");
+                        Game.BigFirst("NITRO", "Hold on to your hat");
                     }
                 }
                 return;
@@ -530,7 +538,7 @@ namespace LT
                     G.S.Inc("sig");
                     Sfx.Play("overload");
                     P.Shake(.4f);
-                    Game.Big("OVERLOAD", "Ignore the light.");
+                    Game.BigFirst("OVERLOAD", "Ignore the light.");
                 }
                 break;
             case 4:
@@ -540,7 +548,7 @@ namespace LT
                     Used(4);
                     Sfx.Play("cannon_charge");
                     P.Shake(.4f);
-                    Game.Big("BARRAGE", "Full auto");
+                    Game.BigFirst("BARRAGE", "Full auto");
                 }
                 break;
             case 5:
@@ -549,7 +557,7 @@ namespace LT
                     jackpotArmed = true;
                     Used(5);
                     Sfx.Play("slot_jackpot", .7f);
-                    Game.Big("JACKPOT", "The next drop takes " + Num.Short(G.St[Stat.JackpotSize]) + "x more");
+                    Game.BigFirst("JACKPOT", "The next drop takes " + Num.Short(G.St[Stat.JackpotSize]) + "x more");
                 }
                 break;
             case 6:

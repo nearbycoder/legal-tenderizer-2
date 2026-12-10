@@ -219,8 +219,15 @@ namespace LT
                 return;
             }
             formSeen = form;
-            // the lift opens near the end of a wing
             float cl = Story.Cleared;
+            // halfway through, a word from the crew (never over the top of a sweep)
+            if (cl >= .5f && s.Get("mid" + Wing.Index) == 0 && !Heat.On)
+            {
+                s.Inc("mid" + Wing.Index);
+                StartCoroutine(Scene(Story.Mid(Wing.Index)));
+                return;
+            }
+            // the lift opens near the end of a wing
             if (Wing.Index < 4 && cl >= Story.LiftAt && s.Get("lift" + Wing.Index) == 0)
             {
                 s.Inc("lift" + Wing.Index);

@@ -157,7 +157,7 @@ def register(L):
         for j, (z0, z1) in enumerate(((.1, 1.9), (2.0, 3.7))):
             P += [plate(cut(1.9, z1-z0, .08, 0, (z0+z1)/2), .07, 'Enamel_Armor', (0, .08, 0), c=.035)]
             P += [stud(.032, 'Steel_Galv', (x, .005, z), n=6) for x in [-.86+k*.172 for k in range(11)] for z in (z0+.06, z1-.06)] + [stud(.032, 'Steel_Galv', (x, .005, z0+(z1-z0)*k/6), n=6) for x in (-.88, .88) for k in range(1, 6)]
-        P += [panel(1.0, .34, .02, 'Enamel_Safety', (0, .0, 2.8), c=.01), text('STRONGROOM', .16, .012, 'Hazard_Black', (0, -.02, 2.8), .002)]
+        P += [panel(1.5, .34, .02, 'Enamel_Safety', (0, .0, 2.8), c=.01), text('STRONGROOM', .16, .012, 'Hazard_Black', (0, -.02, 2.8), .002)]
         P += [cyl('hub', .22, .08, 'Steel_Galv', (0, -.03, 1.0), (90, 0, 0), bv=.02, n=24)] + [cb((.06, .05, .5), 'Steel_Galv', (0, -.09, 1.0), (0, a, 0), c=.015) for a in (0, 60, 120)]
         P += coping(D, [[(.08, -.3), (-.08, -.28), (-.12, -.22), (-.12, -.01), (-.10, .012), (.16, .012)]], ['Enamel_Armor']) + bolt_row([-.75, -.25, .25, .75], D-.15, .035, 'Steel_Galv', -.12)
         return P

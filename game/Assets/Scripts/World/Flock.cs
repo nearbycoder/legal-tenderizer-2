@@ -54,7 +54,7 @@ namespace LT
                     d.st = 3;
                     d.u = 1;
                 }
-            Game.Big("RALLY", "All wings, on me");
+            Game.BigFirst("RALLY", "All wings, on me");
         }
         void Update()
         {

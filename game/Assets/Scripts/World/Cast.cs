@@ -120,7 +120,7 @@ namespace LT
             {
                 g.S.Inc("metdime");
                 StartCoroutine(Talk(Ui.I.Dialogue(
-                    ("dime_dead", "..."),
+                    ("dime_sad", "..."),
                     ("wow", "Is he... dead? Partner, poke him. No, you poke him."),
                     ("dime_talk", "Not dead! Just practisin'. Old Dime. Been in this cage since nineteen-sixty-somethin'. Evidence, they said."),
                     ("dime_sly", "You two are shreddin' the evidence? Kid. That's beautiful. That's the most beautiful thing I ever saw."),

@@ -218,7 +218,7 @@ namespace LT.EditorTools
             }
         }
         static double Wt((double t, Upgrade u, int lvl) e) => e.u.max == 1 && e.u.id != "grip" ? (e.t < 900 ? 3 : 4) : 1;
-        static double LevelAt(double min) => 1 + 12 * Math.Log(1 + min * .6) + .55 * min;
+        static double LevelAt(double min) => Balance.LevelAt(min);
 
         /// Plays the authored schedule and writes the prices that make it true.
         public static string Design(double skill = 1)

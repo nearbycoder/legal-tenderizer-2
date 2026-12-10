@@ -22,6 +22,9 @@ namespace LT
         {
             LogPath = log;
             File.WriteAllText(log, "");
+            // what the player is told, with the time, for judging how the story is paced
+            Game.Tip += (t, _, who) => Log($"say {who}: {t}");
+            Game.Banner += (t, d) => Log($"big {t}: {d}");
             In.Bot = true;
             var b = new GameObject("Bot").AddComponent<Bot>();
             DontDestroyOnLoad(b.gameObject);
@@ -29,6 +32,10 @@ namespace LT
         }
         void Awake() => I = this;
         public static bool Dark;
+        /// -lt-story keeps the director's scenes and conversations; -lt-snaps saves a picture every few minutes of play.
+        public static bool StoryOn;
+        public static string SnapDir;
+        float snapAt;
         /// Start a test run from inside the editor's play mode: no save is touched, frames step at a fixed rate.
         public static string Begin(string log, bool dark = true)
         {
@@ -49,8 +56,16 @@ namespace LT
         void LateUpdate()
         {
             if (Dark && Camera.main && Camera.main.enabled) Camera.main.enabled = false;
+            if (SnapDir != null && Game.I && Game.I.playing && Game.I.S.played >= snapAt)
+            {
+                snapAt = (float)Game.I.S.played + 240;
+                Shot.Take(Path.Combine(SnapDir, $"{Game.I.S.played / 60:000}.png"), 960, 540, 2);
+            }
         }
-        public static void Log(string s) => File.AppendAllText(LogPath, $"[{Num.Time(Game.I ? Game.I.S.played : 0)}] {s}\n");
+        public static void Log(string s)
+        {
+            if (LogPath != null) File.AppendAllText(LogPath, $"[{Num.Time(Game.I ? Game.I.S.played : 0)}] {s}\n");
+        }
         static readonly string[] Marks = { "armful", "bucket", "shovel", "drones", "vac", "evo1", "dozer", "nitro", "crew",
                                            "autodump", "harv", "evo2", "claw", "cannon", "jackpot", "magnet", "autoclaw",
                                            "evo3", "belts", "tubes", "evo4", "frenzy", "overtime" };

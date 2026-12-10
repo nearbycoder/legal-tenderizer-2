@@ -286,9 +286,10 @@ namespace LT
             roll = Mathf.Lerp(roll, Mathf.Clamp(Mathf.Atan2(l - r, 1.6f) * Mathf.Rad2Deg, -18, 18), 1 - Mathf.Exp(-8 * dt));
             transform.rotation = Quaternion.Euler(tilt, yaw, roll);
             if (pushing > 0) Push(dt, g);
-            if (Full && Time.time - lastTip > 12 && !g.St.Has(Stat.UAutoDump))
+            if (Full && Time.time - lastTip > (g.S.Get("hoppertips") < 6 ? 12 + 6 * (float)g.S.Get("hoppertips") : 300) && !g.St.Has(Stat.UAutoDump))
             {
                 lastTip = Time.time;
+                g.S.Inc("hoppertips");
                 Game.Say("Hopper's full! Back to Gus with it.", 3, "penny");
             }
         }

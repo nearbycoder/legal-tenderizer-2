@@ -156,10 +156,13 @@ namespace LT
             Sfx.Play(scan ? "audit_scan" : "siren_far");
             Sfx.Play("lockdown");
             string who = Story.RadioWho(Wing.Index);
-            Game.Big(scan ? "AUDIT SCAN" : "SECURITY SWEEP", "Stay out of the light and keep shredding. Make it to the end for a bonus");
-            Game.Say(scan ? "SCANNING FOR ANOMALIES. ANOMALIES, PLEASE STAND STILL."
-                          : Wing.Index == 0 ? "Hoyt here. Gonna take a little look around the basement. With my big flashlight."
-                                            : "All units: sweep the vault. Anything with a tail, I want it.", 5, who);
+            int k = (int)g.S.Get("heat");
+            Game.Big(scan ? "AUDIT SCAN" : "SECURITY SWEEP", k <= 3 ? "Stay out of the light and keep shredding. Make it to the end for a bonus" : "Stay out of the light");
+            // a different call each sweep, and after the first few only every other sweep gets one
+            string[] calls = scan ? new[] { "SCANNING FOR ANOMALIES. ANOMALIES, PLEASE STAND STILL.", "A.U.D.I.T. REMINDS ALL STAFF THAT RACCOONS ARE NOT STAFF.", "I HAVE CALCULATED YOUR CHANCES. I DO NOT LIKE THE NUMBER." }
+                                  : Wing.Index == 0 ? new[] { "Hoyt here. Gonna take a little look around the basement. With my big flashlight.", "All units: sweep the vault. Anything with a tail, I want it.", "This is Sheriff Hoyt. I am coming down there. After lunch." }
+                                                    : new[] { "All units: sweep the vault. Anything with a tail, I want it.", "This is Sheriff Hoyt. I am coming down there. After lunch.", "Hoyt here. Gonna take a little look around the basement. With my big flashlight." };
+            if (k <= 3 || k % 2 == 0) Game.Say(calls[(k - 1) % calls.Length], 5, who);
             int n = scan ? 1 + Wing.Index / 3 : 2 + Wing.Index / 2;
             for (int i = 0; i < n; i++)
             {

@@ -77,11 +77,22 @@ namespace LT
             if (bot != null)
             {
                 In.Bot = true;
+                Bot.StoryOn = System.Array.IndexOf(args, "-lt-story") >= 0;
+                int sn = System.Array.IndexOf(args, "-lt-snaps");
+                if (sn > 0)
+                {
+                    Bot.SnapDir = args[sn + 1];
+                    Directory.CreateDirectory(Bot.SnapDir);
+                    if (Application.isBatchMode) Shot.UiOn(960, 540);
+                }
                 Director.I.Begin(false);
-                Director.I.StopAllCoroutines();
-                Director.I.Busy = false;
-                In.Scene = false;
-                Ui.HudHidden = false;
+                if (!Bot.StoryOn)
+                {
+                    Director.I.StopAllCoroutines();
+                    Director.I.Busy = false;
+                    In.Scene = false;
+                    Ui.HudHidden = false;
+                }
                 AudioListener.volume = 0;
                 Time.captureDeltaTime = 1 / 30f;
                 Camera.main.enabled = false;

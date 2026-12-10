@@ -492,6 +492,7 @@ namespace LT
                 talkFace.style.backgroundImage = Face(who, face);
                 talkFace.AddToClassList("hop");
                 float n = 0, v = Voice.Say(l.text, who), t = 0;
+                if (In.Bot) Bot.Log($"talk {who}: {l.text}");
                 talkT.text = "";
                 if (v <= 0) Sfx.Play("nickel", .6f, .12f);
                 yield return null;
@@ -503,7 +504,7 @@ namespace LT
                         yield return null;
                         continue;
                     } // paused over the top of a conversation
-                    float p = n, dt = Time.unscaledDeltaTime;
+                    float p = n, dt = In.Bot ? Time.deltaTime : Time.unscaledDeltaTime; // a test run steps game time
                     t += dt;
                     n += dt * (v > 0 ? Mathf.Clamp(l.text.Length / v * 1.15f, 14, 60) : 46);
                     if (v <= 0 && (int)(p / 9) != (int)(n / 9) && n < l.text.Length) Sfx.Play("nickel", .35f, .2f);

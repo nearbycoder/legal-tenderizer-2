@@ -94,6 +94,17 @@ namespace LT
         public static void Say(string t, float s = 6, string who = "nickel") => Tip?.Invoke(t, s, who);
         public static void Notify(string i, string t, string d) => Toast?.Invoke(i, t, d);
         public static void Big(string t, string d) => Banner?.Invoke(t, d);
+        /// A banner for something the player does on purpose: shown the first few times, to say what it was. After that
+        /// the sound and the sparks are enough, and a banner every few seconds would bury the ones that matter.
+        public static void BigFirst(string t, string d, int times = 3)
+        {
+            if (I && I.S != null)
+            {
+                if (I.S.Get("banner " + t) >= times) return;
+                I.S.Inc("banner " + t);
+            }
+            Big(t, d);
+        }
         public static void Dirty() => Changed?.Invoke();
 
         // ---- multipliers ----
@@ -166,7 +177,7 @@ namespace LT
             v = Soften(v);
             Earn(v);
             if (!quiet) Paid?.Invoke(v, crit, lucky, at);
-            int up = S.AddXp(l.count * Math.Sqrt(l.value / Math.Max(1, l.count)));
+            int up = S.AddXp(l.count * Math.Sqrt(l.value / Math.Max(1, l.count)) * XpPull());
             if (up > 0)
             {
                 LevelUp?.Invoke(up);
@@ -220,8 +231,30 @@ namespace LT
             over += x;
             return want * (full + F(over) - a);
         }
+        double xpPace = -1;
+        /// Levels follow the plan. XP arrives in steps (a new wing's bills are worth far more than the last one's), so
+        /// on its own it hands out a burst of levels as each wing opens and none in its last stretch. A player above the
+        /// level their playtime and progress call for earns XP a little slower, one below it a little faster.
+        double XpPull()
+        {
+            double played = Math.Max(120, S.played);
+            double ratio = Math.Clamp(Balance.Time(Stage) / played, .6, 1.8);
+            if (xpPace < 0) xpPace = ratio;
+            double target = Balance.LevelAt(played * xpPace / 60);
+            // steep on purpose: a new wing's first bills are worth many times the last wing's, and a gentle pull let that
+            // run a dozen levels ahead and then sit still for the wing's last stretch
+            return Math.Clamp(Math.Pow(1.3, target - S.level), .02, 6);
+        }
+        void PaceXp(float dt)
+        {
+            // how fast this player moves through the plan, smoothed over ten minutes so a lull between purchases
+            // doesn't read as slowing down
+            double ratio = Math.Clamp(Balance.Time(Stage) / Math.Max(120, S.played), .6, 1.8);
+            xpPace = xpPace < 0 ? ratio : xpPace + (ratio - xpPace) * Math.Min(1, dt / 600);
+        }
         void Govern(float dt)
         {
+            PaceXp(dt);
             double lead = Balance.Time(Stage) * .7 / Math.Max(60, S.played);
             credit = Math.Min(credit + dt * 1.5 * (lead > 1 ? Math.Pow(lead, -3) : 1), 110);
             over *= Math.Exp(-dt / 45);

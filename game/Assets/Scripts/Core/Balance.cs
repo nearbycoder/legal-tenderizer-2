@@ -19,6 +19,8 @@ namespace LT
             public double[] xp, inc, t, sp;
         }
         public static Data D;
+        /// The level the plan expects after this many minutes of relaxed play.
+        public static double LevelAt(double min) => 1 + 12 * Math.Log(1 + min * .6) + .55 * min;
         public static void Apply(List<Upgrade> ups)
         {
             var ta = UnityEngine.Resources.Load<UnityEngine.TextAsset>("balance");

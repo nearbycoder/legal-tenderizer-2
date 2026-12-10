@@ -317,7 +317,7 @@ def penny_body(L_pose, R_pose, prop='wrench'):
     G['Body'] = B; G['Tail'] = R.tail(st, ((0, .13, .275), (.03, .26, .21), (.10, .37, .28), (.14, .42, .46), (.11, .39, .62), (.03, .33, .72)))
     G['ArmL'], ML = limb2(1, L_pose, 'Fabric_Mustard', st['dark'], .55, 'Fabric_Mustard', dict(palm=st['dark']), R0=.078, R1=.068, R2=.052)
     G['ArmR'], MR = limb2(-1, R_pose, 'Fabric_Mustard', st['dark'], .55, 'Fabric_Mustard', dict(palm=st['dark']), R0=.078, R1=.068, R2=.052)
-    if prop == 'wrench': G['ArmR'] += [put(o, MR @ Matrix.Translation(GRIP) @ Matrix.Rotation(math.radians(-90), 4, 'Y') @ Matrix.Rotation(math.radians(90), 4, 'Z') @ Matrix.Translation((0, 0, -.075))) for o in wrench(.46)]
+    if prop == 'wrench': G['ArmR'] += [put(o, MR @ Matrix.Translation(GRIP) @ Matrix.Rotation(math.radians(-90), 4, 'Y') @ Matrix.Rotation(math.radians(90), 4, 'Z') @ Matrix.Translation((0, 0, -.075))) for o in wrench(.40)]
     return G, T
 
 CARRY = dict(pts=[(SH, .0, .715), (.262, .0, .640), (.316, -.010, .545), (.326, -.040, .460), (.318, -.075, .400)], fingers=(.10, -1, -.25), thumb_dir=(0, .25, 1), curl=(.95, 1.0, 1.02), thumb=1.0)
@@ -325,9 +325,9 @@ SHOULDER = dict(pts=[(SH, .0, .715), (.285, -.040, .630), (.335, -.130, .570), (
 HOLD = dict(pts=[(SH, .0, .715), (.275, -.030, .625), (.305, -.120, .545), (.270, -.215, .505), (.215, -.265, .500)], fingers=(-.30, -.95, .05), thumb_dir=(0, -.1, 1), curl=(.25, .30, .35), thumb=.3)
 SALUTE = dict(pts=[(SH, .0, .715), (.300, -.060, .760), (.330, -.150, .880), (.250, -.200, 1.000), (.175, -.215, 1.080)], fingers=(-.55, -.15, .75), thumb_dir=(-.2, -.95, .2), curl=(.05, .05, .08), thumb=.05, spread=.1)
 GRIP = (.004, -.034, .070)
-def in_fist(M, objs, along=0., flip=False):
+def in_fist(M, objs, along=0., flip=False, tilt=0.):
     """Props built along +Z, gripped through the fist's knuckle axis (local X of the hand). along shifts them along their axis."""
-    F = Matrix.Rotation(math.radians(180), 4, 'X') if flip else Matrix()
+    F = (Matrix.Rotation(math.radians(180), 4, 'X') if flip else Matrix()) @ Matrix.Rotation(math.radians(tilt), 4, 'Y')
     return [put(o, M @ Matrix.Translation(GRIP) @ Matrix.Rotation(math.radians(-90), 4, 'Y') @ Matrix.Rotation(math.radians(90), 4, 'Z') @ F @ Matrix.Translation((0, 0, -along))) for o in objs]
 
 def character(sp, st, ex, neck, hs, parts, arm_piv, tail_piv=(0, .13, .275), tilt=0):
@@ -576,7 +576,7 @@ def tater_body(L, Rp, prop='pick'):
     sl = dict(R0=.090, R1=.080, R2=.062, off=off, scale=1.26)
     G['ArmL'], ML = limb2(1, L, 'Fabric_Red', 'Fur_Dark', .52, 'Velvet_Red', dict(palm='Fur_Dark'), **sl)
     G['ArmR'], MR = limb2(-1, Rp, 'Fabric_Red', 'Fur_Dark', .52, 'Velvet_Red', dict(palm='Fur_Dark'), **sl)
-    if prop == 'pick': G['ArmR'] += in_fist(MR, pickaxe(.64), .18, True)
+    if prop == 'pick': G['ArmR'] += in_fist(MR, pickaxe(.64), .18, True, -35)   # swung back over the shoulder; upright, its head went through his
     return G, off
 def tater(ex={}, L=R.HIP, Rp=SHOULDER, prop='pick'):
     B, off = tater_body(L, Rp, prop); return character(TATER_SP, TATER, ex, Vector((0, .02, .82)), 1.02, B, shoulder(off), (0, .21, .30))

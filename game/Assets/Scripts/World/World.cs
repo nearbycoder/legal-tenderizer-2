@@ -528,7 +528,7 @@ namespace LT
             float life = evtLeft, t = 0;
             while (crate && !crateHeld && evt == "crate")
             {
-                t += Time.deltaTime;
+                if (!In.Scene && !Director.I.Busy) t += Time.deltaTime;
                 float hop = Mathf.Abs(Mathf.Sin(t * 3.1f)) * .55f * Mathf.Clamp01(t * .6f + .4f),
                       sink = Mathf.Clamp01((t - life * .55f) / (life * .45f)) * 1.1f;
                 crate.transform.position = new Vector3(
@@ -650,7 +650,7 @@ namespace LT
                 }
             if (focus != null && In.Interact) focus.use();
             // bills
-            billT -= dt;
+            if (!In.Scene) billT -= dt;
             if (billT <= 0 && !g.cleared && Pile.I.Remaining > 1000)
             {
                 billT = Random.Range(34f, 52f) / g.St.F(Stat.BoostRate);
@@ -667,8 +667,11 @@ namespace LT
                 if (b.life < 3) b.t.localScale = Vector3.one * Mathf.Clamp01(b.life / 3);
                 if (b.life <= 0) Remove(b);
             }
-            // events
-            if (evt != null)
+            // events: the clock stops while a scene or a conversation has the player, so nothing starts, or sinks,
+            // while they can't get to it
+            bool held = In.Scene || (Director.I && Director.I.Busy);
+            if (held) { }
+            else if (evt != null)
             {
                 evtLeft -= dt;
                 if (evtLeft <= 0 && !(evt == "crate" && crateHeld)) EndEvent();

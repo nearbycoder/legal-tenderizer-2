@@ -56,7 +56,7 @@ namespace LT
                                      ("smile", "Partner. Penny. Dime. Tater, Mops, Velvet, Quill, Bolt, Pip, Squeak. Gus."),
                                      ("wow", "We shredded ALL the money. There's no more money. Anywhere."),
                                      ("sly", "...So I suppose we'll have to print some."),
-                                     ("penny_happy", "I already started the presses, Uncle Nickel! Look! Gus is on the front!"));
+                                     ("penny_smile", "I already started the presses, Uncle Nickel! Look! Gus is on the front!"));
             In.Scene = true;
             ui.Title("THE END. (FOR REAL.)");
             yield return W(3.4f);

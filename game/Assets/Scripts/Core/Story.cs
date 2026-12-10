@@ -20,7 +20,7 @@ namespace LT
                    ("gus_hungry", "Is it dinner? It has been two years. Gus would like two years of dinner."),
                    ("smile", "Partner. Feed. The. Exhibit.")),
             1 => L(("wow", "The Armored Depot. Every cash truck in the county parks its money here overnight."),
-                   ("penny_happy", "Uncle Nickel! You made it! And you brought the shredder with the face!"),
+                   ("penny_smile", "Uncle Nickel! You made it! And you brought the shredder with the face!"),
                    ("smile", "Partner, meet Penny. My niece. Genius. Bad influence. I'm very proud."),
                    ("penny_talk", "I built you something. It's a bulldozer. With a hopper. And a cup holder. The cup holder was the hard part."),
                    ("penny_sly", "You drive it into the money and the money goes in the hopper. Then you drive it to Gus. Science."),
@@ -34,7 +34,7 @@ namespace LT
                    ("audit_talk", "GOOD EVENING. I AM A.U.D.I.T. AUTOMATED UNIFIED DETECTION AND INVENTORY TERMINAL."),
                    ("audit_talk", "I HAVE COUNTED EVERY BILL IN THIS BUILDING. TWICE. YOU ARE NOT ON MY LIST."),
                    ("sly", "Great. A robot accountant. My one weakness. Besides snacks. And shiny things. And snacks."),
-                   ("penny_happy", "I brought conveyor belts! They eat the pile from the edge and carry it straight into Gus. Forever!"),
+                   ("penny_smile", "I brought conveyor belts! They eat the pile from the edge and carry it straight into Gus. Forever!"),
                    ("bolt_talk", "And I keep them running! Fast! Hi! Bolt! Coffee!")),
             4 => L(("wow", "...Partner. Look at it. The Reserve. Gold bricks to the ceiling. Two point four TRILLION bundles."),
                    ("audit_angry", "THIS IS THE RESERVE. NOTHING HAS LEFT THE RESERVE IN NINETY YEARS. NOTHING WILL."),
@@ -45,15 +45,37 @@ namespace LT
             _ => L(),
         };
 
+        /// Halfway through a wing, the crew has a word.
+        public static (string, string)[] Mid(int w) => w switch {
+            0 => L(("dime_sly", "Kid. Psst. Kid. You know what they got me for? Nineteen-sixty-somethin'. I shredded a dollar."),
+                   ("wow", "One dollar? That's it?"),
+                   ("dime_talk", "One dollar. In front of a judge. While he was payin' me with it. Best day of my life."),
+                   ("gus_happy", "Gus respects you, old man. Gus respects you very much."),
+                   ("sly", "Half the pile's gone, partner. Somewhere upstairs a filing cabinet just felt a chill.")),
+            1 => L(("penny_talk", "Uncle Nickel, the crew want a word. Tater's the union rep. Mops is the union rep's driver."),
+                   ("tater_talk", "Digging's honest work. This is mostly honest. I've decided that's fine."),
+                   ("mops_wow", "And I want it on record: the dozer's top speed is a lie. I've been past it. Twice."),
+                   ("smile", "Noted. Raises for everybody. Paid in whatever's left in the pile when Gus is done."),
+                   ("gus_hungry", "Gus will leave you a little. Gus will try.")),
+            2 => L(("quill_talk", "I've run the numbers. At this rate we clear the count room before the casino notices. Carry the one."),
+                   ("velvet_smile", "Casinos never notice money leaving, darling. Only money arriving."),
+                   ("sly", "Quill, how much have we shredded so far? Ballpark."),
+                   ("quill_wow", "Ballpark? Sir, the ballpark is ALSO shredded. Gus ate the ballpark."),
+                   ("gus_happy", "It had a hot dog stand. Gus has no regrets.")),
+            3 => L(("bolt_talk", "Belts are at a hundred and ten percent! I got them to a hundred and twelve but one of them cried!"),
+                   ("pip_talk", "Tubes are clear, boss! Squeak says hi. Squeak's in a tube. Squeak's fine!"),
+                   ("audit_angry", "I HEAR YOU. I HEAR ALL OF YOU. I AM WRITING EVERY ONE OF YOU A STRONGLY WORDED RECEIPT.")),
+            _ => L(),
+        };
         /// When the wing's lift opens.
         public static (string, string)[] LiftOpen(int w) => w switch {
-            0 => L(("penny_happy", "Uncle Nickel? Is this thing on? I hacked the freight lift! It goes down to the Armored Depot!"),
+            0 => L(("penny_smile", "Uncle Nickel? Is this thing on? I hacked the freight lift! It goes down to the Armored Depot!"),
                    ("wow", "PENNY?! My favourite niece! My only niece! You hacked a SHERIFF'S lift?"),
                    ("penny_sly", "Grandma says hi. Bring the shredder. And the friend. I've got a surprise with wheels."),
                    ("smile", "The lift's open, partner. Sweep up what you like first. Or don't. Leftovers are for cowards.")),
             1 => L(("penny_talk", "The truck manifests all say the same thing. 'Lucky Lagoon Casino, count room.'"),
                    ("sly", "A casino. Where the money goes to be lost. We're just helping it along.")),
-            2 => L(("velvet_sly", "Every chip in this room gets swapped for cash and sent to the Mint to be shredded. Officially."),
+            2 => L(("velvet_smile", "Every chip in this room gets swapped for cash and sent to the Mint to be shredded. Officially."),
                    ("smile", "They shred money at the Mint? Partner, they're doing OUR job. Badly. Let's go show them how.")),
             3 => L(("audit_angry", "WARNING. CONTAINMENT FAILURE IN THE PRESS HALL. SEALING THE RESERVE."),
                    ("penny_sly", "It sealed the Reserve. With us standing right next to the lift to the Reserve. Robots."),
@@ -220,7 +242,7 @@ namespace LT
             2 => L(("gus_happy", "Deluxe. Gus is deluxe now. Gus would like a robe."), ("smile", "He's got a second mouth! Why does he have a second mouth! Don't answer that.")),
             3 => L(("gus_happy", "GUS SUPREME. Gus has a crown. Gus did not ask for the crown. Gus accepts the crown."), ("wow", "He's the size of a bus, partner. A bus that loves you.")),
             4 => L(("gus_angry", "G U S Z I L L A."), ("wow", "Okay. Okay okay okay. That's... Penny, what did you DO?"),
-                   ("penny_happy", "Science, Uncle Nickel! Science and a very large engine!")),
+                   ("penny_smile", "Science, Uncle Nickel! Science and a very large engine!")),
             _ => L(),
         };
 
@@ -232,7 +254,7 @@ namespace LT
         public static (string, string)[] Finale => L(
             ("wow", "That's it. That's... the last one. Partner. The Reserve is EMPTY."),
             ("gus_happy", "Gus is full. Gus has never said that. Gus is FULL."),
-            ("penny_happy", "Over three TRILLION bundles! Across five vaults! I did the maths! It's a lot of maths!"),
+            ("penny_smile", "Over three TRILLION bundles! Across five vaults! I did the maths! It's a lot of maths!"),
             ("dime_sly", "Fifty years I've been waiting to see somebody do that. Kid, you're a legend. Don't let it go to your head. Let it go to your wallet."),
             ("smile", "No money left anywhere. Nothing to steal, nothing to prove we stole it. You know what that makes us?"),
             ("sly", "Innocent. Technically. Completely, totally, legally innocent."),
