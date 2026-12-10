@@ -9,20 +9,25 @@ namespace LT
     public static class Shot
     {
         static RenderTexture ui;
-        /// Redirects the UI panel into a texture so batch-mode captures include it.
+        static UnityEngine.UIElements.PanelSettings real;
+        /// Redirects the UI panel into a texture so batch-mode captures include it. Works on a copy of the panel settings:
+        /// in the editor a change to the asset itself outlives play mode, and a panel that clears the screen hides the game.
         public static void UiOn(int w = 1600, int h = 900)
         {
-            var ps = Ui.I.doc.panelSettings;
+            var doc = Ui.I.doc;
+            if (!real) real = doc.panelSettings;
+            var ps = Object.Instantiate(real);
             ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             ui.Create();
             ps.targetTexture = ui;
             ps.clearColor = true;
             ps.colorClearValue = Color.clear;
+            doc.panelSettings = ps;
         }
         public static void UiOff()
         {
-            Ui.I.doc.panelSettings.targetTexture = null;
-            Ui.I.doc.panelSettings.clearColor = false;
+            if (real && Ui.I) Ui.I.doc.panelSettings = real;
+            real = null;
             ui = null;
         }
         public static void Overlay(RenderTexture onto)

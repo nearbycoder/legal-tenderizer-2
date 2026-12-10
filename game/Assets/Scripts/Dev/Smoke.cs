@@ -88,6 +88,7 @@ namespace LT
                 Bot.Run(bot);
                 Bot.Dark = true;
                 while (!(Game.I && Game.I.cleared) && (!Game.I || Game.I.S.played < 10 * 3600)) yield return null;
+                Bot.Log(Game.I && Game.I.cleared ? $"CLEARED (player quits) lvl={Game.I.S.level} ach={Game.I.S.done.Count}" : "TIMED OUT");
                 yield return new WaitForSecondsRealtime(3);
                 Application.Quit();
                 yield break;

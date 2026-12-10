@@ -158,6 +158,16 @@ namespace LT.EditorTools
         static void Player(BuildTarget target, string name)
         {
             ProjectSetup.Identity();
+            // A capture in the editor once left the UI panel clearing the screen, which hid the whole game behind black.
+            var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/Settings/Panel.asset");
+            if (panel && (panel.clearColor || panel.targetTexture))
+            {
+                Debug.LogWarning("Panel.asset was left drawing over the game; put back");
+                panel.clearColor = false;
+                panel.targetTexture = null;
+                EditorUtility.SetDirty(panel);
+                AssetDatabase.SaveAssets();
+            }
             AlwaysInclude("LT/Beam", "LT/Particle", "Hidden/LT/Over", "LT/Prop", "LT/Bundle", "LT/Glass",
                           "Hidden/Universal Render Pipeline/BokehDepthOfField",
                           "Hidden/Universal Render Pipeline/GaussianDepthOfField");

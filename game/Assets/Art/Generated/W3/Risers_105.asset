@@ -17,7 +17,7 @@ Mesh:
     firstVertex: 0
     vertexCount: 32
     localAABB:
-      m_Center: {x: 8, y: -3.99, z: 32.36}
+      m_Center: {x: 0, y: 0, z: 0}
       m_Extent: {x: 8, y: 0, z: 0.38000107}
   m_Shapes:
     vertices: []
@@ -30,20 +30,32 @@ Mesh:
   m_BonesAABB: []
   m_VariableBoneCountWeights:
     m_Data: 
-  m_MeshCompression: 1
-  m_IsReadable: 1
+  m_MeshCompression: 0
+  m_IsReadable: 0
   m_KeepVertices: 1
   m_KeepIndices: 1
   m_IndexFormat: 0
-  m_IndexBuffer: 
+  m_IndexBuffer: 000001000200000002000300040005000600040006000700080009000a0008000a000b000c000d000e000c000e000f00100011001200100012001300140015001600140016001700180019001a0018001a001b001c001d001e001c001e001f00
   m_VertexData:
     serializedVersion: 3
-    m_VertexCount: 0
+    m_VertexCount: 32
     m_Channels:
     - stream: 0
       offset: 0
+      format: 1
+      dimension: 4
+    - stream: 0
+      offset: 8
+      format: 3
+      dimension: 4
+    - stream: 0
+      offset: 0
       format: 0
       dimension: 0
+    - stream: 0
+      offset: 12
+      format: 2
+      dimension: 4
     - stream: 0
       offset: 0
       format: 0
@@ -84,39 +96,27 @@ Mesh:
       offset: 0
       format: 0
       dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    m_DataSize: 0
-    _typelessdata: 
+    m_DataSize: 512
+    _typelessdata: 00c8000014b6003c007f0000d400e0ff00c800001436003c007f00005900e0ff00c600001436003c007f00005900e0ff00c6000014b6003c007f0000d400e0ff00c6000014b6003c007f0000d400e0ff00c600001436003c007f00005900e0ff00c400001436003c007f00005900e0ff00c4000014b6003c007f0000d400e0ff00c4000014b6003c007f0000d400e0ff00c400001436003c007f00005900e0ff00c000001436003c007f00005900e0ff00c0000014b6003c007f0000d400e0ff00c0000014b6003c007f0000d400e0ff00c000001436003c007f00005900e0ff000000001436003c007f00005900e0ff0000000014b6003c007f0000d400e0ff0000000014b6003c007f0000d400e0ff000000001436003c007f00005900e0ff004000001436003c007f00005900e0ff0040000014b6003c007f0000d400e0ff0040000014b6003c007f0000d400e0ff004000001436003c007f00005900e0ff004400001436003c007f00005900e0ff0044000014b6003c007f0000d400e0ff0044000014b6003c007f0000d400e0ff004400001436003c007f00005900e0ff004600001436003c007f00005900e0ff0046000014b6003c007f0000d400e0ff0046000014b6003c007f0000d400e0ff004600001436003c007f00005900e0ff004800001436003c007f00005900e0ff0048000014b6003c007f0000d400e0ff
   m_CompressedMesh:
     m_Vertices:
-      m_NumItems: 96
-      m_Range: 36.730003
-      m_Start: -3.99
-      m_Data: f3bc0100003eab3fcf1b0000f0fffffc9b020000ffffcfbf290000e0b3fafc9b0200003eabcfbf290000f0ffff047b030000ffff4fb0370000e0b3fa047b0300003eab4fb0370000f0ffff0c5a040000ffffcfa0450000e0b3fa0c5a0400003eabcfa0450000f0ffff1539050000ffff5f91530000e0b3fa15390500003eab5f91530000f0ffff1d18060000ffffdf81610000e0b3fa1d180600003eabdf81610000f0ffff26f7060000ffff6f726f0000e0b3fa26f70600003eab6f726f0000f0ffff2ed6070000ffffef627d0000e0b3fa2ed60700003eabef627d0000f0ffff36b5080000ffff6f538b0000e0b3fa
-      m_BitSize: 20
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
     m_UV:
-      m_NumItems: 64
+      m_NumItems: 0
       m_Range: 0
       m_Start: 0
       m_Data: 
       m_BitSize: 0
     m_Normals:
-      m_NumItems: 64
-      m_Range: 1
+      m_NumItems: 0
+      m_Range: 0
       m_Start: 0
-      m_Data: 00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff00fc0fc0ff
-      m_BitSize: 10
+      m_Data: 
+      m_BitSize: 0
     m_Tangents:
       m_NumItems: 0
       m_Range: 0
@@ -128,7 +128,7 @@ Mesh:
       m_Data: 
       m_BitSize: 0
     m_NormalSigns:
-      m_NumItems: 32
+      m_NumItems: 0
       m_Data: 
       m_BitSize: 0
     m_TangentSigns:
@@ -136,22 +136,22 @@ Mesh:
       m_Data: 
       m_BitSize: 0
     m_FloatColors:
-      m_NumItems: 128
-      m_Range: 1
+      m_NumItems: 0
+      m_Range: 0
       m_Start: 0
-      m_Data: d400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ffd400e0ff5900e0ff5900e0ffd400e0ff
-      m_BitSize: 8
+      m_Data: 
+      m_BitSize: 0
     m_BoneIndices:
       m_NumItems: 0
       m_Data: 
       m_BitSize: 0
     m_Triangles:
-      m_NumItems: 48
-      m_Data: 200820062986988392426ab1e6987b304a2827ad96da8bb3c67af3eeb9ff
-      m_BitSize: 5
-    m_UVInfo: 5
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: 8, y: -3.99, z: 32.36}
+    m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 8, y: 0, z: 0.38000107}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30

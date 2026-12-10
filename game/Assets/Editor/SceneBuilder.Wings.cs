@@ -207,6 +207,48 @@ namespace LT.EditorTools
         }
     
         /// Thousands of tiles become a few dozen meshes: one per material per 16 m chunk, so culling still works.
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct Packed
+        {
+            public ushort px, py, pz, pw;
+            public sbyte nx, ny, nz, nw;
+            public Color32 c;
+        }
+        /// Rewrites a merged chunk as 16 bytes a vertex instead of 28: half-float positions around the chunk's centre (under
+        /// 8 mm off anywhere in a 32 m chunk, and the same rounding for the same point), byte normals, byte colours.
+        /// Returns the centre, where the chunk's object goes.
+        static Vector3 Pack(Mesh m)
+        {
+            var centre = m.bounds.center;
+            var size = m.bounds.size;
+            var pos = m.vertices;
+            var nor = m.normals;
+            var col = m.colors32;
+            var tris = m.triangles;
+            var data = new Packed[pos.Length];
+            sbyte B(float x) => (sbyte)Mathf.Clamp(Mathf.RoundToInt(x * 127), -127, 127);
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var p = pos[i] - centre;
+                var q = i < nor.Length ? nor[i] : Vector3.up;
+                data[i] = new Packed { px = Mathf.FloatToHalf(p.x), py = Mathf.FloatToHalf(p.y), pz = Mathf.FloatToHalf(p.z), pw = Mathf.FloatToHalf(1),
+                                       nx = B(q.x), ny = B(q.y), nz = B(q.z), c = i < col.Length ? col[i] : new Color32(255, 255, 255, 255) };
+            }
+            m.Clear();
+            m.SetVertexBufferParams(pos.Length, new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float16, 4),
+                                    new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+                                    new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4));
+            m.SetVertexBufferData(data, 0, 0, data.Length);
+            m.indexFormat = pos.Length < 65536 ? IndexFormat.UInt16 : IndexFormat.UInt32;
+            m.SetIndexBufferParams(tris.Length, m.indexFormat);
+            if (m.indexFormat == IndexFormat.UInt16) m.SetIndexBufferData(System.Array.ConvertAll(tris, t => (ushort)t), 0, 0, tris.Length);
+            else m.SetIndexBufferData(tris, 0, 0, tris.Length);
+            var b = new Bounds(Vector3.zero, size);
+            m.subMeshCount = 1;
+            m.SetSubMesh(0, new SubMeshDescriptor(0, tris.Length) { bounds = b, vertexCount = pos.Length }, MeshUpdateFlags.DontRecalculateBounds);
+            m.bounds = b;
+            return centre;
+        }
         static void Merge(Transform group, float chunk = 16)
         {
             if (!group) return;
@@ -236,24 +278,22 @@ namespace LT.EditorTools
                 m.CombineMeshes(kv.Value.ToArray(), true, true);
                 m.RecalculateBounds();
                 m.Optimize();
-                if (m.vertexCount < 65536)
-                {
-                    var tris = m.triangles;
-                    m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt16;
-                    m.triangles = tris;
-                }
-                // a fraction of a millimetre in a 16 m chunk, and the download is a good deal smaller
-                MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Low);
+                var centre = Pack(m);
                 string path = $"{dir}/{group.name}_{n++}.asset";
                 AssetDatabase.DeleteAsset(path);
                 AssetDatabase.CreateAsset(m, path);
+                var so = new SerializedObject(m); // the game never reads them back, so no second copy in memory
+                so.FindProperty("m_IsReadable").boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
                 var g = new GameObject(m.name);
                 g.transform.SetParent(group, false);
+                g.transform.localPosition = centre;
                 g.AddComponent<MeshFilter>().sharedMesh = m;
                 var mr = g.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = kv.Key.Item1;
                 mr.shadowCastingMode = kv.Key.Item4;
-                g.isStatic = true;
+                // already merged: static batching would only make another copy
+                GameObjectUtility.SetStaticEditorFlags(g, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
             }
             // remove the tiles, keeping anything that still carries a collider or a light
             foreach (var d in dead)
