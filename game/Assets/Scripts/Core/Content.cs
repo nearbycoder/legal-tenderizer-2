@@ -97,9 +97,10 @@ namespace LT
         static Fx Un(Stat s) => new Fx(s, Op.Flag, 1);
         static int curWing;
         // The late times were written against a longer plan, with the Reserve running from 5:28 to 7:20. Playing, the Reserve
-        // opens near 4:16 and the game ends near 5:30, so a tenth of the shop was priced for after the credits and the last
-        // two wings had little to buy. Map the authored times onto the real wings.
-        static readonly double[] Wrote = { 0, 140, 228, 328, 440 }, Plays = { 0, 140, 204, 258, 330 };
+        // opens near 4:20 and the game ends near 5:30, so a tenth of the shop was priced for after the credits and the last
+        // two wings had little to buy. Map the authored times onto the real wings, the last few just past the plan's end so
+        // the final stretch of the Reserve still has something to save up for.
+        static readonly double[] Wrote = { 0, 140, 228, 328, 440 }, Plays = { 0, 140, 204, 262, 345 };
         public static double Plan(double t)
         {
             for (int i = 1; i < Wrote.Length; i++)

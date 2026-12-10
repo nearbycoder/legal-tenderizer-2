@@ -198,7 +198,7 @@ namespace LT
                     return new[] {
                         T("Evolve Gus: GUSZILLA", "arrow-fat-up", () => Lv("evo4"), 1, false,
                           "Penny says Gus has one more form. She also says to stand well back."),
-                        T("Shred 400 billion in the Reserve", "confetti", () => (float)(Cleared * Wing.Cur.Full / 1e9), 400, true),
+                        T("Shred 200 billion in the Reserve", "confetti", () => (float)(Cleared * Wing.Cur.Full / 1e9), 200, true),
                         T("Take down AUDIT", "skull", () => C("auditdown"), 1, false,
                           "AUDIT's core is under the Sanctum. If we shred faster than it can count, it'll crash. Probably."),
                         clear, lift,
