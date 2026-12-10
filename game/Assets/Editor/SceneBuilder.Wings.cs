@@ -236,6 +236,14 @@ namespace LT.EditorTools
                 m.CombineMeshes(kv.Value.ToArray(), true, true);
                 m.RecalculateBounds();
                 m.Optimize();
+                if (m.vertexCount < 65536)
+                {
+                    var tris = m.triangles;
+                    m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt16;
+                    m.triangles = tris;
+                }
+                // a fraction of a millimetre in a 16 m chunk, and the download is a good deal smaller
+                MeshUtility.SetMeshCompression(m, ModelImporterMeshCompression.Low);
                 string path = $"{dir}/{group.name}_{n++}.asset";
                 AssetDatabase.DeleteAsset(path);
                 AssetDatabase.CreateAsset(m, path);

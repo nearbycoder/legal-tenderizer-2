@@ -61,6 +61,7 @@ namespace LT
             if (dir == null) return;
             only = Arg("-only")?.Split(',');
             draft = Cli.Args.Contains("-draft");
+            sequel = Cli.Args.Contains("-sequel");
             Directory.CreateDirectory(dir);
             Game.NoSave = true;
             Application.runInBackground = true;
@@ -72,15 +73,40 @@ namespace LT
         IEnumerator Start()
         {
             AudioListener.volume = 0;
-            yield return new WaitForSecondsRealtime(2.5f);
+            Done = false;
+            yield return new WaitForSecondsRealtime(sequel ? .1f : 2.5f);
             if (draft) (wide, high) = (640, 360);
-            cam = Player.I.cam;
             stage = gameObject.AddComponent<Stage>();
             rt = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             fin = new RenderTexture(rt.descriptor);
             sum = new RenderTexture(wide, high, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             back = new Texture2D(wide, high, TextureFormat.RGBA32, false);
             add = new Material(Shader.Find("Hidden/LT/Film") ?? Resources.Load<Shader>("Shaders/Film"));
+            var urpAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            float scaleWas = urpAsset ? urpAsset.renderScale : 1;
+            if (sequel)
+            {
+                if (urpAsset) urpAsset.renderScale = draft ? 1 : 1.5f;
+                Sfx.Heard = (n, v, p) => Note($"{n} {v:0.###} {p:0.###}");
+                int at = -1;
+                // grouped by wing, so each scene is opened once
+                foreach (var s in Sequel().Where(x => only == null || only.Any(o => x.name.StartsWith(o))).OrderBy(x => x.wing).ToList())
+                {
+                    if (s.wing != at)
+                    {
+                        yield return Enter(s.wing);
+                        at = s.wing;
+                    }
+                    yield return Roll(s.name, s.secs, s.play);
+                }
+                if (urpAsset) urpAsset.renderScale = scaleWas; // the asset outlives play mode in the editor
+                Time.captureDeltaTime = 0;
+                Done = true;
+                if (!Application.isEditor) Application.Quit();
+                Destroy(gameObject);
+                yield break;
+            }
+            cam = Player.I.cam;
             var vol = new GameObject("Film focus").AddComponent<Volume>();
             vol.isGlobal = true;
             vol.priority = 100;

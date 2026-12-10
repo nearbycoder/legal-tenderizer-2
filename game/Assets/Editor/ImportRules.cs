@@ -6,19 +6,24 @@ namespace LT.EditorTools
     public class ImportRules : AssetPostprocessor
     {
         /// Raise this when a rule changes, or Unity keeps what it already imported.
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 11;
         void OnPreprocessTexture()
         {
             var t = (TextureImporter)assetImporter;
             if (assetPath.Contains("Resources/Icons") || assetPath.Contains("Resources/UI") ||
                 assetPath.Contains("Resources/Portraits") || assetPath.Contains("Resources/Pics"))
             {
-                t.textureType = TextureImporterType.GUI;
+                // GUI textures are always kept uncompressed, so only the logo and glows stay that type
+                t.textureType = assetPath.Contains("Resources/UI") ? TextureImporterType.GUI : TextureImporterType.Default;
+                t.sRGBTexture = true;
                 t.alphaIsTransparency = true;
-                t.mipmapEnabled = true;
+                // a portrait is drawn near its own size, and without mip levels its 720 px compress (with them they cannot)
+                t.mipmapEnabled = !assetPath.Contains("Portraits");
                 t.wrapMode = TextureWrapMode.Clamp;
-                t.textureCompression = assetPath.Contains("Icons") ? TextureImporterCompression.CompressedHQ
-                                                                   : TextureImporterCompression.Uncompressed;
+                // Portraits and pictures look the same in high quality compression at a quarter of the size; the logo
+                // and the soft glows stay exact.
+                t.textureCompression = assetPath.Contains("Resources/UI") ? TextureImporterCompression.Uncompressed
+                                                                          : TextureImporterCompression.CompressedHQ;
                 t.maxTextureSize = 2048;
                 t.npotScale = TextureImporterNPOTScale.None;
             }
@@ -61,6 +66,15 @@ namespace LT.EditorTools
                 s.quality = music ? .25f : .1f;
             }
             a.defaultSampleSettings = s;
+            // Every voice line is already mixed to its character's loudness. Peak-normalizing them again on import
+            // spread them over 12 dB, so some lines shouted and others whispered.
+            var so = new SerializedObject(a);
+            var norm = so.FindProperty("m_Normalize");
+            if (norm != null && norm.boolValue == voice)
+            {
+                norm.boolValue = !voice;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
     }
 }

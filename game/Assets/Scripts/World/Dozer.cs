@@ -57,7 +57,8 @@ namespace LT
                 if (t.name == "Chute") chute = t;
                 if (t.name == "Wheel") steer = t;
                 if (t.name.StartsWith("Wheel") && t.name != "Wheel") w.Add(t);
-                if (t.name.StartsWith("Track") && t.TryGetComponent<Renderer>(out var r)) tr.Add(r.material);
+                if (t.name.StartsWith("Track") && t.TryGetComponent<Renderer>(out var r) && r.sharedMaterial.HasProperty("_MainTex"))
+                    tr.Add(r.material); // only a textured tread can scroll; the modelled ones are plain metal
             }
             wheels = w.ToArray();
             tracks = tr.ToArray();
