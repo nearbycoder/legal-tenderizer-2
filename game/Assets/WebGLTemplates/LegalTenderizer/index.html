@@ -52,6 +52,8 @@
     // again on the next click, so this is no reason for Unity's "an error occurred" pop-up.
     errorHandler: (m) => /pointer ?lock/i.test(String(m)) && (console.warn(m), true),
   };
+  // The same refusal also arrives as a rejected promise from requestPointerLock; keep it out of the error console.
+  addEventListener('unhandledrejection', e => { if (/pointer ?lock/i.test(String(e.reason && e.reason.message))) e.preventDefault(); });
   function fail(m) { note.textContent = m || 'The game could not start in this browser. The desktop version is a free download.'; fill.style.background = '#857a90'; }
   if (!gl) fail('This browser does not support WebGL 2, which the game needs. Try a current version of Chrome, Edge, Firefox or Safari.');
   else {

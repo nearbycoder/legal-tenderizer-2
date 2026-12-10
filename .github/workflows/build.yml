@@ -74,7 +74,7 @@ jobs:
                 '[Desktop Entry]' \
                 'Type=Application' \
                 'Name=Legal Tenderizer 2' \
-                'Comment=Five vaults. Four ways to clear them. One very hungry shredder.' \
+                'Comment=Five vaults. Four ways to get paid. One very hungry shredder.' \
                 'Exec=LegalTenderizer2.x86_64' \
                 'Icon=legal-tenderizer-2' \
                 'Categories=Game;' \
