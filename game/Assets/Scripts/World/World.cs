@@ -407,7 +407,7 @@ namespace LT
             int k = Array.FindIndex(Kinds, x => x.id == b.id);
             var d = Kinds[k];
             Game.I.AddBoost(d.id, d.name, d.icon, d.mult, d.id == "value" ? .6f : d.id == "warp" ? .7f : 1);
-            Game.Big(d.name, "Boost caught");
+            Game.BigFirst(d.name, "Boost caught", 2); // after that the chip on the left and the chime say it
             Vfx.Jackpot(b.t.position);
             Fly.Send(b.t.position, .3f, ViewModel.I.HandAnchor, Vector3.zero, 8, 4, true, .5f, .5f);
             Remove(b);

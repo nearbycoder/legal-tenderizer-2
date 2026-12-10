@@ -176,7 +176,7 @@ namespace LT
                 t.now = Mathf.Max(0, t.f());
                 if (t.now >= t.goal && task < T.Length - 1) StartCoroutine(Done(t));
             }
-            if (Wing.Index == 0 && task == 5 && World.I.Bills == 0 && !swapping) World.I.SpawnBill(true);
+            if (Wing.Index == 0 && task == 5 && World.I.Bills == 0 && !swapping && Game.I.S.Get("boost") == 0) World.I.SpawnBill(true);
             bool cb = Wing.Index == 0 && task == 10 && !World.I.ChestOpen(0);
             if (cb && !chestBeam)
             {

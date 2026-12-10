@@ -119,7 +119,8 @@ namespace LT
             active.left = active.time;
             peakCombo = 0;
             Sfx.Play("contract_new");
-            Game.Notify(active.icon, "JOB TAKEN", active.text);
+            // the job card on the left says it; the toast is only for the first few, while the board is new
+            if (Game.I.S.Get("contract") < 3) Game.Notify(active.icon, "JOB TAKEN", active.text);
             Game.Dirty();
         }
         public void Drop()
@@ -140,7 +141,10 @@ namespace LT
                 g.S.GainNotes(j.notes);
                 g.S.Inc("contract");
                 Sfx.Play("contract_done");
-                Game.Big("JOB DONE!", $"+{Num.Money(cash)}  +{j.notes} Clean Note" + (j.notes > 1 ? "s" : ""));
+                string pay = $"+{Num.Money(cash)}  +{j.notes} Clean Note" + (j.notes > 1 ? "s" : "");
+                // a job lands every couple of minutes: the big banner for the first ten, then a toast
+                if (g.S.Get("contract") <= 10) Game.Big("JOB DONE!", pay);
+                else Game.Notify(j.icon, "JOB DONE", pay);
                 Vfx.Jackpot(Player.I.transform.position + Player.I.transform.forward * 2 + Vector3.up);
             }
             else

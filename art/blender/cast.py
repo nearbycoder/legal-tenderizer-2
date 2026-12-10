@@ -576,7 +576,8 @@ def tater_body(L, Rp, prop='pick'):
     sl = dict(R0=.090, R1=.080, R2=.062, off=off, scale=1.26)
     G['ArmL'], ML = limb2(1, L, 'Fabric_Red', 'Fur_Dark', .52, 'Velvet_Red', dict(palm='Fur_Dark'), **sl)
     G['ArmR'], MR = limb2(-1, Rp, 'Fabric_Red', 'Fur_Dark', .52, 'Velvet_Red', dict(palm='Fur_Dark'), **sl)
-    if prop == 'pick': G['ArmR'] += in_fist(MR, pickaxe(.64), .18, True, -35)   # swung back over the shoulder; upright, its head went through his
+    # leaning on it, head down by his boot: over the shoulder it ran through his chest, upright through his hat
+    if prop == 'pick': G['ArmR'] += in_fist(MR, pickaxe(.64), .18, False, -60)   # swung back over the shoulder; upright, its head went through his
     return G, off
 def tater(ex={}, L=R.HIP, Rp=SHOULDER, prop='pick'):
     B, off = tater_body(L, Rp, prop); return character(TATER_SP, TATER, ex, Vector((0, .02, .82)), 1.02, B, shoulder(off), (0, .21, .30))
