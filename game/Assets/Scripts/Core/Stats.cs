@@ -330,8 +330,10 @@ namespace LT
             if (v < 0) return "-" + Short(-v);
             if (v < 1000) return v < 100 && v % 1 > .004 ? v.ToString("0.##") : v.ToString("0");
             if (v >= 1e66) return v.ToString("0.00e0");
-            int i = 0;
-            while (v >= 1000 && i < S.Length - 1)
+            // by powers of ten, not by dividing again and again: 1e45 / 1000 / 1000 ... comes out at 999.99999 and read "1000td"
+            int i = Math.Min(S.Length - 1, (int)Math.Floor(Math.Log10(v) / 3 + 1e-9));
+            v /= Math.Pow(1000, i);
+            if (v >= 999.5 && i < S.Length - 1) // would round up to "1000"
             {
                 v /= 1000;
                 i++;

@@ -21,3 +21,5 @@ __pycache__/
 site/play/
 site/trailer.mp4
 site/media/trailer.mp4
+# Android native build scratch
+game/.utmp/
