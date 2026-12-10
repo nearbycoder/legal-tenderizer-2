@@ -616,7 +616,9 @@ namespace LT
             cash.Set(Num.Money(shownCash < 100 ? Math.Round(shownCash) : shownCash));
             lvl.Set(s.level.ToString());
             xpF.Frac((float)(s.xp / GameState.XpNeed(s.level)));
-            count.Set(Num.Full(World.I.TotalLeft));
+            // every digit counts down until thirteen of them would run into the clock; then the short form
+            long left = World.I.TotalLeft;
+            count.Set(left < 1_000_000_000_000L ? Num.Full(left) : Num.Short(left));
             vaultF.Frac(Story.Cleared);
             clock.Set(Num.Time(s.played));
             Pops(dt);
