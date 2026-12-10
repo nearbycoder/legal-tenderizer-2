@@ -70,6 +70,21 @@ namespace LT
             new[] { Cat.Drones, Cat.Crew, Cat.Belts },
             new[] { Cat.Shredder, Cat.Luck, Cat.Boosts, Cat.Move, Cat.Heat },
         };
+        /// Every category in the order the sidebars show them, pillar by pillar.
+        public static readonly int[] CatOrder = Order();
+        static int[] Order()
+        {
+            var o = new List<int>();
+            foreach (var p in PillarCats)
+                foreach (var c in p) o.Add((int)c);
+            return o.ToArray();
+        }
+        /// The category this many steps along the sidebars' order, wrapping round.
+        public static int CatStep(int c, int d)
+        {
+            int i = Math.Max(0, Array.IndexOf(CatOrder, c));
+            return CatOrder[((i + d) % CatOrder.Length + CatOrder.Length) % CatOrder.Length];
+        }
         public static Pillar PillarOf(Cat c)
         {
             for (int p = 0; p < PillarCats.Length; p++)

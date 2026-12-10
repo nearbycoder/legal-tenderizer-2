@@ -207,7 +207,7 @@ namespace LT
             b.strip = s.transform;
             b.strip.SetParent(b.root, true);
             var r = s.GetComponent<Renderer>();
-            b.mat = beltMat ? new Material(beltMat) : new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.18f, .17f, .2f) };
+            b.mat = beltMat ? new Material(beltMat) : Mats.Lit(new Color(.18f, .17f, .2f));
             r.sharedMaterial = b.mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var h = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -215,7 +215,7 @@ namespace LT
             h.name = "Intake";
             h.transform.localScale = new Vector3(1.6f, .3f, 1.6f);
             h.GetComponent<Renderer>().sharedMaterial =
-                new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.95f, .7f, .15f) };
+                Mats.Lit(new Color(.95f, .7f, .15f));
             b.head = h.transform;
             b.head.SetParent(b.root, true);
             Sfx.Play("crew_cheer");
@@ -307,7 +307,7 @@ namespace LT
                 "quill" => new Color(.55f, .38f, .25f), "bolt" => new Color(.85f, .45f, .2f), "pip" => new Color(.7f, .7f, .72f),
                 _ => new Color(.8f, .78f, .82f)
             };
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = c };
+            var mat = Mats.Lit(c);
             void P(PrimitiveType t, Vector3 p, Vector3 s)
             {
                 var g = GameObject.CreatePrimitive(t);

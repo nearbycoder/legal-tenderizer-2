@@ -265,11 +265,7 @@ namespace LT
             root.SetParent(transform, false);
             Material Mat(Color col, float metal)
             {
-                var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                m.color = col;
-                m.SetFloat("_Metallic", metal);
-                m.SetFloat("_Smoothness", .55f);
-                return m;
+                return Mats.Lit(col, metal, .55f);
             }
             var steel = Mat(new Color(.55f, .56f, .6f), .8f);
             var red = Mat(new Color(.85f, .2f, .18f), .3f);

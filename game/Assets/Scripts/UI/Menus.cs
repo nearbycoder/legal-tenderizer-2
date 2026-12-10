@@ -243,13 +243,17 @@ namespace LT
         {
             if (screen == "shop")
             {
+                // the triggers walk the sidebar as it is drawn, pillar by pillar, skipping what is still locked
                 int c = cat;
-                do c = (c + d + Content.CatName.Length) % Content.CatName.Length;
-                while (!CatOpen(c));
+                for (int n = 0; n < Content.CatOrder.Length; n++)
+                {
+                    c = Content.CatStep(c, d);
+                    if (CatOpen(c)) break;
+                }
                 SetCat(c);
             }
             else if (screen == "knacks")
-                SetCat((kcat + d + Content.CatName.Length) % Content.CatName.Length);
+                SetCat(Content.CatStep(kcat, d));
             else if (screen == "ledger")
                 SetLedgerTab(LedgerTabs[(Array.IndexOf(LedgerTabs, ltab) + d + LedgerTabs.Length) % LedgerTabs.Length]);
         }

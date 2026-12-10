@@ -74,15 +74,7 @@ namespace LT
             Destroy(g.GetComponent<Collider>());
             g.name = line ? "ScanBeam" : "Searchlight";
             g.transform.SetParent(transform, false);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            m.SetFloat("_Surface", 1);
-            m.SetFloat("_Blend", 1);
-            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-            m.SetInt("_ZWrite", 0);
-            m.renderQueue = 3100;
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.color = line ? new Color(1, .15f, .1f, .35f) : new Color(1, .95f, .7f, .22f);
+            var m = Mats.Add(line ? new Color(1, .15f, .1f, .35f) : new Color(1, .95f, .7f, .22f));
             var r = g.GetComponent<Renderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -398,17 +390,14 @@ namespace LT
             g.name = "AuditCore";
             g.transform.SetParent(transform, false);
             g.transform.position = new Vector3(0, VaultLayout.CeilingY - 3, 0);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = new Color(.1f, .1f, .12f);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", new Color(3, .3f, .1f));
+            var m = Mats.Glow(new Color(.1f, .1f, .12f), new Color(3, .3f, .1f));
             g.GetComponent<Renderer>().sharedMaterial = m;
             var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(ball.GetComponent<Collider>());
             ball.transform.SetParent(g.transform, false);
             ball.transform.localPosition = new Vector3(0, -.3f, .35f);
             ball.transform.localScale = Vector3.one * .4f;
-            var em = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1, .2f, .1f) };
+            var em = Mats.Unlit(new Color(1, .2f, .1f));
             ball.GetComponent<Renderer>().sharedMaterial = em;
             return g.transform;
         }

@@ -177,8 +177,7 @@ namespace LT
             gem.name = "Gem " + src;
             gem.transform.SetParent(parent, false);
             gem.transform.localScale = new Vector3(.35f, .45f, .35f);
-            gem.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) {
-                color = Color.HSVToRGB((i * .137f) % 1, .6f, 1) };
+            gem.GetComponent<Renderer>().sharedMaterial = Mats.Lit(Color.HSVToRGB((i * .137f) % 1, .6f, 1), 0, .8f);
             return gem.transform;
         }
         void Buryable(Buried b, Func<string> prompt, Action got)

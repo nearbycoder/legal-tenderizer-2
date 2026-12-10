@@ -89,13 +89,22 @@ namespace LT
             }
             Check("controller reaches " + name, ui.Selected.StartsWith(name + ":"), ui.Selected);
         }
+        /// Walks a book's sidebar as it is drawn: down through each pillar's categories, a trigger on to the next pillar.
         IEnumerator Categories(string book)
         {
             var ui = Ui.I;
             yield return Press(GamepadButton.DpadLeft);
-            for (int c = 0; c < Ui.CatName.Length; c++)
+            var order = Content.CatOrder;
+            for (int n = 0; n < order.Length; n++)
             {
-                if (c > 0) yield return c % 2 == 0 ? Stick(Vector2.down) : Press(GamepadButton.DpadDown);
+                int c = order[n];
+                if (n > 0)
+                {
+                    if (Content.PillarOf((Cat)c) == Content.PillarOf((Cat)order[n - 1]))
+                        yield return n % 2 == 0 ? Stick(Vector2.down) : Press(GamepadButton.DpadDown);
+                    else
+                        yield return Trigger(true, .08f);
+                }
                 string id = "category-" + c;
                 Check(book + " focuses " + Ui.CatName[c], ui.Selected.StartsWith(id + ":"), ui.Selected);
                 yield return Press(GamepadButton.A);
@@ -238,7 +247,8 @@ namespace LT
 
             // the menus in the game, with everything unlocked
             foreach (var u in Content.Upgrades)
-                for (int i = 0; i < u.max && u.TimeAt(i) < 112; i++) Game.I.S.up[u.index]++;
+                for (int i = 0; i < u.max && u.TimeAt(i) < 400; i++) Game.I.S.up[u.index]++; // every pillar open
+            Game.I.S.wing = Wing.Count - 1; // later wings' categories only show once you are there
             foreach (var u in Content.Upgrades)
                 if (u.cat == Cat.Hands && u.max > 1) Game.I.S.up[u.index] = 1;
             Game.I.S.Recalc();
@@ -251,6 +261,13 @@ namespace LT
             Director.I.task = 15;
             Game.Dirty();
             yield return W(.5f);
+            // all those unlocks set off the sequel's story beats (Gus evolving, Penny's deliveries): skip them
+            Director.I.StopAllCoroutines();
+            ui.StopAllCoroutines();
+            ui.EndDialogue();
+            Director.I.Busy = false;
+            In.Scene = false;
+            yield return W(.3f);
             int slot = Tools.I.slot;
             yield return Press(GamepadButton.RightShoulder);
             Check("RB changes tool", Tools.I.slot != slot, slot + " to " + Tools.I.slot);
@@ -293,10 +310,7 @@ namespace LT
             yield return MoveTo("max");
             yield return Press(GamepadButton.A);
             Check("Show maxed restores the grid", ui.doc.rootVisualElement.Q("u-grip") != null);
-            yield return MoveTo("u-grip");
-            yield return Press(GamepadButton.DpadLeft);
-            yield return Press(GamepadButton.DpadUp);
-            yield return Press(GamepadButton.DpadRight);
+            yield return MoveTo("page-knacks");
             yield return Press(GamepadButton.A);
             Check("A opens Knacks from the header", ui.screen == "knacks" && ui.Selected.StartsWith("page-knacks:"), ui.Selected);
             yield return Press(GamepadButton.LeftShoulder);
@@ -362,6 +376,7 @@ namespace LT
             Check("Menu resumes", ui.screen == null && Time.timeScale == 1, ui.screen);
 
             // saving, and coming back
+            Game.I.S.wing = Wing.Index; // a save from another wing will not load here
             Game.NoSave = false;
             var g = Game.I;
             g.S.money = 12345;
@@ -386,7 +401,15 @@ namespace LT
                   left + " then " + Pile.I.Remaining);
             Check("you are where you were", Vector3.Distance(spot, pl.transform.position) < 2,
                   spot + " then " + pl.transform.position);
-            // pulling the plug
+            // pulling the plug (loading can start a story beat, and a beat holds the pause back)
+            Director.I.StopAllCoroutines();
+            ui.StopAllCoroutines();
+            ui.EndDialogue();
+            Director.I.Busy = false;
+            In.Scene = false;
+            if (ui.screen != null) ui.Open(null);
+            yield return W(.3f);
+            Check("nothing is open before the plug is pulled", ui.screen == null, ui.screen);
             RemoveOtherPads(pad);
             InputSystem.RemoveDevice(pad);
             yield return W(.4f);

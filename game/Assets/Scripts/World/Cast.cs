@@ -63,7 +63,7 @@ namespace LT
                 }
                 return root;
             }
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = c };
+            var mat = Mats.Lit(c);
             void P(PrimitiveType t, Vector3 p, Vector3 s)
             {
                 var g = GameObject.CreatePrimitive(t);
