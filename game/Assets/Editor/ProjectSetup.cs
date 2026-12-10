@@ -16,10 +16,10 @@ namespace LT.EditorTools
         public static void Identity()
         {
             PlayerSettings.companyName = "Night Deposit Games";
-            PlayerSettings.productName = "Legal Tenderizer";
-            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.productName = "Legal Tenderizer 2";
+            PlayerSettings.bundleVersion = "2.0";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,
-                                                    "com.nightdeposit.legaltenderizer");
+                                                    "com.nightdeposit.legaltenderizer2");
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = false;
             PlayerSettings.defaultScreenWidth = 1920;

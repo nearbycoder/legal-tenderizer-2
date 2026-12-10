@@ -57,6 +57,7 @@ namespace LT
         {
             yield return new WaitForSecondsRealtime(settle);
             pending = Path.Combine(dir, n + ".png");
+            Debug.Log("ALBUM " + n);
             while (pending != null) yield return null;
             yield return null;
         }
@@ -64,6 +65,7 @@ namespace LT
         {
             AudioListener.volume = 0;
             Application.targetFrameRate = 60;
+            Debug.Log("ALBUM " + mode + " to " + dir);
             yield return new WaitForSecondsRealtime(2.5f);
             if (mode is "models" or "pics")
                 yield return Models();
