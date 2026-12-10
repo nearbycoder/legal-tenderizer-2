@@ -94,7 +94,7 @@ namespace LT
                 case "claw": j.goal = Mathf.Max(3, Mathf.RoundToInt(t / 12 * hard)); j.text = $"Make {j.goal} claw grabs"; j.icon = "crosshair"; break;
                 case "boost": j.goal = Mathf.Max(1, Mathf.RoundToInt(t / 70 * hard)); j.text = $"Pop {j.goal} boost bill" + (j.goal > 1 ? "s" : ""); j.icon = "lightning"; t = j.time = 150; break;
                 case "combo":
-                    j.goal = Math.Round(1 + st[Stat.ComboMax] * Mathf.Clamp(.55f * hard, .6f, .95f), 2);
+                    j.goal = Math.Round(1 + st[Stat.ComboMax] * Mathf.Clamp(.5f * hard, .45f, .8f), 2);
                     j.text = $"Reach FRENZY x{j.goal:0.00}"; j.icon = "fire"; break;
                 default: j.goal = Round(total * t * hard); j.text = $"Shred {Num.Short(j.goal)} bundles"; j.icon = "confetti"; break;
             }

@@ -249,8 +249,9 @@ namespace LT
             if (radioT <= 0 && !Ui.I.TipShowing)
             {
                 radioT = UnityEngine.Random.Range(220f, 340f);
+                // in turn, so every line plays before one repeats (and the count is saved, so a reload doesn't restart it)
                 var r = Story.Radio(Wing.Index);
-                Game.Say(r[UnityEngine.Random.Range(0, r.Length)], 5, Story.RadioWho(Wing.Index));
+                Game.Say(Game.Turn("radio" + Wing.Index, r), 5, Story.RadioWho(Wing.Index));
                 Sfx.Play(Wing.Index >= 3 ? "audit_beep" : "notify", .6f);
             }
         }

@@ -140,7 +140,7 @@ namespace LT
                 string[] l = { "Need anything built? I can build anything. Except a sandwich. I always overengineer the sandwich.",
                                "The Dozer's got a cup holder. You're welcome.",
                                "Buy Hire Help and I'll introduce you to my friends. They work for Clean Notes and snacks." };
-                Game.Say(l[Random.Range(0, l.Length)], 4, "penny");
+                Game.Say(Game.Turn("penny idle", l), 4, "penny");
                 return;
             }
             Ui.I.Open("crew");

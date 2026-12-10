@@ -357,7 +357,7 @@ namespace LT
             l.Add(h);
             G.Shred(l, gus.mouth.position, true);
             gus.Chew(h.count, h.gold);
-            Combo.Fed(dt * 1.6f);
+            Combo.Fed(t * 1.6f); // the time since the last shot, not this frame's: it fires every few frames
             G.S.Inc("pillar0");
             cannonVis += t * (barrage > 0 ? 200 : 100); // a river, not a trickle: the vacuum draws 150 a second
             int n = (int)cannonVis;

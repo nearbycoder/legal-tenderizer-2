@@ -171,7 +171,7 @@ namespace LT
             {
                 d.bark = UnityEngine.Random.Range(60, 150);
                 lastBark = Time.time;
-                Game.Say(d.m.barks[UnityEngine.Random.Range(0, d.m.barks.Length)], 3.5f, d.m.id);
+                Game.Say(Game.Turn(d.m.id, d.m.barks), 3.5f, d.m.id);
             }
         }
 

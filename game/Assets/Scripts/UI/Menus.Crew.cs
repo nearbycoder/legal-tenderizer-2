@@ -238,7 +238,7 @@ namespace LT
             Sfx.Play("market_buy");
             string[] l = { "Pleasure doin' business.", "Don't tell nobody where you got it.", "No refunds. No receipts. No questions.",
                            "That one fell off a truck. A very specific truck." };
-            Game.Say(l[UnityEngine.Random.Range(0, l.Length)], 3, "dime");
+            Game.Say(Game.Turn("dime sold", l), 3, "dime");
             Game.Dirty();
             screenDirty = true;
         }

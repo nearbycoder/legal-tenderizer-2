@@ -92,6 +92,15 @@ namespace LT
             S.Recalc();
         }
         public static void Say(string t, float s = 6, string who = "nickel") => Tip?.Invoke(t, s, who);
+        /// The next of a set of lines, in turn: everything gets heard before anything repeats. The place is kept in the save.
+        public static string Turn(string key, string[] l)
+        {
+            if (l.Length == 0) return "";
+            if (!I || I.S == null) return l[UnityEngine.Random.Range(0, l.Length)];
+            int k = (int)I.S.Get("turn " + key);
+            I.S.Inc("turn " + key);
+            return l[k % l.Length];
+        }
         public static void Notify(string i, string t, string d) => Toast?.Invoke(i, t, d);
         public static void Big(string t, string d) => Banner?.Invoke(t, d);
         /// A banner for something the player does on purpose: shown the first few times, to say what it was. After that

@@ -499,6 +499,7 @@ namespace LT
                     {
                         tick = 0;
                         rescues++;
+                        Log($"rescue dozer at {dz.transform.position} target={dzTarget} speed={dz.speed:0.0}");
                         var w = dzTarget;
                         w.y = Pile.I.HeightAt(w.x, w.z);
                         w -= (dzTarget - dz.transform.position).normalized * 2;
@@ -556,6 +557,7 @@ namespace LT
         void Rescue(Player p)
         {
             rescues++;
+            Log($"rescue mode={mode} at {p.transform.position} ground={Player.Ground(p.transform.position.x, p.transform.position.z):0.0} aim={aim} drive={Dozer.Driving}");
             Vector3 to = mode == 1 ? Shredder.I.transform.position + new Vector3(0, .1f, 4.5f) : aim;
             if (mode != 1) to.y = Player.Ground(to.x, to.z) + .3f;
             p.Teleport(to);
