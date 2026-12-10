@@ -989,6 +989,12 @@ namespace LT
                      if (x) In.Rumble(.4f, .4f, .2f);
                  });
             w.L("Picture", "sec h");
+            if (Gfx.Desktop)
+            {
+                string[] pick = { "Auto", "Low", "Medium", "High", "Ultra" };
+                Slide("Graphics", 0, 4, 1, () => Mathf.Max(0, Array.IndexOf(pick, Gfx.Choice)), x => Gfx.Choice = pick[Mathf.RoundToInt(x)],
+                      x => Mathf.RoundToInt(x) == 0 ? "Auto (" + Gfx.Current + ")" : pick[Mathf.RoundToInt(x)]);
+            }
             Slide("Money detail", .5f, 1.6f, .1f, () => Settings.Quality, x => Settings.Quality = x, P);
             Slide("Text size", .8f, 1.3f, .05f, () => Settings.Ui, x => Settings.Ui = x, P);
             if (!Application.isMobilePlatform) Flip("Full screen", () => Screen.fullScreen, x => Screen.fullScreen = x);

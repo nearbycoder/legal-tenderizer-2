@@ -27,26 +27,62 @@ namespace LT.EditorTools
             Build();
             Debug.Log("LT palette " + Load().items.Length);
         }
+        /// Phones and browsers keep a smaller copy of a texture; says whether anything changed.
+        static bool Cap(TextureImporter ti, int size)
+        {
+            bool changed = false;
+            foreach (var plat in new[] { "Android", "iPhone", "WebGL" })
+            {
+                var ps = ti.GetPlatformTextureSettings(plat);
+                if (ps.overridden && ps.maxTextureSize == size) continue;
+                if (!ps.overridden) ps.format = TextureImporterFormat.Automatic;
+                ps.overridden = true;
+                ps.maxTextureSize = size;
+                ti.SetPlatformTextureSettings(ps);
+                changed = true;
+            }
+            return changed;
+        }
         [MenuItem("Legal Tenderizer/Rebuild Palette")]
         public static void Build()
         {
-            foreach (var n in new[] { "StoneN", "MetalN", "LeatherN", "KnitN" })
+            // detail maps are drawn at 2048 for computers; phones and browsers get half that, which they would mip to anyway
+            foreach (var n in new[] { "StoneN", "MetalN", "LeatherN", "KnitN", "WoodN", "PlasterN", "PaintN", "Grunge" })
             {
                 var ti = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Textures/" + n + ".png");
-                if (ti.textureType != TextureImporterType.NormalMap)
+                if (!ti) continue;
+                bool dirty = false;
+                if (n == "Grunge")
+                {
+                    if (ti.sRGBTexture || ti.textureCompression != TextureImporterCompression.CompressedHQ)
+                    {
+                        ti.sRGBTexture = false;
+                        ti.alphaIsTransparency = false;
+                        ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                        dirty = true;
+                    }
+                }
+                else if (ti.textureType != TextureImporterType.NormalMap)
                 {
                     ti.textureType = TextureImporterType.NormalMap;
-                    ti.anisoLevel = 4;
-                    ti.SaveAndReimport();
+                    dirty = true;
                 }
+                if (ti.anisoLevel != 8 || ti.maxTextureSize != 2048)
+                {
+                    ti.anisoLevel = 8;
+                    ti.maxTextureSize = 2048;
+                    dirty = true;
+                }
+                dirty |= Cap(ti, 1024);
+                if (dirty) ti.SaveAndReimport();
             }
-            var gi = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Textures/Grunge.png");
-            if (gi.sRGBTexture)
+            var bi = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Textures/BillAtlas.png");
+            if (bi && (bi.maxTextureSize != 4096 || bi.anisoLevel != 8 | Cap(bi, 2048)))
             {
-                gi.sRGBTexture = false;
-                gi.alphaIsTransparency = false;
-                gi.textureCompression = TextureImporterCompression.CompressedHQ;
-                gi.SaveAndReimport();
+                bi.maxTextureSize = 4096;
+                bi.anisoLevel = 8;
+                Cap(bi, 2048);
+                bi.SaveAndReimport();
             }
             Directory.CreateDirectory(Dir);
             foreach (var it in Load().items)
@@ -79,7 +115,9 @@ namespace LT.EditorTools
                     m.SetFloat("_Vary", vary);
                     m.SetFloat("_Local", local ? 1 : 0);
                 }
-                if (it.name.StartsWith("Stone") || it.name == "Plaster" || it.name == "Lobby_Floor")
+                if (it.name == "Plaster")
+                    D("PlasterN", .10f, .55f, .45f, .4f, .08f, false);
+                else if (it.name.StartsWith("Stone") || it.name == "Lobby_Floor")
                     D("StoneN", it.name.Contains("Floor") ? .035f : .10f, .42f, .55f, .55f, .12f, false);
                 else if (it.name.StartsWith("Knit") || it.name.StartsWith("Velvet") || it.name.StartsWith("Fabric") ||
                          it.name == "Tweed")
@@ -92,13 +130,18 @@ namespace LT.EditorTools
                     D("MetalN", .05f, 1.6f, .38f, .7f, .07f);
                     m.SetColor("_WearColor", Color.Lerp(c, Color.white, .45f));
                 }
-                else if (it.name.StartsWith("Enamel") || it.name.StartsWith("Plastic") || it.name.StartsWith("Marble"))
+                else if (it.name.StartsWith("Marble"))
                 {
-                    m.SetFloat("_Grunge", it.name.StartsWith("Marble") ? .12f : .22f);
-                    m.SetFloat("_Wear", it.name.StartsWith("Marble") ? .15f : .5f);
+                    m.SetFloat("_Grunge", .12f);
+                    m.SetFloat("_Wear", .15f);
+                }
+                else if (it.name.StartsWith("Enamel") || it.name.StartsWith("Plastic"))
+                {
+                    // a faint orange peel, so big painted panels catch the light unevenly instead of reading as flat colour
+                    D("PaintN", it.name.StartsWith("Plastic") ? .025f : .04f, 1.4f, .22f, .5f, .04f);
                 }
                 else if (it.name.StartsWith("Wood"))
-                    D("MetalN", .22f, .9f, .5f, .4f, .06f);
+                    D("WoodN", .30f, .9f, .45f, .4f, .06f);
                 else if (it.name.StartsWith("Canvas") || it.name == "Rope" || it.name == "Cardboard")
                     D("KnitN", .25f, 5f, .4f, .2f, .04f);
                 else if (it.name.StartsWith("Fur") || it.name.StartsWith("Feather"))

@@ -60,14 +60,28 @@ Shader "LT/Prop"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 half3 n = normalize(i.n) * (ff ? 1 : -1); bool loc = _Local > .5; float3 p = (loc ? i.lp : i.ws) * _Tile; half3 tn = loc ? normalize(i.ln) : n;
-                half3 w = pow(abs(tn), 5); w /= (w.x + w.y + w.z);
-                half4 g = SAMPLE_TEXTURE2D(_LT_Grunge, sampler_LT_Grunge, p.zy * .31) * w.x + SAMPLE_TEXTURE2D(_LT_Grunge, sampler_LT_Grunge, p.xz * .31) * w.y + SAMPLE_TEXTURE2D(_LT_Grunge, sampler_LT_Grunge, p.xy * .31) * w.z;
-                if (_BumpAmt > 0)
+                // triplanar, but a projection that barely shows is skipped (most surfaces face one axis), so the
+                // gradients are taken once up front and every sample uses them
+                half3 w = pow(abs(tn), 5); w = max(w / (w.x + w.y + w.z) - .02, 0); w /= (w.x + w.y + w.z);
+                float3 dx = ddx(p), dy = ddy(p);
+                half4 g = 0; half3 d = 0; bool bump = _BumpAmt > 0;
+                float2 ux = p.zy + i.c.b * 3.7, uy = p.xz + i.c.b * 1.3, uz = p.xy + i.c.b * 2.1;
+                UNITY_BRANCH if (w.x > 0)
                 {
-                    float2 ux = p.zy + i.c.b * 3.7, uy = p.xz + i.c.b * 1.3, uz = p.xy + i.c.b * 2.1;
-                    half3 bx = UnpackNormalScale(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, ux), _BumpAmt), by = UnpackNormalScale(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, uy), _BumpAmt), bz = UnpackNormalScale(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, uz), _BumpAmt);
-                    half3 d = half3(0, bx.y, bx.x) * w.x + half3(by.x, 0, by.y) * w.y + half3(bz.x, bz.y, 0) * w.z; if (loc) d = TransformObjectToWorldDir(d, false); n = normalize(n + d);
+                    g += SAMPLE_TEXTURE2D_GRAD(_LT_Grunge, sampler_LT_Grunge, p.zy * .31, dx.zy * .31, dy.zy * .31) * w.x;
+                    if (bump) { half3 b = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Bump, sampler_Bump, ux, dx.zy, dy.zy), _BumpAmt); d += half3(0, b.y, b.x) * w.x; }
                 }
+                UNITY_BRANCH if (w.y > 0)
+                {
+                    g += SAMPLE_TEXTURE2D_GRAD(_LT_Grunge, sampler_LT_Grunge, p.xz * .31, dx.xz * .31, dy.xz * .31) * w.y;
+                    if (bump) { half3 b = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Bump, sampler_Bump, uy, dx.xz, dy.xz), _BumpAmt); d += half3(b.x, 0, b.y) * w.y; }
+                }
+                UNITY_BRANCH if (w.z > 0)
+                {
+                    g += SAMPLE_TEXTURE2D_GRAD(_LT_Grunge, sampler_LT_Grunge, p.xy * .31, dx.xy * .31, dy.xy * .31) * w.z;
+                    if (bump) { half3 b = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Bump, sampler_Bump, uz, dx.xy, dy.xy), _BumpAmt); d += half3(b.x, b.y, 0) * w.z; }
+                }
+                if (bump) { if (loc) d = TransformObjectToWorldDir(d, false); n = normalize(n + d); }
                 half vao = i.c.r, wear = saturate(i.c.g * 1.4 - .08) * _Wear;
                 half3 c = _Color.rgb * (1 + (i.c.b - .5) * _Vary * 2) * lerp(1, lerp(.62, 1.22, g.r) * lerp(.92, 1.06, g.g), _Grunge) * lerp(1, g.a, _Grunge * .7);
                 half wm = saturate(wear * smoothstep(.25, .75, g.r * .6 + g.g * .5 + wear * .25)); c = lerp(c, _WearColor.rgb, wm * .75);

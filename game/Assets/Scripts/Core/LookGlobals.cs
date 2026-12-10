@@ -18,31 +18,13 @@ namespace LT
         void OnEnable() => Push();
         void Update() => Push();
 
-        /// Browsers and phones skip lamp shadows. Without them the lamps pour through everything, so they are turned down to
-        /// match.
+        /// Lamps and glow follow the graphics level (Gfx.Look). Phones smooth edges in the chip itself.
         void Start()
         {
-            if (!Application.isPlaying || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset rp) ||
-                rp.supportsAdditionalLightShadows)
-                return;
-            foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (l.type != LightType.Directional) l.intensity *= l.shadows == LightShadows.None ? .8f : .5f;
-            var post = FindFirstObjectByType<Volume>();
-            if (post && post.profile.TryGet(out Bloom bloom))
-            {
-                bloom.intensity.value *= .55f;
-                bloom.threshold.value = 1.25f;
-                if (Lite.On)
-                {
-                    bloom.highQualityFiltering.value = false;
-                    bloom.filter.Override(BloomFilterMode.Dual);
-                    bloom.downscale.Override(BloomDownscaleMode.Quarter);
-                    bloom.maxIterations.Override(4);
-                }
-            }
+            if (!Application.isPlaying) return;
+            Gfx.Look();
             if (Lite.On && Camera.main)
-                Camera.main.GetUniversalAdditionalCameraData().antialiasing =
-                    AntialiasingMode.None; // the chip smooths edges itself
+                Camera.main.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
         }
         public void Push()
         {

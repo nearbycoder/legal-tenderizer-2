@@ -34,6 +34,7 @@ The first game recreated the mechanics of *Shred a Billion*. This one builds on 
   - the six crew members
   
   Every one of them is voiced.
+- **Graphics levels on computers:** Auto, Low, Medium, High and Ultra, under **Settings > Picture**. On Auto the game picks a level and adjusts it to keep up with your screen, up to 120 frames a second. Retina and 4K screens are drawn at a lower resolution and rebuilt to full size by Unity's STP upscaler. See `docs/DESIGN.md`.
 
 ## Controls
 

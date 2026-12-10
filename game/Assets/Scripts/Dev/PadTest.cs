@@ -438,8 +438,8 @@ namespace LT
             Game.TestDir = null;
             // a slow machine settles on a lower quality, and a 30 fps screen keeps the full one
             AutoQuality.Forget();
-            for (int i = 0; i < 20; i++) AutoQuality.Judge(.034f * AutoQuality.Pixels);
-            Check("a slow machine steps down", AutoQuality.Step > 0 && .034f * AutoQuality.Pixels < 1 / 47f,
+            for (int i = 0; i < 20; i++) AutoQuality.Judge(.034f * AutoQuality.Load);
+            Check("a slow machine steps down", AutoQuality.Step > 0 && .034f * AutoQuality.Load < 1 / 47f,
                   "step " + AutoQuality.Step);
             AutoQuality.Forget();
             for (int i = 0; i < 20; i++) AutoQuality.Judge(1 / 30f);

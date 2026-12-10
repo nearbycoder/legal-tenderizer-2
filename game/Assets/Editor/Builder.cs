@@ -155,6 +155,9 @@ namespace LT.EditorTools
         }
 #endif
 
+        /// For profiling: the next build is a development build with the profiler's GPU timers, written to DevOut.
+        public static bool Dev;
+        public static string DevOut;
         static void Player(BuildTarget target, string name)
         {
             ProjectSetup.Identity();
@@ -180,12 +183,14 @@ namespace LT.EditorTools
                 ?.Invoke(null, new object[] { target, 0, 0 });
             AssetDatabase.SaveAssets();
 
-            string path = Path.Combine(Environment.GetEnvironmentVariable("LT_OUT") ??
+            string path = Path.Combine(Dev && DevOut != null ? DevOut : Environment.GetEnvironmentVariable("LT_OUT") ??
                                            Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds")),
                                        name);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Scenes, locationPathName = path,
-                                                                       target = target, targetGroup = group });
+                                                                       target = target, targetGroup = group,
+                                                                       options = Dev ? BuildOptions.Development : BuildOptions.None });
+            Dev = false;
             Debug.Log(
                 $"LT BUILD {target} {r.summary.result} {r.summary.totalSize / 1000000}MB errors {r.summary.totalErrors} time {r.summary.totalTime}");
             if (r.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(3);

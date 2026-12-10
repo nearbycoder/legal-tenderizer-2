@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Bump:
-        m_Texture: {fileID: 2800000, guid: 91daab39c1d434b4abbc08c8409e3e14, type: 3}
+        m_Texture: {fileID: 2800000, guid: eb35a8cf3b765463c99c0b58af41d007, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -32,15 +32,15 @@ Material:
     - _BumpAmt: 0.1
     - _Cull: 2
     - _Flash: 0
-    - _Grunge: 0.55
+    - _Grunge: 0.45
     - _Local: 0
     - _Metallic: 0
     - _Room: 1
     - _Smooth: 0.22
-    - _Tile: 0.42
+    - _Tile: 0.55
     - _VM: 0
-    - _Vary: 0.12
-    - _Wear: 0.55
+    - _Vary: 0.08
+    - _Wear: 0.4
     m_Colors:
     - _Color: {r: 0.8509804, g: 0.7490196, b: 0.6509804, a: 1}
     - _Emission: {r: 0, g: 0, b: 0, a: 1}

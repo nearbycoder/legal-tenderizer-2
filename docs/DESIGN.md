@@ -33,6 +33,36 @@ The built game can test itself without a window, and never touches your save. `G
 
 Add `-lt-hold hands` to keep drawing one view, then record it with Xcode's Metal System Trace to see what the graphics chip spends its time on. On an iPhone simulator, pass the same switches with `SIMCTL_CHILD_LT_ARGS="-lt-pad /tmp/log.txt" xcrun simctl launch …`.
 
+## Computers
+**Settings > Picture > Graphics** has Auto, Low, Medium, High and Ultra (`Core/Gfx.cs`). Each level has its own render pipeline asset (`Settings/LT_URP`, `High_URP`, `Medium_URP` and `Low_URP`; **Legal Tenderizer > Set up graphics levels** makes them) and a budget of pixels to draw the room with:
+
+- Ultra: 4.2 million
+- High: 3 million
+- Medium: 2.2 million
+- Low: 1.5 million
+
+A 1080p or 1440p screen is drawn at its own size on the top levels. A Retina or 4K screen is drawn smaller, and STP, Unity's temporal upscaler, rebuilds it at full size. Low uses FSR and FXAA instead, which cost less on a slow chip. The levels also differ in:
+
+- **Shading in corners:** Ultra and High only.
+- **Lamp shadows:** Ultra and High only. Without them the lamps and the glow are turned down to match.
+- **Shadow cascades and distance.**
+- **How far the money casts shadows.**
+- **How soon the pile turns into fewer, bigger bundles.**
+
+On Auto the game starts from a guess based on the graphics chip. `AutoQuality` then steps down a level at a time until frames keep up with the screen, up to 120 a second. Below Low it draws Low smaller still. It never settles below 60 while a step down still helps, and it steps back up when the chip has room.
+
+The money pile is the costliest thing on screen. Far away and in the shadow maps each bundle is a 24-corner box that keeps its own colours (`PileRenderer.Box`). The shadow-only bundles are drawn in 8 m squares, so each shadow cascade and each lamp only draws the money it can see.
+
+`-lt-perf folder` measures it. Every wing is opened with everything bought, and five views are held while the frame rate, the slowest 1% of frames and the CPU and GPU times are logged:
+
+```sh
+"$GAME" -lt-perf out -graphics Ultra -screen-width 3456 -screen-height 2160 -screen-fullscreen 0
+"$GAME" -lt-perf out -wings 1,4 -ab Ultra,Ultra@0.67,High,Low/FSR+FastApproximateAntialiasing
+"$GAME" -lt-perf out -wings 1 -breakdown    # what each part of the picture costs
+```
+
+`-ab` measures each choice on the same view, back and forth, so anything else running on the computer weighs on all of them alike. A choice is a level, then an optional `@size`, `/upscaler` and `+anti-aliasing`.
+
 ## Phones
 `Core/Lite.cs` turns on the phone graphics level in the app and in mobile browsers. It has one set of shadows, edges smoothed by the chip (MSAA) instead of over several frames, a cheaper glow, and bigger, fewer bundles in the distance. `AutoQuality` caps the room at about 1.8 million pixels and draws text at full sharpness on top. If frames still run long it lowers the picture a step at a time, and tries going back up after a while. On iOS the game runs at 60 frames a second, and Unity's drop to 30 when the phone is warm is switched off.
 

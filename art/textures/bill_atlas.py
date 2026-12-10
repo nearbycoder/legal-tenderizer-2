@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Generates the bundle atlas (R=ink ramp, G=band mask) as an SVG rendered by headless Chrome.
-Layout (2048x2048): top face 0..892, long edge 900..1196, short edge 1204..1500, loose-bill 1508..2048 spare."""
+Drawn in a 2048 square and rendered at SIZE (4096 by default: render_html.sh bill_atlas.html BillAtlas.png 4096 4096).
+Layout (2048x2048 units): top face 0..892, long edge 900..1196, short edge 1204..1500, loose-bill 1508..2048 spare."""
 import math, random, subprocess, sys, pathlib
 random.seed(7)
 W, H = 2048, 892
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
+SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 4096
 def guilloche(cx, cy, rx, ry, n, k, amp, phase=0, steps=720):
     pts = []
     for i in range(steps + 1):
@@ -77,7 +79,7 @@ def edges(w, h, band):
     if band:
         s.append(f'<rect x="{w/2-164}" width="328" height="{h}" fill="rgb(60,0,0)" opacity=".5"/><rect x="{w/2-150}" width="300" height="{h}" fill="rgb(214,255,0)"/><rect x="{w/2-134}" width="12" height="{h}" fill="rgb(120,255,0)"/><rect x="{w/2+122}" width="12" height="{h}" fill="rgb(120,255,0)"/>')
     return "".join(s)
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 2048 2048">
 <rect width="2048" height="2048" fill="rgb(180,0,0)"/>{face()}
 <svg x="0" y="900" width="2048" height="296">{edges(2048,296,True)}</svg>
 <svg x="0" y="1204" width="892" height="296">{edges(892,296,False)}</svg>

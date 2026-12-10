@@ -29,8 +29,14 @@ namespace LT
             public Mesh mesh;
             public int start, count;
         }
-        // Close up, then four steps of fewer and bigger bundles. The last band only casts shadows.
+        // Close up, then four steps of fewer and bigger bundles. The last band only casts shadows, and is drawn in 8 m
+        // squares with their own bounds, so each shadow cascade and each lamp only draws the money it can see.
         readonly Band[] bands = new Band[6];
+        const int Chunk = 4, Chunks = Side / Chunk;
+        readonly int[][] chunkList = new int[Chunks * Chunks][];
+        readonly int[] chunkCount = new int[Chunks * Chunks], chunkStart = new int[Chunks * Chunks];
+        readonly float2[] chunkY = new float2[Chunks * Chunks];
+        readonly MaterialPropertyBlock[] chunkProps = new MaterialPropertyBlock[Chunks * Chunks];
         float[] reach = { 8, 17, 29, 43 };
         readonly int[][] lists = new int [6][];
         readonly MaterialPropertyBlock[] props = new MaterialPropertyBlock[6];
@@ -80,12 +86,22 @@ namespace LT
             }
             else
             {
+                // far away and in the shadow maps a bundle is a plain box that wears its own colours
+                var lod2 = Box(lod1);
                 Set(0, 6, 1, lod0);
                 Set(1, 6, 1, lod1);
                 Set(2, 5, 1.06f, lod1);
-                Set(3, 4, 1.2f, lod1);
-                Set(4, 3, 1.42f, lod1);
-                Set(5, 5, 1.05f, lod1);
+                Set(3, 3, 1.32f, lod2);
+                Set(4, 2, 1.7f, lod2);
+                Set(5, 4, 1.12f, lod2);
+            }
+            for (int c = 0; c < chunkList.Length; c++)
+            {
+                chunkList[c] = new int[Chunk * Chunk];
+                chunkProps[c] = new MaterialPropertyBlock();
+                chunkProps[c].SetTexture(PosePos, posePos);
+                chunkProps[c].SetTexture(PoseRot, poseRot);
+                chunkProps[c].SetTexture(PatchesId, list);
             }
             for (int i = 0; i < bands.Length; i++)
             {
@@ -99,6 +115,61 @@ namespace LT
             quad = new Mesh { vertices = new[] { new Vector3(-1, -1), new Vector3(-1, 3), new Vector3(3, -1) },
                               triangles = new[] { 0, 1, 2 } };
             grid = Grid();
+        }
+
+        /// The bundle as a box of 24 corners. Each face takes its print, part and colour from the corner of the detailed
+        /// mesh nearest to it that faces the same way, so an evidence bag still shows its tag and a gold brick stays gold.
+        static Mesh Box(Mesh m)
+        {
+            if (!m || !m.isReadable || m.vertexCount <= 24) return m;
+            var b = m.bounds;
+            var src = m.vertices;
+            var sn = m.normals;
+            var suv = m.uv;
+            var suv2 = new System.Collections.Generic.List<Vector2>();
+            m.GetUVs(1, suv2);
+            var scol = m.colors;
+            var v = new Vector3[24];
+            var n = new Vector3[24];
+            var uv = new Vector2[24];
+            var uv2 = new Vector2[24];
+            var col = new Color[24];
+            var tri = new int[36];
+            Vector3[] axes = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+            for (int f = 0; f < 6; f++)
+            {
+                var nz = axes[f];
+                var u = Mathf.Abs(nz.y) > .5f ? Vector3.right : Vector3.up;
+                var w = Vector3.Cross(nz, u);
+                for (int k = 0; k < 4; k++)
+                {
+                    float su = k == 1 || k == 2 ? 1 : -1, sw = k >= 2 ? 1 : -1;
+                    var dir = nz + u * su + w * sw;
+                    var p = b.center + Vector3.Scale(b.extents, dir);
+                    int best = 0;
+                    float bd = float.MaxValue;
+                    for (int i = 0; i < src.Length; i++)
+                    {
+                        float d = (src[i] - p).sqrMagnitude * (Vector3.Dot(sn[i], nz) > .6f ? 1 : 50);
+                        if (d < bd) { bd = d; best = i; }
+                    }
+                    int at = f * 4 + k;
+                    v[at] = p;
+                    n[at] = nz;
+                    if (suv.Length == src.Length) uv[at] = suv[best];
+                    if (suv2.Count == src.Length) uv2[at] = suv2[best];
+                    col[at] = scol.Length == src.Length ? scol[best] : Color.white;
+                }
+                // wind the face so it points along its normal (Unity's front faces: cross(b - a, c - a) faces out)
+                bool outward = Vector3.Dot(Vector3.Cross(v[f * 4 + 1] - v[f * 4], v[f * 4 + 2] - v[f * 4]), nz) > 0;
+                int[] q = outward ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 };
+                for (int k = 0; k < 6; k++) tri[f * 6 + k] = f * 4 + q[k];
+            }
+            var o = new Mesh { name = m.name + "_Box", vertices = v, normals = n, uv = uv, colors = col };
+            o.SetUVs(1, uv2);
+            o.triangles = tri;
+            o.RecalculateBounds();
+            return o;
         }
 
         void Set(int i, int bundles, float grow, Mesh m) => bands[i] = new Band { bundles = bundles, grow = grow, mesh = m };
@@ -154,10 +225,14 @@ namespace LT
         {
             string s = "bundles";
             long v = 0;
-            foreach (var b in bands)
+            int shadowPatches = 0;
+            foreach (int c in chunkCount) shadowPatches += c;
+            for (int i = 0; i < bands.Length; i++)
             {
-                s += $" {b.count * P * P * b.bundles / 1000}k";
-                v += (long)b.count * P * P * b.bundles * b.mesh.GetIndexCount(0) / 3;
+                var b = bands[i];
+                int n = (i == 5 ? shadowPatches : b.count) * P * P * b.bundles;
+                s += $" {n / 1000}k";
+                v += (long)n * b.mesh.GetIndexCount(0) / 3;
             }
             return $"{s}, {v / 1000}k triangles";
         }
@@ -219,7 +294,13 @@ namespace LT
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             var eye = cam.transform.position;
             float detail = quality * Settings.Quality;
+            float shadowReach = Lite.On ? shadowDist : Mathf.Min(shadowDist, Gfx.PileShadowReach);
             for (int b = 0; b < bands.Length; b++) bands[b].count = 0;
+            for (int c = 0; c < chunkCount.Length; c++)
+            {
+                chunkCount[c] = 0;
+                chunkY[c] = new float2(1e6f, -1e6f);
+            }
             for (int i = 0; i < Patches; i++)
             {
                 var e = extent[i];
@@ -229,7 +310,12 @@ namespace LT
                 var h = new Vector3(Edge * .5f + .2f, (e.y - e.x) * .5f + .25f, Edge * .5f + .2f);
                 var box = new Bounds(c, h * 2);
                 float d = Mathf.Sqrt(box.SqrDistance(eye));
-                if (d < shadowDist) Put(5, i);
+                if (d < shadowReach)
+                {
+                    int ch = i % Side / Chunk + i / Side / Chunk * Chunks;
+                    chunkList[ch][chunkCount[ch]++] = i;
+                    chunkY[ch] = new float2(Mathf.Min(chunkY[ch].x, e.x), Mathf.Max(chunkY[ch].y, e.y));
+                }
                 if (!GeometryUtility.TestPlanesAABB(planes, box)) continue;
                 float far = d / detail;
                 Put(d < reach[0] ? 0 : far < reach[1] ? 1 : far < reach[2] ? 2 : far < reach[3] ? 3 : 4, i);
@@ -240,6 +326,11 @@ namespace LT
                 bands[b].start = at;
                 for (int k = 0; k < bands[b].count; k++) listData[at++] = lists[b][k];
             }
+            for (int c = 0; c < chunkCount.Length; c++)
+            {
+                chunkStart[c] = at;
+                for (int k = 0; k < chunkCount[c]; k++) listData[at++] = chunkList[c][k];
+            }
             list.SetPixelData(listData, 0);
             list.Apply(false);
         }
@@ -248,15 +339,28 @@ namespace LT
 
         void Draw()
         {
-            var rp = new RenderParams(bundleMat) { worldBounds = World, receiveShadows = true };
-            for (int b = 0; b < bands.Length; b++)
+            var rp = new RenderParams(bundleMat) { worldBounds = World, receiveShadows = true,
+                                                   shadowCastingMode = ShadowCastingMode.Off };
+            for (int b = 0; b < 5; b++)
             {
                 var d = bands[b];
                 if (d.count == 0) continue;
                 props[b].SetVector(BandId, new Vector4(d.start, d.bundles, d.grow, 0));
                 rp.matProps = props[b];
-                rp.shadowCastingMode = b == 5 ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off;
                 Graphics.RenderMeshPrimitives(rp, d.mesh, 0, d.count * P * P * d.bundles);
+            }
+            var sh = bands[5];
+            rp.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            for (int c = 0; c < chunkCount.Length; c++)
+            {
+                if (chunkCount[c] == 0) continue;
+                float x0 = c % Chunks * Chunk * Edge - VaultLayout.Half, z0 = c / Chunks * Chunk * Edge - VaultLayout.Half;
+                var lo = new Vector3(x0 - .5f, chunkY[c].x - .5f, z0 - .5f);
+                var hi = new Vector3(x0 + Chunk * Edge + .5f, chunkY[c].y + .6f, z0 + Chunk * Edge + .5f);
+                rp.worldBounds = new Bounds((lo + hi) * .5f, hi - lo);
+                chunkProps[c].SetVector(BandId, new Vector4(chunkStart[c], sh.bundles, sh.grow, 0));
+                rp.matProps = chunkProps[c];
+                Graphics.RenderMeshPrimitives(rp, sh.mesh, 0, chunkCount[c] * P * P * sh.bundles);
             }
             Graphics.RenderMesh(new RenderParams(underMat) { worldBounds = World, receiveShadows = true }, grid, 0,
                                 Matrix4x4.identity);

@@ -13,11 +13,13 @@ namespace LT.EditorTools
         public const string RpPath = "Assets/Settings/LT_URP.asset";
         public const string RendererPath = "Assets/Settings/LT_Renderer.asset";
 
+        /// The version shown on the title screen and in each download; raise it with every release.
+        public const string Version = "2.3";
         public static void Identity()
         {
             PlayerSettings.companyName = "Night Deposit Games";
             PlayerSettings.productName = "Legal Tenderizer 2";
-            PlayerSettings.bundleVersion = "2.0";
+            PlayerSettings.bundleVersion = Version;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,
                                                     "com.nightdeposit.legaltenderizer2");
             PlayerSettings.colorSpace = ColorSpace.Linear;
@@ -165,12 +167,98 @@ namespace LT.EditorTools
             return rp;
         }
 
-        /// Three quality levels: desktop, desktop browsers, and phones.
+        /// Four desktop graphics levels, from everything on to what an old laptop can draw sixty times a second. Each has its
+        /// own render pipeline asset and a budget of pixels (Gfx.Budget); what is drawn below the screen's size is rebuilt
+        /// to full size by STP, Unity's temporal upscaler, which also smooths edges (FSR on Low). The game picks a level at
+        /// the start and moves between them (Gfx.cs).
+        [MenuItem("Legal Tenderizer/Set up graphics levels")]
+        public static void Tiers()
+        {
+            var ultra = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(RpPath);
+            ultra.upscalingFilter = UpscalingFilterSelection.STP;
+            ultra.renderScale = 1;
+            EditorUtility.SetDirty(ultra);
+            const string litePath = "Assets/Settings/Lite_Renderer.asset";
+            if (!AssetDatabase.LoadAssetAtPath<UniversalRendererData>(litePath)) AssetDatabase.CopyAsset(RendererPath, litePath);
+            var lite = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(litePath);
+            foreach (var f in lite.rendererFeatures) f.SetActive(false); // no second look at the depth for shading in corners
+            EditorUtility.SetDirty(lite);
+
+            UniversalRenderPipelineAsset Copy(string name, UniversalRendererData renderer, float scale, bool hdr64, int shadowRes,
+                                              int cascades, float distance, int soft, bool lampShadows, bool probeBlend)
+            {
+                string path = $"Assets/Settings/{name}_URP.asset";
+                if (!AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path)) AssetDatabase.CopyAsset(RpPath, path);
+                var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                rp.upscalingFilter = UpscalingFilterSelection.STP;
+                rp.renderScale = scale;
+                rp.hdrColorBufferPrecision = hdr64 ? HDRColorBufferPrecision._64Bits : HDRColorBufferPrecision._32Bits;
+                rp.mainLightShadowmapResolution = shadowRes;
+                rp.additionalLightsShadowmapResolution = Mathf.Max(1024, shadowRes);
+                rp.shadowCascadeCount = cascades;
+                rp.cascade2Split = .25f;
+                rp.cascade3Split = new Vector2(.1f, .32f);
+                rp.shadowDistance = distance;
+                var so = new SerializedObject(rp);
+                so.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                SetP(so, "m_AdditionalLightShadowsSupported", lampShadows);
+                SetP(so, "m_ReflectionProbeBlending", probeBlend);
+                so.FindProperty("m_SoftShadowQuality").intValue = soft;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rp);
+                return rp;
+            }
+            // Shading in corners: on Ultra at half resolution with eight samples (a retina screen hides the difference, and
+            // at full size it cost as much as the rest of the frame), on High at half resolution with four.
+            void Occlusion(UniversalRendererData r, int samples, int blur)
+            {
+                foreach (var f in r.rendererFeatures)
+                    if (f is ScreenSpaceAmbientOcclusion)
+                    {
+                        var fo = new SerializedObject(f);
+                        var st = fo.FindProperty("m_Settings");
+                        SetB(st, "Downsample", true);
+                        SetI(st, "Samples", samples);
+                        SetI(st, "BlurQuality", blur);
+                        fo.ApplyModifiedPropertiesWithoutUndo();
+                        f.SetActive(true);
+                        EditorUtility.SetDirty(f);
+                    }
+                EditorUtility.SetDirty(r);
+            }
+            const string highRendererPath = "Assets/Settings/High_Renderer.asset";
+            if (!AssetDatabase.LoadAssetAtPath<UniversalRendererData>(highRendererPath))
+                AssetDatabase.CopyAsset(RendererPath, highRendererPath);
+            var full = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            var highRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(highRendererPath);
+            Occlusion(full, 1, 0);
+            Occlusion(highRenderer, 2, 1);
+            var high = Copy("High", highRenderer, .85f, true, 2048, 3, 50, 2, true, true);
+            var medium = Copy("Medium", lite, .75f, false, 2048, 2, 40, 1, false, true);
+            var low = Copy("Low", lite, .62f, false, 1024, 1, 28, 1, false, false);
+            // On Low a slow graphics chip is better off with FSR's single sharpening pass (and FXAA on the camera, see Gfx)
+            // than with STP's temporal rebuild.
+            low.upscalingFilter = UpscalingFilterSelection.FSR;
+            low.fsrOverrideSharpness = true;
+            low.fsrSharpness = .8f;
+            EditorUtility.SetDirty(low);
+            AssetDatabase.SaveAssets();
+            var web = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Web_URP.asset");
+            var phone = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Phone_URP.asset");
+            Levels(ultra, high, medium, low, web, phone);
+            AssetDatabase.SaveAssets();
+            Debug.Log("LT graphics levels set up");
+        }
+
+        /// The quality levels: four for computers, one for browsers and one for phones.
         static void Levels(params RenderPipelineAsset[] looks)
         {
-            string[] names = { "Desktop", "Web", "Phone" };
-            string[][] skip = { new[] { "WebGL", "Android", "iPhone" }, new[] { "Standalone", "Android", "iPhone" },
-                                new[] { "Standalone" } };
+            if (looks.Length == 3) looks = new[] { looks[0], looks[0], looks[0], looks[0], looks[1], looks[2] };
+            string[] names = { "Ultra", "High", "Medium", "Low", "Web", "Phone" };
+            var desk = new[] { "WebGL", "Android", "iPhone" };
+            string[][] skip = { desk, desk, desk, desk, new[] { "Standalone", "Android", "iPhone" }, new[] { "Standalone" } };
+            float[] lod = { 2, 1.6f, 1.2f, .9f, 1.2f, 1.2f };
+            int[] aniso = { 2, 2, 1, 0, 1, 1 };
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             var list = so.FindProperty("m_QualitySettings");
             list.arraySize = names.Length;
@@ -182,10 +270,11 @@ namespace LT.EditorTools
                 l.FindPropertyRelative("vSyncCount").intValue = 1;
                 l.FindPropertyRelative("realtimeReflectionProbes").boolValue = true;
                 l.FindPropertyRelative("globalTextureMipmapLimit").intValue = 0;
-                l.FindPropertyRelative("skinWeights").intValue = i == 2 ? 2 : 4;
+                l.FindPropertyRelative("skinWeights").intValue = names[i] == "Phone" ? 2 : 4;
                 l.FindPropertyRelative("shadows").intValue = 2;
-                l.FindPropertyRelative("lodBias").floatValue = i == 0 ? 2 : 1.2f;
-                l.FindPropertyRelative("anisotropicTextures").intValue = i == 0 ? 2 : 1;
+                l.FindPropertyRelative("lodBias").floatValue = lod[i];
+                l.FindPropertyRelative("anisotropicTextures").intValue = aniso[i];
+                l.FindPropertyRelative("globalTextureMipmapLimit").intValue = names[i] == "Low" ? 1 : 0;
                 var not = l.FindPropertyRelative("excludedTargetPlatforms");
                 not.arraySize = skip[i].Length;
                 for (int k = 0; k < skip[i].Length; k++) not.GetArrayElementAtIndex(k).stringValue = skip[i][k];
@@ -196,7 +285,7 @@ namespace LT.EditorTools
             {
                 var e = per.GetArrayElementAtIndex(i);
                 string n = e.FindPropertyRelative("first").stringValue;
-                e.FindPropertyRelative("second").intValue = n == "WebGL" ? 1 : n == "Android" || n == "iPhone" ? 2 : 0;
+                e.FindPropertyRelative("second").intValue = n == "WebGL" ? 4 : n == "Android" || n == "iPhone" ? 5 : 1;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
