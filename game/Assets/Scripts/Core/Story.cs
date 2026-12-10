@@ -64,7 +64,14 @@ namespace LT
                    ("gus_happy", "It had a hot dog stand. Gus has no regrets.")),
             3 => L(("bolt_talk", "Belts are at a hundred and ten percent! I got them to a hundred and twelve but one of them cried!"),
                    ("pip_talk", "Tubes are clear, boss! Squeak says hi. Squeak's in a tube. Squeak's fine!"),
-                   ("audit_angry", "I HEAR YOU. I HEAR ALL OF YOU. I AM WRITING EVERY ONE OF YOU A STRONGLY WORDED RECEIPT.")),
+                   ("audit_angry", "I HEAR YOU. I HEAR ALL OF YOU. I AM WRITING EVERY ONE OF YOU A STRONGLY WORDED RECEIPT."),
+                   ("sly", "A receipt. From the Mint. Partner, that's the most valuable piece of paper in the building. Gus, don't."),
+                   ("gus_happy", "Gus did.")),
+            4 => L(("dime_sad", "Kid. When this room's empty, there's nothin' left to rob. Anywhere. What does a guy like me do then?"),
+                   ("talk", "Same thing we always do, Dime. Take a nap. Then find a bigger vault."),
+                   ("penny_smile", "I checked. There aren't any bigger vaults. I could build one?"),
+                   ("dime_smile", "That's my girl. Build it, fill it, and let your uncle empty it. Family business."),
+                   ("gus_happy", "Gus loves the family business.")),
             _ => L(),
         };
         /// When the wing's lift opens.

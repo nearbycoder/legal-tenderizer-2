@@ -272,5 +272,12 @@ LINES = [
     ('bolt', "Belts are at a hundred and ten percent! I got them to a hundred and twelve but one of them cried!", "[fast, over-caffeinated] Belts are at a hundred and ten percent! I got them to a hundred and twelve but one of them CRIED!"),
     ('pip', "Tubes are clear, boss! Squeak says hi. Squeak's in a tube. Squeak's fine!", "[squeaky, cheerful] Tubes are clear, boss! Squeak says hi. [quickly] Squeak's in a tube. [reassuring] Squeak's fine!"),
     ('audit', "I HEAR YOU. I HEAR ALL OF YOU. I AM WRITING EVERY ONE OF YOU A STRONGLY WORDED RECEIPT.", "[pompous, outraged] I HEAR YOU. I hear ALL of you. [indignant] I am writing every one of you a strongly worded RECEIPT."),
+    ('nickel', "A receipt. From the Mint. Partner, that's the most valuable piece of paper in the building. Gus, don't.", "[awed] A receipt. From the Mint. Partner, that's the most valuable piece of paper in the building. [alarmed] Gus, don't."),
+    ('gus', "Gus did.", "[slow, chewing, not sorry] Gus did."),
+    ('dime', "Kid. When this room's empty, there's nothin' left to rob. Anywhere. What does a guy like me do then?", "[quiet, wistful, raspy] Kid. When this room's empty, there's nothin' left to rob. Anywhere. [sad] What does a guy like me do then?"),
+    ('nickel', "Same thing we always do, Dime. Take a nap. Then find a bigger vault.", "[warm, reassuring] Same thing we always do, Dime. Take a nap. [grinning] Then find a bigger vault."),
+    ('penny', "I checked. There aren't any bigger vaults. I could build one?", "[matter-of-fact] I checked. There aren't any bigger vaults. [excited] I could build one?"),
+    ('dime', "That's my girl. Build it, fill it, and let your uncle empty it. Family business.", "[proud, raspy chuckle] That's my girl. Build it, fill it, and let your uncle empty it. [warm] Family business."),
+    ('gus', "Gus loves the family business.", "[deep, happy] Gus loves the family business."),
 
 ]

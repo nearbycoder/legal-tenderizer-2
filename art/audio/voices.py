@@ -75,7 +75,8 @@ def block(code, start):
 
 def spoken():
     """Every line the game can say: [(who, text, where)] plus the lines it builds at runtime, which can't be recorded.
-    Lines come from dialogue tuples ("face", "text"), Game.Say("text", secs, "who") and the places Game.Say reads its text from.
+    Lines come from dialogue tuples ("face", "text"), Game.Say("text", secs, "who") and the places Game.Say reads its text from,
+    including the lists Game.Turn takes turns through.
     'radio' is Story.RadioWho: A.U.D.I.T. speaks in capitals, Sheriff Hoyt doesn't."""
     src = {os.path.relpath(f, f'{ROOT}/game/Assets/Scripts'): open(f).read()
            for f in glob.glob(f'{ROOT}/game/Assets/Scripts/**/*.cs', recursive=True) if '/Dev/' not in f}
@@ -89,14 +90,15 @@ def spoken():
     # where Game.Say gets its words when they aren't written in the call: (file, first argument) -> [(who, texts)]
     indirect = {
         ('Core/Director.cs', 'l[chat++ % l.Length]'): [('nickel', strings(block(story, 'string[] Chat(')))],
-        ('Core/Director.cs', 'r[UnityEngine.Random.Range(0, r.Length)]'): [('radio', strings(block(story, 'string[] Radio(')))],
+        ('Core/Director.cs', 'r'): [('radio', strings(block(story, 'string[] Radio(')))],
         ('Core/Director.cs', 'T[task].say'): [('nickel', [t for a in calls(block(story, 'TaskDef[] Tasks('), 'T') if len(a) > 5 for t in strings(a[5])])],
         ('World/World.cs', 'say'): [('nickel', [unq(t) for t in re.findall(r'\(\s*[\d_]+L,\s*[\d_]+L,\s*' + LIT + r'\s*\)', src['Core/Wing.cs'])])],
         ('Core/Talk.cs', 'l.text'): [('gus', sum((talk_lists[k] for k in ('Eating', 'Golden', 'Bored', 'Patted')), [])),
                                      ('tannoy', sum((talk_lists[k] for k in ('Idle', 'Floors', 'Gold', 'Sale', 'Crate')), []))],
         ('UI/Menus.Crew.cs', 'm.intro'): [(k, strings(re.search(r'intro = ("[^\n]*?"),', v).group(1))) for k, v in mates.items()],
-        ('World/CrewWorks.cs', 'd.m.barks[UnityEngine.Random.Range(0, d.m.barks.Length)]'):
+        ('World/CrewWorks.cs', 'd.m.barks'):
             [(k, strings(re.search(r'barks = new\[\] \{([^}]*)\}', v).group(1))) for k, v in mates.items()],
+        ('World/Heat.cs', 'calls[(k - 1) % calls.Length]'): [('radio', strings(re.search(r'string\[\] calls = (.*?);', src['World/Heat.cs'], re.S).group(1)))],
         ('Player/Tools.cs', 't'): [('nickel', [t for a in calls(src['Player/Tools.cs'], 'Full') for t in strings(a[0])])],
     }
     for f, code in src.items():
@@ -108,6 +110,8 @@ def spoken():
             a = args(code, m.end() - 1)[0]
             who = strings(a[2])[0] if len(a) > 2 and a[2].startswith('"') else 'nickel' if len(a) < 3 else \
                   'radio' if a[2] in ('who', 'Story.RadioWho(Wing.Index)') else None
+            # Game.Turn(key, list) takes the next line of the list in turn: what is said is the list
+            if a[0].startswith('Game.Turn('): a[0] = args(a[0], len('Game.Turn'))[0][1]
             if '$"' in a[0]: runtime.append((f, a[0])); continue
             if a[0].startswith('"') or a[0].count('"') >= 2:
                 # a string glued to something with + is built at runtime; any other string (ternary branches too) is a line
@@ -116,7 +120,7 @@ def spoken():
                 if len(whole) < len(strings(a[0])): runtime.append((f, ' '.join(a[0].split())))
                 if who: add(who, whole, f)
                 else: unknown.append(f'{f}: who is {a[2]}?')
-            elif a[0].startswith('l[') and (k := code.rfind('string[] l = {', 0, m.start())) >= 0 and who:
+            elif (a[0] == 'l' or a[0].startswith('l[')) and (k := code.rfind('string[] l = {', 0, m.start())) >= 0 and who:
                 add(who, strings(block(code[k:], 'string[] l')), f)
             elif (f, a[0]) in indirect:
                 for w, texts in indirect.pop((f, a[0])): add(w, texts, f)
