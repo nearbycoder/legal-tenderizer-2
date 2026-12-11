@@ -30,7 +30,6 @@ namespace LT
         public static void Tick(float dt)
         {
             Idle += dt;
-            if (Frac >= .999f) Game.I.S.Max("combomaxt", 0);
             // a breath between sources (a dump, then the cannon) keeps it; walking back to the pile lets it go
             if (Idle > 2.5f) Value = Mathf.MoveTowards(Value, 0, dt * Max * .25f);
             if (Value <= 0) stage = 0;

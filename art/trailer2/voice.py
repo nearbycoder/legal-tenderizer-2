@@ -5,7 +5,7 @@
   FRESH=1 ...                                                   record again even if a take exists
 
 Takes go to build/trailer2/takes/<id>_<n>.mp3 (takes that already exist are skipped).
-Then listen with:  uv run --python 3.12 --with librosa --with mlx-whisper python art/trailer/judge.py build/trailer2/takes"""
+Then listen with:  uv run --python 3.12 --with librosa --with mlx-whisper python art/trailer2/judge.py build/trailer2/takes"""
 import base64, json, os, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 

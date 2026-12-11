@@ -115,7 +115,6 @@ namespace LT
         JackpotCd,
         JackpotSize,
         AutoClaw,
-        CrewCount,
         CrewRate,
         BeltCount,
         BeltRate,
@@ -265,7 +264,6 @@ namespace LT
             B(Stat.JackpotCd, 50);
             B(Stat.JackpotSize, 4);
             B(Stat.AutoClaw, 0);
-            B(Stat.CrewCount, 1);
             B(Stat.CrewRate, 2.5e5);
             B(Stat.BeltCount, 1);
             B(Stat.BeltRate, 2.5e6);

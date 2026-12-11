@@ -66,10 +66,11 @@ namespace LT
         /// "Auto" or the name of a level the player chose.
         public static string Choice
         {
-            get => PlayerPrefs.GetString("gfx", "Auto");
+            get => trial ?? PlayerPrefs.GetString("gfx", "Auto");
             set
             {
-                PlayerPrefs.SetString("gfx", value);
+                if (trial != null) trial = value;
+                else PlayerPrefs.SetString("gfx", value);
                 int i = System.Array.IndexOf(Levels, value);
                 SetLevel(i >= 0 ? i : Guess());
                 AutoQuality.Forget();
@@ -85,6 +86,7 @@ namespace LT
             // STP's compute shaders can only be built for Direct3D by a Windows computer, and these builds are made on a
             // Mac, so on Direct3D every level rebuilds the picture with FSR instead (the camera's TAA smooths the edges).
             var api = SystemInfo.graphicsDeviceType;
+            Debug.Log($"LT graphics: {api} on {SystemInfo.graphicsDeviceName}, up to {UniversalRenderPipeline.maxVisibleAdditionalLights} lamps in view");
             if (!Application.isEditor && (api == GraphicsDeviceType.Direct3D11 || api == GraphicsDeviceType.Direct3D12))
                 for (int q = 0; q < QualitySettings.count; q++)
                     if (QualitySettings.GetRenderPipelineAssetAt(q) is UniversalRenderPipelineAsset a &&
@@ -97,14 +99,21 @@ namespace LT
             // the editor keeps changes made to the assets while playing, so their own sizes are put back on the way out
             for (int i = 0; i < Levels.Length; i++)
                 Remember(QualitySettings.GetRenderPipelineAssetAt(System.Array.IndexOf(QualitySettings.names, Levels[i])));
-            if (Application.isEditor) Application.quitting += () => QualitySettings.SetQualityLevel(0, false);
+            if (Application.isEditor) Application.quitting += () =>
+            {
+                QualitySettings.SetQualityLevel(0, false);
+                Shader.SetGlobalFloat("_LT_NoBump", 0);
+            };
         }
 
-        /// Switches to a level by name, for tests.
+        /// Switches to a level by name, for tests. The player's own choice stays saved as it was, however the test ends.
         public static void Pick(string name)
         {
-            if (System.Array.IndexOf(Levels, name) >= 0 || name == "Auto") Choice = name;
+            if (System.Array.IndexOf(Levels, name) < 0 && name != "Auto") return;
+            trial = name;
+            Choice = name;
         }
+        static string trial;
 
         public static void SetLevel(int i)
         {
@@ -118,6 +127,18 @@ namespace LT
         static readonly Dictionary<Light, float> lamps = new Dictionary<Light, float>();
         static VolumeProfile post;
         static (float intensity, float threshold, bool hq, BloomFilterMode filter, BloomDownscaleMode down, int steps) bloomWas;
+        static bool LampShadows => !Rp || Rp.supportsAdditionalLightShadows;
+        /// What a lamp without a shadow is turned down to on this level (see Look). Scripts that set a lamp's brightness
+        /// every frame multiply by it.
+        public static float LampDim => LampShadows ? 1 : .8f;
+        static float Dim(Light l) => l.shadows == LightShadows.None ? LampDim : LampShadows ? 1 : .5f;
+        /// For a lamp a script makes while playing, once its brightness is set: it is turned down to the level now, and
+        /// from that brightness again whenever the level changes.
+        public static void Lamp(Light l)
+        {
+            lamps[l] = l.intensity;
+            l.intensity *= Dim(l);
+        }
         /// Fits the lamps and the glow to the level. Without lamp shadows the lamps pour through everything, so they are
         /// turned down to match, and so is the glow; lower levels also blur the glow in fewer, cheaper steps.
         public static void Look()
@@ -128,15 +149,41 @@ namespace LT
             foreach (var k in lamps.Keys)
                 if (!k) dead.Add(k);
             foreach (var k in dead) lamps.Remove(k);
+            // Browsers, phones and OpenGL light at most 32 lamps in view and a hall has nearly twice that, so lamps would
+            // drop out as the camera turns. There each bay keeps one of its two lamps, brighter and reaching further.
+            bool few = Lite.On || UniversalRenderPipeline.maxVisibleAdditionalLights <= 32;
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (l.type == LightType.Directional || l.GetComponentInParent<Camera>()) continue;
-                if (!lamps.TryGetValue(l, out float was)) lamps[l] = was = l.intensity;
-                l.intensity = shadows ? was : was * (l.shadows == LightShadows.None ? .8f : .5f);
+                // strobes set their own brightness every frame
+                if (l.type == LightType.Directional || l.GetComponentInParent<Camera>() || l.TryGetComponent(out Strobe _)) continue;
+                if (!lamps.TryGetValue(l, out float was))
+                {
+                    lamps[l] = was = l.intensity;
+                    var t = l.transform; // the bay lamps hang two to a bay under Lights (SceneBuilder.Env)
+                    if (few && l.type == LightType.Point && t.parent && t.parent.name == "Lights")
+                    {
+                        int i = t.GetSiblingIndex();
+                        if (i % 2 == 1)
+                            l.enabled = false;
+                        else
+                        {
+                            lamps[l] = was *= 1.8f;
+                            l.range *= 1.25f;
+                            // and hangs halfway between where the two did, so the bay is lit evenly
+                            if (i + 1 < t.parent.childCount && t.parent.GetChild(i + 1).TryGetComponent(out Light pair) &&
+                                pair.type == LightType.Point)
+                                t.position = (t.position + pair.transform.position) * .5f;
+                        }
+                    }
+                }
+                l.intensity = was * Dim(l);
             }
-            // Low has no temporal rebuild (FSR instead of STP), so the camera smooths edges with FXAA
-            if (Desktop && Camera.main && Camera.main.TryGetComponent(out UniversalAdditionalCameraData cd))
-                cd.antialiasing = level >= 3 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.TemporalAntiAliasing;
+            Shader.SetGlobalFloat("_LT_NoBump", level >= 3 || Lite.On ? 1 : 0); // Low and phones leave out the fine bumps on props
+            // Low has no temporal rebuild (FSR instead of STP) and a browser on a computer draws its whole canvas, so both
+            // smooth edges with FXAA
+            bool web = Application.platform == RuntimePlatform.WebGLPlayer && !Lite.On;
+            if ((Desktop || web) && Camera.main && Camera.main.TryGetComponent(out UniversalAdditionalCameraData cd))
+                cd.antialiasing = web || level >= 3 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.TemporalAntiAliasing;
             Volume vol = null;
             foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
                 if (v.isGlobal && v.sharedProfile && v.sharedProfile.Has<Bloom>() && v.gameObject.name != "Menu blur") vol = v;
@@ -149,7 +196,7 @@ namespace LT
                             b.maxIterations.value);
             }
             if (!post.TryGet(out Bloom bloom)) return;
-            int lv = Mathf.Max(level, 0);
+            int lv = level >= 0 ? level : 2; // a browser on a computer gets Medium's glow
             bloom.intensity.value = bloomWas.intensity * (shadows ? 1 : .55f);
             bloom.threshold.value = shadows ? bloomWas.threshold : 1.25f;
             bloom.highQualityFiltering.value = bloomWas.hq && lv == 0 && !Lite.On;

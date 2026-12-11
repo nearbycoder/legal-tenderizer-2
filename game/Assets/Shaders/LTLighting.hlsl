@@ -22,15 +22,40 @@ half3 LTRollOff(half3 c, half amount)
     c = lerp(c, half3(1, .74, .40) * peak, t);
     return c * lerp(1, 1 / (1 + max(0, peak - .8) * 1.1), amount);
 }
+// URP's UniversalFragmentPBR written out (n must be unit length), so the money's extra sun and wrap light share the one
+// main-light shadow lookup, and a lamp that can't reach the pixel skips its shadow and BRDF. One sun: no extra directional lights.
 half4 LTShade(float3 posWS, float4 posCS, half3 n, half3 albedo, half metallic, half smooth, half ao, half3 emission, half3 gi, half wrap, half sun = 1)
 {
-    InputData i = (InputData)0; i.positionWS = posWS; i.positionCS = posCS; i.normalWS = normalize(n); i.viewDirectionWS = GetWorldSpaceNormalizeViewDir(posWS);
-    i.shadowCoord = TransformWorldToShadowCoord(posWS); i.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(posCS); i.shadowMask = half4(1,1,1,1); i.bakedGI = gi;
-    SurfaceData s = (SurfaceData)0; s.albedo = albedo; s.metallic = metallic; s.smoothness = smooth; s.occlusion = ao; s.emission = emission; s.alpha = 1; s.normalTS = half3(0,0,1);
-    half4 c = UniversalFragmentPBR(i, s);
-    if (sun != 1) { Light ml = GetMainLight(i.shadowCoord); c.rgb += albedo * (1 - metallic) * ml.color * saturate(dot(i.normalWS, ml.direction)) * ml.shadowAttenuation * (sun - 1) * .96; }
-    if (wrap > 0) { Light l = GetMainLight(i.shadowCoord); half w = saturate((dot(i.normalWS, l.direction) + wrap) / (1 + wrap)) - saturate(dot(i.normalWS, l.direction)); c.rgb += albedo * l.color * max(0, w) * .5 * l.shadowAttenuation; }
-    c.rgb = LTRollOff(c.rgb, metallic);
-    c.rgb = LTFog(c.rgb, posWS); return c;
+    InputData inputData = (InputData)0; inputData.positionWS = posWS; inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(posCS);   // the light loop reads both
+    half3 v = GetWorldSpaceNormalizeViewDir(posWS); half al = 1; BRDFData b; InitializeBRDFData(albedo, metallic, half3(0, 0, 0), smooth, al, b);
+    AmbientOcclusionFactor o = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, ao);
+    half3 c = GlobalIllumination(b, b, 0, gi, o.indirectAmbientOcclusion, posWS, n, v, inputData.normalizedScreenSpaceUV) + emission;
+    Light ml = GetMainLight(TransformWorldToShadowCoord(posWS), posWS, half4(1, 1, 1, 1)); ml.color *= o.directAmbientOcclusion;
+    c += LightingPhysicallyBased(b, ml, n, v);
+    if (sun != 1 || wrap > 0)
+    {
+        half nl = dot(n, ml.direction), d = saturate(nl);
+        c += albedo * ml.color * ml.shadowAttenuation * ((1 - metallic) * d * (sun - 1) * .96 + max(0, saturate((nl + wrap) / (1 + wrap)) - d) * .5);
+    }
+    #if defined(_ADDITIONAL_LIGHTS)
+    LIGHT_LOOP_BEGIN(GetAdditionalLightsCount())
+        #if USE_CLUSTER_LIGHT_LOOP
+        int li = lightIndex;
+        #else
+        int li = GetPerObjectLightIndex(lightIndex);
+        #endif
+        Light l = GetAdditionalPerObjectLight(li, posWS);
+        UNITY_BRANCH if (l.distanceAttenuation * dot(n, l.direction) > 0)
+        {
+            l.shadowAttenuation = AdditionalLightShadow(li, posWS, l.direction, half4(1, 1, 1, 1), half4(0, 0, 0, 0));
+            l.color *= o.directAmbientOcclusion;
+            c += LightingPhysicallyBased(b, l, n, v);
+        }
+    LIGHT_LOOP_END
+    #endif
+    #if REAL_IS_HALF
+    c = min(c, HALF_MAX);
+    #endif
+    return half4(LTFog(LTRollOff(c, metallic), posWS), 1);
 }
 #endif

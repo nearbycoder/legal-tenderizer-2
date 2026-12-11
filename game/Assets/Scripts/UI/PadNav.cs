@@ -10,7 +10,7 @@ namespace LT
     public partial class Ui
     {
         VisualElement at, ring, hints;
-        Rect ringAt;
+        Rect ringAt, ringDrawn;
         string hintsFor;
         static bool Usable(VisualElement e) => e.enabledInHierarchy && e.resolvedStyle.display != DisplayStyle.None
                                                && e.resolvedStyle.visibility == Visibility.Visible
@@ -45,9 +45,12 @@ namespace LT
             if (keep == null && lastName?.StartsWith("detail-") == true) keep = CurrentItem();
             return keep ?? on ?? first;
         }
-        VisualElement CurrentItem() => screen == "shop" && sel != null      ? layer.Q("u-" + sel.id)
-                                       : screen == "knacks" && ksel != null ? layer.Q("k-" + ksel.id)
-                                                                            : null;
+        VisualElement CurrentItem() => screen == "shop" && sel != null         ? layer.Q("u-" + sel.id)
+                                       : screen == "knacks" && ksel != null    ? layer.Q("k-" + ksel.id)
+                                       : screen == "crew" && mateSel != null   ? layer.Q("m-" + mateSel.id)
+                                       : screen == "market" && perkSel != null ? layer.Q("k-" + perkSel.id)
+                                       : screen == "jobs"                      ? layer.Q("job-active") ?? layer.Q("job-0")
+                                                                               : null;
         /// The button a push in this direction moves to.
         VisualElement Toward(VisualElement from, Vector2Int d)
         {
@@ -86,7 +89,8 @@ namespace LT
             // Past the last column, Right goes to the panel's main button, however far down a tall screen puts it.
             if (d == Vector2Int.right && (from.ClassListContains("card") || from.ClassListContains("node")) &&
                 best?.ClassListContains("card") != true && best?.ClassListContains("node") != true &&
-                (layer.Q("detail-buy") ?? layer.Q("detail-learn")) is VisualElement main && Usable(main))
+                (layer.Q("detail-buy") ?? layer.Q("detail-learn") ?? layer.Q("detail-hire") ?? layer.Q("detail-perk") ??
+                 layer.Q("drop-job")) is VisualElement main && Usable(main))
                 return main;
             return best;
         }
@@ -182,13 +186,20 @@ namespace LT
             ring.style.opacity = o;
             if (!on) return;
             var r = root.WorldToLocal(at.worldBound);
-            float k = ringAt.width < 1 || o < .2f ? 1 : 1 - Mathf.Exp(-dt * 26),
-                  m = (at.ClassListContains("set") ? 0 : 7) + Mathf.Sin(Time.unscaledTime * 5) * 1.2f;
+            float k = ringAt.width < 1 || o < .2f ? 1 : 1 - Mathf.Exp(-dt * 26), m = at.ClassListContains("set") ? 0 : 7;
             ringAt = new Rect(Vector2.Lerp(ringAt.position, r.position, k), Vector2.Lerp(ringAt.size, r.size, k));
-            ring.style.left = ringAt.x - m;
-            ring.style.top = ringAt.y - m;
-            ring.style.width = ringAt.width + m * 2;
-            ring.style.height = ringAt.height + m * 2;
+            // laid out again only when it moves; the breathing is a scale, which only redraws
+            var d = new Rect(ringAt.x - m, ringAt.y - m, ringAt.width + m * 2, ringAt.height + m * 2);
+            if ((d.position - ringDrawn.position).sqrMagnitude > .01f || (d.size - ringDrawn.size).sqrMagnitude > .01f)
+            {
+                ringDrawn = d;
+                ring.style.left = d.x;
+                ring.style.top = d.y;
+                ring.style.width = d.width;
+                ring.style.height = d.height;
+            }
+            float b = Mathf.Sin(Time.unscaledTime * 5) * 2.4f;
+            ring.style.scale = new Scale(new Vector3(1 + b / Mathf.Max(1, ringDrawn.width), 1 + b / Mathf.Max(1, ringDrawn.height), 1));
         }
         /// The line at the bottom that says which controller button does what on this screen.
         void Hints()

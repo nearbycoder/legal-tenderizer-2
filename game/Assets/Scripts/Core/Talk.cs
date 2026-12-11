@@ -26,14 +26,6 @@ namespace LT
             "Money cannot buy happiness. It can, however, buy a shovel.",
             "The raccoon in the lobby is not a member of staff.",
             "Lost property. One sense of shame. Please describe it to claim it.",
-            "Gilded Trust. Your money is safe with us. Please do not check.",
-        };
-        static readonly string[] Floors = {
-            null,
-            "You are now entering Savings. Please whisper.",
-            "You are now entering Bonds. Please do not form any.",
-            "You are now entering Offshore. For tax purposes, this floor does not exist.",
-            "You are now entering the Foundation. The statues are only decorative. Probably.",
         };
         const string Gold = "Attention, valued customers. Gold rush. Please panic in an orderly fashion.",
                      Sale = "Attention. Fire sale. There is no fire.",
@@ -65,7 +57,6 @@ namespace LT
         }
 
         public static void Event(string id) => Say("tannoy", id == "gold" ? Gold : id == "sale" ? Sale : Crate, 1.6f);
-        public static void Floor(int level) => Say("tannoy", Floors[Mathf.Clamp(level, 0, Floors.Length - 1)], 1.4f);
         public static void Pat() => Say("gus", Pick(Patted), .3f);
 
         void Update()

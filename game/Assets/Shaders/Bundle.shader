@@ -50,12 +50,13 @@ Shader "LT/Bundle"
             #pragma vertex V
             #pragma fragment F
             #pragma multi_compile_local _ _SOLO_ON
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "LTLighting.hlsl"
             TEXTURE2D_FLOAT(_PileAO); SAMPLER(sampler_PileAO); float _Pulse;
@@ -138,15 +139,30 @@ Shader "LT/Bundle"
             #pragma vertex V
             #pragma fragment F
             #pragma multi_compile_local _ _SOLO_ON
-            struct M { float3 pos : POSITION; float3 old : TEXCOORD4; }; struct Vy { float4 cs : SV_POSITION; float4 now : TEXCOORD0; float4 was : TEXCOORD1; };
+            struct Vy { float4 cs : SV_POSITION; float4 now : TEXCOORD0; float4 was : TEXCOORD1; };
+            #if defined(_SOLO_ON)
+            struct M { float3 pos : POSITION; float3 old : TEXCOORD4; };
             Vy V(M v)
             {
                 Vy o; o.cs = TransformObjectToHClip(v.pos); o.cs = VMz(o.cs); o.now = mul(_NonJitteredViewProjMatrix, mul(UNITY_MATRIX_M, float4(v.pos, 1)));
                 o.was = mul(_PrevViewProjMatrix, mul(UNITY_PREV_MATRIX_M, float4(unity_MotionVectorsParams.x == 1 ? v.old : v.pos, 1))); return o;
             }
+            #else
+            // flying money: Fly's motion pass draws this with each bundle's pose from the frame before
+            TEXTURE2D_FLOAT(_PrevPosePos); TEXTURE2D_FLOAT(_PrevPoseRot);
+            Vy V(A v)
+            {
+                Vy o; float3 p, n; uint s; Place(v, p, n, s); o.cs = TransformWorldToHClip(p); o.now = mul(_NonJitteredViewProjMatrix, float4(p, 1));
+                int2 t = Texel(v.iid); float4 a = LOAD_TEXTURE2D_LOD(_PrevPosePos, t, 0), q = LOAD_TEXTURE2D_LOD(_PrevPoseRot, t, 0); float size = (.5 + ((s >> 4) & 63u) / 63.0) * _Band.z;
+                o.was = mul(_PrevViewProjMatrix, float4(a.xyz + QRot(q, v.pos * size), 1)); return o;
+            }
+            #endif
             half4 F(Vy i) : SV_Target
             {
-                if (unity_MotionVectorsParams.y == 0) return 0; float2 d = i.now.xy / i.now.w - i.was.xy / i.was.w;
+                #if defined(_SOLO_ON)
+                if (unity_MotionVectorsParams.y == 0) return 0;
+                #endif
+                float2 d = i.now.xy / i.now.w - i.was.xy / i.was.w;
                 #if UNITY_UV_STARTS_AT_TOP
                 d.y = -d.y;
                 #endif

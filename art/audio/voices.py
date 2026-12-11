@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RAW, OUT = f'{ROOT}/build/voice', f'{ROOT}/game/Assets/Resources/Voice'
 SR = 44100
 # ElevenLabs voices. The first game's: Callum, Brian, Alice and Bill. Sheriff Hoyt is the same sheriff as before, so he keeps Bill.
-VOICE = dict(nickel='N2lVS1w4EtoT3dr4eOWO', gus='nPczCjzI2devNBz1zQrb', tannoy='Xb7hH8MSUJpSbSDYk0k2', sheriff='pqHfZKP75CvOlQylNhV4',
+VOICE = dict(nickel='N2lVS1w4EtoT3dr4eOWO', gus='nPczCjzI2devNBz1zQrb', tannoy='Xb7hH8MSUJpSbSDYk0k2',
              hoyt='pqHfZKP75CvOlQylNhV4',
              penny='FGY2WhTYpPnrIDTdsKH5',      # Laura: sunny, quirky
              dime='HIGUfNOdjuWQwwapnTRW',       # Chuck Miller: deep, raspy old-timer
@@ -81,7 +81,7 @@ def spoken():
     src = {os.path.relpath(f, f'{ROOT}/game/Assets/Scripts'): open(f).read()
            for f in glob.glob(f'{ROOT}/game/Assets/Scripts/**/*.cs', recursive=True) if '/Dev/' not in f}
     mates = {m.group(1): m.group(0) for m in re.finditer(r'new Mate \{ id = "(\w+)".*?barks = new\[\] \{[^}]*\} \}', src['Core/Crew.cs'], re.S)}
-    people = {'nickel', 'gus', 'penny', 'dime', 'audit', 'hoyt', 'tannoy', 'sheriff', *mates}
+    people = {'nickel', 'gus', 'penny', 'dime', 'audit', 'hoyt', 'tannoy', *mates}
     lines, runtime, unknown = [], [], []
     add = lambda who, texts, where: lines.extend((who, t, where) for t in texts)
     story, talk = src['Core/Story.cs'], src['Core/Talk.cs']
@@ -94,7 +94,7 @@ def spoken():
         ('Core/Director.cs', 'T[task].say'): [('nickel', [t for a in calls(block(story, 'TaskDef[] Tasks('), 'T') if len(a) > 5 for t in strings(a[5])])],
         ('World/World.cs', 'say'): [('nickel', [unq(t) for t in re.findall(r'\(\s*[\d_]+L,\s*[\d_]+L,\s*' + LIT + r'\s*\)', src['Core/Wing.cs'])])],
         ('Core/Talk.cs', 'l.text'): [('gus', sum((talk_lists[k] for k in ('Eating', 'Golden', 'Bored', 'Patted')), [])),
-                                     ('tannoy', sum((talk_lists[k] for k in ('Idle', 'Floors', 'Gold', 'Sale', 'Crate')), []))],
+                                     ('tannoy', sum((talk_lists[k] for k in ('Idle', 'Gold', 'Sale', 'Crate')), []))],
         ('UI/Menus.Crew.cs', 'm.intro'): [(k, strings(re.search(r'intro = ("[^\n]*?"),', v).group(1))) for k, v in mates.items()],
         ('World/CrewWorks.cs', 'd.m.barks'):
             [(k, strings(re.search(r'barks = new\[\] \{([^}]*)\}', v).group(1))) for k, v in mates.items()],
@@ -125,7 +125,6 @@ def spoken():
             elif (f, a[0]) in indirect:
                 for w, texts in indirect.pop((f, a[0])): add(w, texts, f)
             elif not any(f == k[0] and a[0] == k[1] for k in indirect): unknown.append(f'{f}: where does {a[0]} come from?')
-    add('sheriff', strings(block(src['Core/Ending.cs'], 'string[] Orders')), 'Core/Ending.cs')   # the mugshot, declared but not played yet
     unknown += [f'{f}: nothing calls Game.Say({a}) any more' for f, a in indirect]
     lines = [('audit' if t == t.upper() else 'hoyt', t, f) if w == 'radio' else (w, t, f) for w, t, f in lines]
     return lines, runtime, unknown

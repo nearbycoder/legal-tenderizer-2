@@ -27,17 +27,20 @@ namespace LT.EditorTools
             Build();
             Debug.Log("LT palette " + Load().items.Length);
         }
-        /// Phones and browsers keep a smaller copy of a texture; says whether anything changed.
+        /// Phones and browsers keep a smaller copy of a texture, phones in the texture's own quality (the browser's format
+        /// is set by ImportRules); says whether anything changed.
         static bool Cap(TextureImporter ti, int size)
         {
             bool changed = false;
             foreach (var plat in new[] { "Android", "iPhone", "WebGL" })
             {
                 var ps = ti.GetPlatformTextureSettings(plat);
-                if (ps.overridden && ps.maxTextureSize == size) continue;
+                if (ps.overridden && ps.maxTextureSize == size &&
+                    (plat == "WebGL" || ps.textureCompression == ti.textureCompression)) continue;
                 if (!ps.overridden) ps.format = TextureImporterFormat.Automatic;
                 ps.overridden = true;
                 ps.maxTextureSize = size;
+                if (plat != "WebGL") ps.textureCompression = ti.textureCompression;
                 ti.SetPlatformTextureSettings(ps);
                 changed = true;
             }

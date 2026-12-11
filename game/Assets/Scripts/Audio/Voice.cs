@@ -11,7 +11,7 @@ namespace LT
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly float[] buf = new float[256];
         static float until;
-        /// "nickel", "gus", "tannoy" (the bank's loudspeaker) or "sheriff".
+        /// "nickel", "gus", "tannoy" (the bank's loudspeaker), "penny", "dime", "hoyt", "audit" or a crew mate's id.
         public static string Who
         {
             get => Mime ?? who;
@@ -47,10 +47,10 @@ namespace LT
                 src.ignoreListenerPause = true;
             }
             src.clip = c;
-            src.volume = Settings.Voice;
+            src.volume = Settings.Voice * .8f; // the loudest takes peak at full scale, and nothing limits the mix
             Sfx.WhenReady(src);
-            float length =
-                c.length > 0 ? c.length : text.Length / 13f; // browsers don't know the length until the clip has loaded
+            // browsers don't know the length until the clip has loaded, and asking before then logs a warning
+            float length = c.loadState == AudioDataLoadState.Loaded && c.length > 0 ? c.length : text.Length / 13f;
             until = Time.unscaledTime + length;
             return length;
         }
@@ -63,6 +63,8 @@ namespace LT
         public static string Mime;
         public static System.Func<float> Lips;
         public static bool Talking => Mime != null || src && src.isPlaying || Time.unscaledTime < until;
+        /// A line can actually be heard: the music only ducks for these.
+        public static bool Audible => src && src.isPlaying && src.volume > .01f;
         /// How open the mouth should be right now, 0 to 1.
         public static float Mouth()
         {

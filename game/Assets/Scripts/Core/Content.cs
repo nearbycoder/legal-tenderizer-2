@@ -15,7 +15,6 @@ namespace LT
         public double[] costs;
         public double CostAt(int lvl) => costs == null || lvl >= costs.Length ? 1e300 : costs[lvl];
         public double TimeAt(int lvl) => max == 1 ? t0 : t0 + (t1 - t0) * lvl / (max - 1);
-        public Pillar Pillar => Content.PillarOf(cat);
     }
     public class Knack
     {

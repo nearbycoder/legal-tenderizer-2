@@ -179,6 +179,7 @@ h1 img { width: min(800px, 92cqw, 50cqh * 2.02); height: auto; margin: 4px auto 
 .play h2 { font-size: clamp(46px, 7vw, 96px); }
 .play p { max-width: 40em; margin: auto; }
 .play p a { color: var(--mint-d); font-weight: 700; }
+.play :focus-visible { outline-color: var(--mint-d); }
 .screen { position: relative; aspect-ratio: 16 / 9; width: min(100%, 84svh * 16 / 9); margin: clamp(20px, 3vw, 36px) auto 22px; border-radius: 14px; overflow: clip; background: var(--plum); display: grid; place-items: center;
           border: 6px solid var(--brass-d); box-shadow: 0 30px 60px -24px rgb(90 40 0 / .55); }
 .screen img, .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
@@ -249,6 +250,7 @@ footer p + p { margin-top: 6px; }
 @media (max-width: 560px) {
   .btn { font-size: 23px; padding: 14px 20px 16px; } .open { flex-direction: column; text-align: center; } .open .go { justify-content: center; }
   .go { gap: 12px; } .screen .btn { font-size: 28px; } nav .far { display: none; }
+  .platforms .btn { white-space: normal; }
   .stats li { padding: 16px 14px 18px; } .stats span { font-size: 15px; }
   .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .faces li { padding: 0 10px 16px; border-radius: 18px; } .face { margin-top: 26px; }

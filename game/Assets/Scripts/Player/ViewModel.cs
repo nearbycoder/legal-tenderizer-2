@@ -131,9 +131,8 @@ namespace LT
         int shown = -1;
         float drawT = 1;
         Vector3 sway, swayV, recoil, recoilV;
-        Vector3 rotKick;
         const float S = 1.22f;
-        float grabT = 9, hugT = 9, tossT = 9, pointT = 9, whistleT = 9;
+        float grabT = 9, hugT = 9, tossT = 9, whistleT = 9;
         Vector3 grabDir;
         float fanSpeed;
 
@@ -263,6 +262,13 @@ namespace LT
         static float Bump(float t) => Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         static Quaternion E(float x, float y, float z) => Quaternion.Euler(x, y, z);
+        /// A motor's rattle, up to `a` metres each way: smooth 30 Hz noise rather than a new jump every frame, so it feels the
+        /// same at any frame rate and doesn't smear the anti-aliasing.
+        static Vector3 Rattle(float a)
+        {
+            float n = Time.time * 30;
+            return V(Mathf.PerlinNoise(n, 0) - .5f, Mathf.PerlinNoise(0, n) - .5f, Mathf.PerlinNoise(n, 7) - .5f) * (2 * a);
+        }
 
         public void Grab(Vector3 at)
         {
@@ -274,7 +280,6 @@ namespace LT
         {
             if (tossT > .16f) tossT = 0;
         }
-        public void Point() => pointT = 0;
         public void Whistle() => whistleT = 0;
         public void Kick(Vector3 v) => recoilV += v;
 
@@ -306,7 +311,6 @@ namespace LT
             grabT += dt;
             hugT += dt;
             tossT += dt;
-            pointT += dt;
             whistleT += dt;
             var off = sway + recoil + Vector3.down * ((1 - draw) * .45f);
             bool hasHand = g.hand.count > 0;
@@ -350,15 +354,16 @@ namespace LT
         }
         void Sway(Player pl, float dt)
         {
-            var l = pl.LookDelta;
-            var want = V(Mathf.Clamp(-l.x * .006f, -.05f, .05f), Mathf.Clamp(-l.y * .006f, -.05f, .05f), 0) +
+            // how fast you turn, not how far one frame turned, so the sway is the same at any frame rate (tuned at 60)
+            var l = pl.LookDelta * (.006f / (60 * Mathf.Max(Time.unscaledDeltaTime, .001f)));
+            var want = V(Mathf.Clamp(-l.x, -.05f, .05f), Mathf.Clamp(-l.y, -.05f, .05f), 0) +
                        V(Mathf.Cos(pl.Bob * .5f) * .012f, Mathf.Abs(Mathf.Sin(pl.Bob * .5f)) * -.014f, 0) * pl.Speed01 +
                        V(0, Mathf.Clamp(-pl.vel.y * .008f, -.05f, .06f) * (pl.grounded ? 0 : 1), 0);
             swayV += ((want - sway) * 120 - swayV * 16) * dt;
             sway += swayV * dt;
             recoilV += (-recoil * 190 - recoilV * 17) * dt;
             recoil += recoilV * dt;
-            sway.y += Mathf.Sin(Time.time * 1.6f) * .00025f;
+            sway.y += Mathf.Sin(Time.time * 1.6f) * .015f * dt;
         }
         static readonly Vector3 ER = new Vector3(.46f, -.62f, -.02f), EL = new Vector3(-.46f, -.62f, -.02f);
 
@@ -509,7 +514,7 @@ namespace LT
         void Vac(Game g, Tools t, Vector3 off, float dt)
         {
             float w = t.work, o = t.over > 0 ? 1 : 0;
-            var j = Random.insideUnitSphere * (.0035f * w + .007f * o * w);
+            var j = Rattle(.0035f * w + .007f * o * w);
             var p = V(.27f, -.155f, .50f) + V(-.05f, .02f, .05f) * w + j;
             var q = E(4 - 3 * w, -17, 3 + Mathf.Sin(Time.time * 31) * .8f * w);
             fanSpeed = Mathf.Lerp(fanSpeed, (160 + 2200 * w) * (1 + o), 1 - Mathf.Exp(-4 * dt));
@@ -534,7 +539,7 @@ namespace LT
         void Cannon(Game g, Tools t, Vector3 off, float dt)
         {
             float w = t.work, o = t.over > 0 ? 1 : 0;
-            var j = Random.insideUnitSphere * (.005f * w + .008f * o * w);
+            var j = Rattle(.005f * w + .008f * o * w);
             var p = V(.26f, -.165f, .48f) + V(-.04f, .02f, .03f) * w + j;
             var q = E(3 - 4 * w, -15, 2 + Mathf.Sin(Time.time * 24) * 1.2f * w);
             drumSpeed = Mathf.Lerp(drumSpeed, (90 + 1500 * w) * (1 + o), 1 - Mathf.Exp(-3 * dt));

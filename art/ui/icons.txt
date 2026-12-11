@@ -218,3 +218,9 @@ truck-trailer
 users-three
 washing-machine
 conveyor
+crane
+compass
+mountains
+heartbeat
+bed
+syringe

@@ -76,14 +76,13 @@ namespace LT
             var st = g.St;
             var look = In.Look;
             LookDelta = look;
-            yaw += look.x;
+            yaw = Mathf.Repeat(yaw + look.x, 360);
             pitch = Mathf.Clamp(pitch - look.y, -88, 88);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             if (Dozer.Driving)
             {
-                cc.enabled = false;
+                if (cc.enabled) cc.enabled = false; // off for the whole drive; getting out (Teleport) turns it back on
                 transform.position = Dozer.I.Seat - Vector3.up * .4f;
-                cc.enabled = true;
                 vel = Vector3.zero;
                 lastPos = transform.position;
                 grounded = true;
@@ -101,15 +100,15 @@ namespace LT
                 }
                 else
                 {
-                    cc.enabled = false;
+                    if (cc.enabled) cc.enabled = false; // off while hanging from a drone
                     transform.position =
                         Vector3.Lerp(transform.position, riding.position + Vector3.down * 2.35f, 1 - Mathf.Exp(-18 * dt));
-                    cc.enabled = true;
                     vel = Vector3.zero;
                     CameraRig(dt, 0);
                     return;
                 }
             }
+            if (!cc.enabled) cc.enabled = true; // back on our own feet, however the drive or the ride ended
             var m = In.Move;
             crouching = In.Crouch;
             sprinting = In.Sprint && m.y > .1f && !crouching;
@@ -163,7 +162,9 @@ namespace LT
             pos = transform.position;
             float gy = Ground(pos.x, pos.z);
             bool was = grounded;
-            if (pos.y <= gy + .02f || (was && vel.y <= 0 && pos.y < gy + .42f))
+            // on the ground unless on the way up: a jump's first frame rises only speed × frame time, about a centimetre at
+            // 500 frames a second, so snapping anything that close would cancel jumps on fast machines (below it always snaps)
+            if (pos.y < gy || vel.y <= 0 && pos.y <= gy + .02f || was && vel.y <= 0 && pos.y < gy + .42f)
             {
                 float dy = gy - pos.y;
                 if (!was && vel.y < -3.5f)
@@ -207,6 +208,23 @@ namespace LT
             }
             CameraRig(dt, m.x);
         }
+        int cutFrames;
+        bool seated;
+        void LateUpdate()
+        {
+            if (!Game.I) return;
+            // the Dozer moves and turns after this script's Update: sit where it is now, so it doesn't jitter in the view
+            bool d = Dozer.Driving;
+            if (d) transform.SetPositionAndRotation(Dozer.I.Seat - Vector3.up * .4f, Quaternion.Euler(0, yaw, 0));
+            // climbing in jumps the view to the seat, and the next frame tips it to the driving angle: start the picture afresh
+            if (d && !seated) cutFrames = 2;
+            seated = d;
+            if (cutFrames > 0)
+            {
+                cutFrames--;
+                Cut(cam);
+            }
+        }
         Vector3 Climb(Vector3 p, Vector3 hv, float feet, float dt)
         {
             const float max = .62f;
@@ -239,7 +257,7 @@ namespace LT
             eye = Mathf.Lerp(eye, crouching ? 1.02f : 1.62f, 1 - Mathf.Exp(-12 * dt));
             dipV += (-dip * 160 - dipV * 17) * dt;
             dip += dipV * dt;
-            bobT += dt * (sprinting ? 12.5f : 9.5f) * Speed01;
+            bobT = Mathf.Repeat(bobT + dt * (sprinting ? 12.5f : 9.5f) * Speed01, 4 * Mathf.PI);
             tilt = Mathf.Lerp(tilt, -strafe * 1.1f, 1 - Mathf.Exp(-7 * dt));
             shake = Mathf.MoveTowards(shake, 0, dt * 2.2f);
             float bob = Settings.Bob ? Speed01 : 0;
@@ -267,6 +285,7 @@ namespace LT
             }
             lamp.intensity =
                 Mathf.Lerp(lamp.intensity, Mathf.Clamp01((-.4f - transform.position.y) / 3.5f) * 46, 1 - Mathf.Exp(-2 * dt));
+            lamp.enabled = lamp.intensity > .05f; // too dim to see, but a lit lamp still costs a light over most of the screen
         }
         public Ray Aim => new Ray(cam.transform.position, cam.transform.forward);
     }

@@ -17,6 +17,7 @@ namespace LT
         readonly List<Transform> lights = new List<Transform>();
         readonly List<Vector3> vel = new List<Vector3>();
         Light red;
+        static Material scanMat, lightMat; // every sweep's beams share these
         AudioHandle alarm, press;
         Transform core, eye, lid;
         readonly List<Transform> dials = new();
@@ -41,7 +42,13 @@ namespace LT
             press ??= Sfx.Loop("press_loop");
             press.Set(boss ? .3f : 0, .9f + phase * .08f);
             Sfx.Heat = active && !boss;
-            if (red) red.intensity = active ? 18 + Mathf.Sin(Time.time * 6) * 10 : Mathf.MoveTowards(red.intensity, 0, dt * 40);
+            if (red)
+            {
+                red.intensity = active ? (18 + Mathf.Sin(Time.time * 6) * 10) * Gfx.LampDim : Mathf.MoveTowards(red.intensity, 0, dt * 40);
+                // faded out it would still be a lamp over the whole bank; and once off, a level change (Gfx.Look) that sets its
+                // brightness again must not bring it back
+                red.enabled = active || red.enabled && red.intensity > 0;
+            }
             if (!active)
             {
                 if (Director.I.Busy || Wing.Index == 0 && g.S.upgradesBought < 40) return;
@@ -74,9 +81,13 @@ namespace LT
             Destroy(g.GetComponent<Collider>());
             g.name = line ? "ScanBeam" : "Searchlight";
             g.transform.SetParent(transform, false);
-            var m = Mats.Add(line ? new Color(1, .15f, .1f, .35f) : new Color(1, .95f, .7f, .22f));
+            if (!scanMat || !lightMat)
+            {
+                scanMat = Mats.Fade(new Color(1, .15f, .1f, .45f));
+                lightMat = Mats.Add(new Color(1, .95f, .7f, .22f));
+            }
             var r = g.GetComponent<Renderer>();
-            r.sharedMaterial = m;
+            r.sharedMaterial = line ? scanMat : lightMat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (!line)
             {
@@ -89,6 +100,7 @@ namespace LT
                 l.range = 40;
                 l.intensity = 60;
                 l.color = new Color(1, .93f, .75f);
+                Gfx.Lamp(l);
             }
             return g.transform;
         }
@@ -219,10 +231,10 @@ namespace LT
             {
                 double cash = Math.Max(1000, g.Pace * 25 * g.St[Stat.HeatPay]);
                 g.Bonus(cash);
-                g.S.GainNotes(1 + Wing.Index);
+                double nn = g.S.GainNotes(1 + Wing.Index);
                 g.S.Inc("heatwin");
                 Sfx.Play("cash_rain");
-                Game.Big("SWEEP SURVIVED!", $"+{Num.Money(cash)}  +{1 + Wing.Index} Clean Notes");
+                Game.Big("SWEEP SURVIVED!", $"+{Num.Money(cash)}  +{nn} Clean Note" + (nn > 1 ? "s" : ""));
                 for (int i = 0; i < 6; i++)
                     Vfx.Confetti(Player.I.transform.position + UnityEngine.Random.insideUnitSphere * 5 + Vector3.up * 6, 40, Vector3.down, 3, .1f, 4);
             }
@@ -330,12 +342,12 @@ namespace LT
             }
             if (dead) Destroy(dead.gameObject);
             active = false;
-            g.S.GainNotes(60);
+            double nn = g.S.GainNotes(60);
             Sfx.Music = "game";
             Director.I.Busy = true;
             yield return Ui.I.Dialogue(Story.AuditDown);
             Director.I.Busy = false;
-            Game.Big("AUDIT DOWN", "+60 Clean Notes. Now finish the job");
+            Game.Big("AUDIT DOWN", "+" + nn + " Clean Notes. Now finish the job");
         }
         /// AUDIT hangs from the ceiling on its cables: its eye follows you, its dials race, and it turns red when it's angry.
         void AuditPose(float dt)

@@ -18,6 +18,7 @@ namespace LT
         static readonly string[] Pages = { "shop", "knacks", "ledger", "crew", "market", "jobs" }, LedgerTabs = { "stats", "ach", "finds" };
         VisualElement layer;
         Volume blur;
+        DepthOfField dof;
         bool screenDirty, hideMax, hadLock;
         Action refresh, allAction;
         int cat, kcat;
@@ -48,8 +49,7 @@ namespace LT
             blur.isGlobal = true;
             blur.priority = 50;
             blur.weight = 0;
-            var d = blur.profile.Add<DepthOfField>(true);
-            d.mode.value = Web || Application.isMobilePlatform ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh;
+            var d = dof = blur.profile.Add<DepthOfField>(true);
             d.gaussianStart.value = 0;
             d.gaussianEnd.value = .1f;
             d.gaussianMaxRadius.value = 1.5f;
@@ -127,8 +127,24 @@ namespace LT
                 break;
             }
             refresh?.Invoke();
+            Inset();
             if (keep > 0 && layer.Q<ScrollView>() is ScrollView sv)
                 sv.schedule.Execute(() => sv.scrollOffset = new Vector2(0, keep)).StartingIn(1);
+        }
+        /// Keeps a menu clear of a phone's notch, while its veil still dims the whole screen.
+        void Inset()
+        {
+            if (layer.childCount == 0) return;
+            var v = layer[0];
+            if (screen == "menu")
+            {
+                if (v.Q(className: "menu") is VisualElement m) m.style.marginLeft = insetL;
+                return;
+            }
+            bool on = insetL + insetR > 0;
+            float p = root.ClassListContains("compact") ? 12 : 28; // the veil's padding in Main.uss
+            v.style.paddingLeft = on ? p + insetL : StyleKeyword.Null;
+            v.style.paddingRight = on ? p + insetR : StyleKeyword.Null;
         }
         void Pointer()
         {
@@ -152,6 +168,8 @@ namespace LT
         void Menus()
         {
             var g = Game.I;
+            // the cheap blur on Medium and Low: the book covers most of it anyway
+            dof.mode.value = Web || Application.isMobilePlatform || Gfx.Level >= 2 ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh;
             blur.weight = Mathf.MoveTowards(blur.weight, screen != null && screen != "menu" ? 1 : 0, Time.unscaledDeltaTime * 6);
             WebPointer();
             if (!In.Bot && screen != null) Cursor.visible = In.Arrow;
@@ -844,7 +862,7 @@ namespace LT
                     var e = w.E("find" + (d ? " got" : ""));
                     var im = e.E("photo");
                     if (d)
-                        im.Pic("Pics/find_" + r.id, "im");
+                        im.Pic("Pics/find_" + r.id, "im", "diamond");
                     else
                         im.Ic("magnifying-glass");
                     var t = e.E("grow shrink");
@@ -867,7 +885,7 @@ namespace LT
         {
             var g = Game.I;
             var b = Box(v, "Lying low");
-            b.L(Director.I.Current is TaskDef t && Ending.Override == null ? In.Say(t.text) : "Catch your breath.", "sub c pic");
+            b.L(Director.I.Current is TaskDef t ? In.Say(t.text) : "Catch your breath.", "sub c pic");
             b.B("Back to work", () => Open(null), "first", "play");
             b.B("Wardrobe", () => Open("hats"), "ghost", "baseball-cap");
             b.B("Settings", () => Open("settings"), "ghost", "gear-six");
@@ -963,8 +981,10 @@ namespace LT
                 void Show() => sw.On("on", get());
                 void Do()
                 {
-                    set(!get());
-                    Show();
+                    // the new state, not get(): full screen only changes at the end of the frame
+                    bool on = !get();
+                    set(on);
+                    sw.On("on", on);
                     Sfx.Play("click", .6f);
                 }
                 r.Go(Do, null, null,
@@ -1024,7 +1044,7 @@ namespace LT
                 else if (h.mesh == null)
                     im.Ic("ear");
                 else
-                    im.Pic("Pics/hat_" + h.id, "im");
+                    im.Pic("Pics/hat_" + h.id, "im", "baseball-cap");
                 e.L(h.name, "k h");
                 e.L(own ? h.perk : h.how, "v");
                 e.Go(() =>
@@ -1109,6 +1129,9 @@ namespace LT
                     Open(null);
                     Game.I.playing = false;
                     Game.WipeSave();
+                    // the title stands in the first wing again, as on a fresh install
+                    Wing.Index = 0;
+                    Wing.Chosen = false;
                     UnityEngine.SceneManagement.SceneManager.LoadScene(0);
                 },
                 "first");

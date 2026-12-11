@@ -36,7 +36,7 @@ namespace LT
                    ("sly", "Great. A robot accountant. My one weakness. Besides snacks. And shiny things. And snacks."),
                    ("penny_smile", "I brought conveyor belts! They eat the pile from the edge and carry it straight into Gus. Forever!"),
                    ("bolt_talk", "And I keep them running! Fast! Hi! Bolt! Coffee!")),
-            4 => L(("wow", "...Partner. Look at it. The Reserve. Gold bricks to the ceiling. Two point four TRILLION bundles."),
+            4 => L(("wow", "...Partner. Look at it. The Reserve. Gold bricks to the ceiling. Two point seven TRILLION bundles."),
                    ("audit_angry", "THIS IS THE RESERVE. NOTHING HAS LEFT THE RESERVE IN NINETY YEARS. NOTHING WILL."),
                    ("dime_sly", "Kid, I've waited my whole life to stand in this room. I'm gonna play dead from the sheer joy of it."),
                    ("penny_talk", "Everyone's here. The crew, the belts, the claw, the Harvester. Everything we've got."),
@@ -119,7 +119,8 @@ namespace LT
                 long s = 0;
                 var rf = Wing.Cur.refills;
                 for (int i = 0; i < Math.Min(World.I ? World.I.deliveries : 0, rf.Length); i++) s += rf[i].amount;
-                return s;
+                // a delivery only counts once it is in the pile
+                return Math.Max(0, s - (World.I ? World.I.pour : 0));
             }
         }
         public const float LiftAt = .92f;
@@ -164,7 +165,7 @@ namespace LT
                         T("Dump a load into Gus. Drive right up to him", "package", () => C("dump"), 1, false,
                           "Hopper full? Drive it up to Gus. He'll take it from there. He'll take it from anywhere."),
                         T("Hire Help", "users-three", () => Lv("crew")),
-                        T("Hire Tater in the Crew book  [CREW]", "shovel", () => Crew("tater"), 1, false,
+                        T("Hire Tater: talk to Penny  [USE]", "shovel", () => Crew("tater"), 1, false,
                           "Penny's got friends who need work. Honest work. Well. Work."),
                         T("Buy NITRO for the Dozer", "fire", () => Lv("nitro")),
                         T("Spend Clean Notes at Old Dime's stall", "handshake", () => C("perks"), 1, false,
@@ -178,9 +179,9 @@ namespace LT
                 case 2:
                     return new[] {
                         T("Get the Claw Remote", "hand-grabbing", () => Lv("claw")),
-                        T("Use the claw 5 times. Slot 6, aim, [FIRE]", "crosshair", () => C("claw"), 5, true,
+                        T("Use the claw 5 times. Pick the Claw Remote with [SWAP], aim, [FIRE]", "crosshair", () => C("claw"), 5, true,
                           "Point the remote at the pile and pull. The claw does the rest. Wins every time. Unlike upstairs."),
-                        T("Finish a contract  [JOBS]", "note-pencil", () => C("contract"), 1, false,
+                        T("Finish a contract from the job board  [USE]", "note-pencil", () => C("contract"), 1, false,
                           "Velvet's put a board up. Little jobs, big tips. Check the JOBS page."),
                         T("Hire Velvet", "cards", () => Crew("velvet")),
                         T("Arm a JACKPOT claw", "slot-machine", () => Lv("jackpot")),

@@ -1,7 +1,7 @@
 """The sequel's app icons: the first game's Gus painting (art/logo/icon.png) with the mint "2" from art/brand/parts.py.
   uv run --with pillow,numpy,scipy python art/brand/icon.py [PREVIEW_DIR]
 Writes AppIcon.png (rounded tile), AppIconSquare.png (full bleed), AppIconAndroidFront/Back.png, and the site and WebGL
-template favicons."""
+template favicons and Home Screen icons."""
 import os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,6 +55,8 @@ files['AppIconAndroidBack.png'] = Image.new('RGBA', (432, 432), BACK + (255,))
 for name, im in files.items():
     im.save(f'{OUT}/{name}' if OUT else f'{ART}/{name}', optimize=True)
 if not OUT:
-    fav = rounded(full).resize((256, 256), Image.LANCZOS)
-    fav.save(f'{ROOT}/site/img/icon.png', optimize=True)
-    fav.save(f'{ROOT}/game/Assets/WebGLTemplates/LegalTenderizer/TemplateData/icon.png', optimize=True)
+    fav = rounded(full).resize((64, 64), Image.LANCZOS)
+    touch = full.convert('RGB').resize((180, 180), Image.LANCZOS)   # full bleed: iOS rounds the corners itself
+    for d in (f'{ROOT}/site/img', f'{ROOT}/game/Assets/WebGLTemplates/LegalTenderizer/TemplateData'):
+        fav.save(f'{d}/icon.png', optimize=True)
+        touch.save(f'{d}/touch.png', optimize=True)

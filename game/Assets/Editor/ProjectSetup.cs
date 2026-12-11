@@ -14,7 +14,7 @@ namespace LT.EditorTools
         public const string RendererPath = "Assets/Settings/LT_Renderer.asset";
 
         /// The version shown on the title screen and in each download; raise it with every release.
-        public const string Version = "2.3";
+        public const string Version = "2.4";
         public static void Identity()
         {
             PlayerSettings.companyName = "Night Deposit Games";
@@ -60,12 +60,12 @@ namespace LT.EditorTools
                                                                      Set(st, "Radius", 0.35f);
                                                                      Set(st, "DirectLightingStrength", 0.35f);
                                                                      Set(st, "Falloff", 70f);
-                                                                     SetI(st, "Source", 1);
+                                                                     SetI(st, "Source", 0); // depth (see Occlusion)
                                                                      SetI(st, "NormalSamples", 1);
                                                                      SetI(st, "Samples", 0);
                                                                      SetI(st, "BlurQuality", 0);
                                                                      SetB(st, "Downsample", false);
-                                                                     SetB(st, "AfterOpaque", false);
+                                                                     SetB(st, "AfterOpaque", true);
                                                                      fo.ApplyModifiedPropertiesWithoutUndo();
                                                                  });
 
@@ -86,7 +86,7 @@ namespace LT.EditorTools
             rp.additionalLightsShadowmapResolution = 4096;
             rp.maxAdditionalLightsCount = 8;
             rp.supportsCameraDepthTexture = true;
-            rp.supportsCameraOpaqueTexture = true;
+            rp.supportsCameraOpaqueTexture = false;
             rp.useSRPBatcher = true;
             rp.gpuResidentDrawerMode = GPUResidentDrawerMode.Disabled;
             var rpo = new SerializedObject(rp);
@@ -95,14 +95,19 @@ namespace LT.EditorTools
             SetP(rpo, "m_ReflectionProbeBlending", true);
             SetP(rpo, "m_ReflectionProbeBoxProjection", true);
             SetP(rpo, "m_SupportsLightCookies", true);
+            SetP(rpo, "m_UseAdaptivePerformance", false);
+            SetP(rpo, "m_SupportDataDrivenLensFlare", false);
+            SetP(rpo, "m_SupportScreenSpaceLensFlare", false);
+            // URP filters a light's shadow more finely only for a light with its own UniversalAdditionalLightData, which
+            // ours don't have, so Low is what every level draws
             var q = rpo.FindProperty("m_SoftShadowQuality");
-            if (q != null) q.intValue = 3;
+            if (q != null) q.intValue = 1;
             var lps = rpo.FindProperty("m_LightProbeSystem");
             if (lps != null) lps.intValue = 0;
             rpo.ApplyModifiedPropertiesWithoutUndo();
             GraphicsSettings.defaultRenderPipeline = rp;
-            var web = Lighter();
-            Levels(rp, web, Lightest(web));
+            Lightest(Lighter());
+            Tiers();
 
             // New input system only
             var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
@@ -128,9 +133,12 @@ namespace LT.EditorTools
             AssetDatabase.CopyAsset(RpPath, rpPath);
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
             foreach (var f in renderer.rendererFeatures) f.SetActive(false);
+            renderer.copyDepthMode = CopyDepthMode.AfterOpaques; // soft dust reads the depth before it is drawn
             EditorUtility.SetDirty(renderer);
 
             var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(rpPath);
+            rp.upscalingFilter = UpscalingFilterSelection.Auto;
+            rp.renderScale = 1;
             rp.hdrColorBufferPrecision = HDRColorBufferPrecision._32Bits;
             rp.shadowDistance = 34;
             rp.shadowCascadeCount = 2;
@@ -153,6 +161,7 @@ namespace LT.EditorTools
         {
             const string rpPath = "Assets/Settings/Phone_URP.asset";
             AssetDatabase.DeleteAsset(rpPath);
+            AssetDatabase.SaveAssets(); // the copy is made from the browser level as saved
             AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(web), rpPath);
             var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(rpPath);
             rp.msaaSampleCount = 4;
@@ -160,9 +169,6 @@ namespace LT.EditorTools
             rp.shadowCascadeCount = 1;
             rp.mainLightShadowmapResolution = 2048;
             rp.supportsCameraDepthTexture = false;
-            var so = new SerializedObject(rp);
-            SetP(so, "m_ReflectionProbeBlending", false);
-            so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(rp);
             return rp;
         }
@@ -182,6 +188,7 @@ namespace LT.EditorTools
             if (!AssetDatabase.LoadAssetAtPath<UniversalRendererData>(litePath)) AssetDatabase.CopyAsset(RendererPath, litePath);
             var lite = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(litePath);
             foreach (var f in lite.rendererFeatures) f.SetActive(false); // no second look at the depth for shading in corners
+            lite.copyDepthMode = CopyDepthMode.AfterOpaques; // soft dust reads the depth before it is drawn
             EditorUtility.SetDirty(lite);
 
             UniversalRenderPipelineAsset Copy(string name, UniversalRendererData renderer, float scale, bool hdr64, int shadowRes,
@@ -199,6 +206,7 @@ namespace LT.EditorTools
                 rp.cascade2Split = .25f;
                 rp.cascade3Split = new Vector2(.1f, .32f);
                 rp.shadowDistance = distance;
+                rp.supportsCameraOpaqueTexture = false;
                 var so = new SerializedObject(rp);
                 so.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = renderer;
                 SetP(so, "m_AdditionalLightShadowsSupported", lampShadows);
@@ -209,7 +217,10 @@ namespace LT.EditorTools
                 return rp;
             }
             // Shading in corners: on Ultra at half resolution with eight samples (a retina screen hides the difference, and
-            // at full size it cost as much as the rest of the frame), on High at half resolution with four.
+            // at full size it cost as much as the rest of the frame), on High at half resolution with four. It is worked out
+            // after the room is drawn, from the depth the room leaves behind: taking it from depth and normals instead means
+            // drawing all the money a second time first, which cost 7% of the frame rate on Ultra (up to 16% in the halls)
+            // for a difference hard to see.
             void Occlusion(UniversalRendererData r, int samples, int blur)
             {
                 foreach (var f in r.rendererFeatures)
@@ -217,6 +228,8 @@ namespace LT.EditorTools
                     {
                         var fo = new SerializedObject(f);
                         var st = fo.FindProperty("m_Settings");
+                        SetB(st, "AfterOpaque", true);
+                        SetI(st, "Source", 0);
                         SetB(st, "Downsample", true);
                         SetI(st, "Samples", samples);
                         SetI(st, "BlurQuality", blur);
@@ -233,9 +246,9 @@ namespace LT.EditorTools
             var highRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(highRendererPath);
             Occlusion(full, 1, 0);
             Occlusion(highRenderer, 2, 1);
-            var high = Copy("High", highRenderer, .85f, true, 2048, 3, 50, 2, true, true);
+            var high = Copy("High", highRenderer, .85f, true, 2048, 3, 50, 1, true, true);
             var medium = Copy("Medium", lite, .75f, false, 2048, 2, 40, 1, false, true);
-            var low = Copy("Low", lite, .62f, false, 1024, 1, 28, 1, false, false);
+            var low = Copy("Low", lite, .62f, false, 1024, 1, 28, 1, false, true);
             // On Low a slow graphics chip is better off with FSR's single sharpening pass (and FXAA on the camera, see Gfx)
             // than with STP's temporal rebuild.
             low.upscalingFilter = UpscalingFilterSelection.FSR;
@@ -253,11 +266,10 @@ namespace LT.EditorTools
         /// The quality levels: four for computers, one for browsers and one for phones.
         static void Levels(params RenderPipelineAsset[] looks)
         {
-            if (looks.Length == 3) looks = new[] { looks[0], looks[0], looks[0], looks[0], looks[1], looks[2] };
             string[] names = { "Ultra", "High", "Medium", "Low", "Web", "Phone" };
             var desk = new[] { "WebGL", "Android", "iPhone" };
-            string[][] skip = { desk, desk, desk, desk, new[] { "Standalone", "Android", "iPhone" }, new[] { "Standalone" } };
-            float[] lod = { 2, 1.6f, 1.2f, .9f, 1.2f, 1.2f };
+            // Phone stays in computer builds too, for -lt-phone
+            string[][] skip = { desk, desk, desk, desk, new[] { "Standalone", "Android", "iPhone" }, new string[0] };
             int[] aniso = { 2, 2, 1, 0, 1, 1 };
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             var list = so.FindProperty("m_QualitySettings");
@@ -272,9 +284,7 @@ namespace LT.EditorTools
                 l.FindPropertyRelative("globalTextureMipmapLimit").intValue = 0;
                 l.FindPropertyRelative("skinWeights").intValue = names[i] == "Phone" ? 2 : 4;
                 l.FindPropertyRelative("shadows").intValue = 2;
-                l.FindPropertyRelative("lodBias").floatValue = lod[i];
                 l.FindPropertyRelative("anisotropicTextures").intValue = aniso[i];
-                l.FindPropertyRelative("globalTextureMipmapLimit").intValue = names[i] == "Low" ? 1 : 0;
                 var not = l.FindPropertyRelative("excludedTargetPlatforms");
                 not.arraySize = skip[i].Length;
                 for (int k = 0; k < skip[i].Length; k++) not.GetArrayElementAtIndex(k).stringValue = skip[i][k];

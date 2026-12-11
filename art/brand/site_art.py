@@ -6,7 +6,7 @@
   CASH_SCALE=2 blender -b -P art/site/cash.py -- RENDERS .
   uv run --with pillow python art/brand/site_art.py RENDERS
 Writes Gus's evolution row, the cast faces, the hero faces, the Claw and Crew cards, footer Nickel and the bundles
-into site/img. site.py still makes the logo-free pieces it always did (Paws, Wheels, key art)."""
+into site/img. site.py makes GUSZILLA, the Paws and Wheels cards, the share card and the pillar icons."""
 import os, sys, random
 from PIL import Image, ImageFilter
 

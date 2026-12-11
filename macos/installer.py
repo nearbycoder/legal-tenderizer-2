@@ -33,7 +33,7 @@ def picture():
     shade = Image.new('L', im.size)
     ImageDraw.Draw(shade).rectangle([0, 0, 560, im.height], fill=170)
     im.paste((24, 7, 25, 255), (0, 0), shade.filter(ImageFilter.GaussianBlur(120)))
-    logo = Image.open(ROOT / 'art/logo/logo.png').convert('RGBA')
+    logo = Image.open(ROOT / 'game/Assets/Resources/UI/logo.png').convert('RGBA')
     logo.thumbnail((520, 300), Image.LANCZOS)
     im.alpha_composite(logo, (32, 30))
     # cash flying from the icon into his mouth
@@ -55,7 +55,7 @@ def build(app, output):
         im.resize(WINDOW, Image.LANCZOS).save(f'{tmp}/gus.png', dpi=(72, 72))
         im.save(f'{tmp}/gus@2x.png', dpi=(144, 144))
         dmgbuild.build_dmg(str(output), 'Legal Tenderizer 2', settings={
-            'format': 'UDZO', 'filesystem': 'HFS+', 'files': [str(app)], 'symlinks': {'Applications': '/Applications'},
+            'format': 'ULMO', 'filesystem': 'HFS+', 'files': [str(app)], 'symlinks': {'Applications': '/Applications'},
             'icon': str(app / 'Contents/Resources' / icon), 'icon_locations': {app.name: GAME, 'Applications': MOUTH},
             'window_rect': ((180, 120), WINDOW), 'background': f'{tmp}/gus.png', 'default_view': 'icon-view', 'icon_size': 92,
             'text_size': 13, 'show_toolbar': False, 'show_sidebar': False})

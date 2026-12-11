@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -40,6 +39,11 @@ namespace LT.EditorTools
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.initialMemorySize = 256;
             PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance;
+            // Exceptions run natively instead of through JavaScript. Needs a browser from 2023 on (Safari 16.4).
+            PlayerSettings.WebGL.wasm2023 = true;
+            // Release code with link-time optimization. The editor keeps this in Library, not in git, so it is set here.
+            EditorUserBuildSettings.SetPlatformSettings(BuildPipeline.GetBuildTargetName(BuildTarget.WebGL), "CodeOptimization",
+                                                        "RuntimeSpeedLTO");
             Player(BuildTarget.WebGL, "Web");
         }
 
@@ -51,6 +55,7 @@ namespace LT.EditorTools
             var ios = NamedBuildTarget.iOS;
             PlayerSettings.SetApplicationIdentifier(ios, "com.nearbycoder.legaltenderizer2");
             PlayerSettings.SetScriptingBackend(ios, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetIl2CppCompilerConfiguration(ios, Il2CppCompilerConfiguration.Master);
             PlayerSettings.iOS.sdkVersion = sim ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
             PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
@@ -86,6 +91,7 @@ namespace LT.EditorTools
             var android = NamedBuildTarget.Android;
             PlayerSettings.SetApplicationIdentifier(android, "com.nearbycoder.legaltenderizer2");
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetIl2CppCompilerConfiguration(android, Il2CppCompilerConfiguration.Master);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.bundleVersionCode = int.Parse(Environment.GetEnvironmentVariable("LT_BUILD") ?? "1");
             PlayerSettings.Android.splitApplicationBinary = false;
@@ -119,7 +125,17 @@ namespace LT.EditorTools
             var ps = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
             ps.FindProperty("androidPredictiveBackSupport").boolValue = false;
             ps.ApplyModifiedPropertiesWithoutUndo();
-            Player(BuildTarget.Android, "Android/LegalTenderizer2.apk");
+            try
+            {
+                Player(BuildTarget.Android, "Android/LegalTenderizer2.apk");
+            }
+            finally
+            {
+                // the key's path and name belong to this computer, not to the project
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.Android.keystoreName = PlayerSettings.Android.keyaliasName = "";
+                AssetDatabase.SaveAssets();
+            }
         }
 
         static void Sideways()
@@ -158,8 +174,15 @@ namespace LT.EditorTools
         /// For profiling: the next build is a development build with the profiler's GPU timers, written to DevOut.
         public static bool Dev;
         public static string DevOut;
+        /// For measuring: the next Mac build runs the game's code on Mono, as the builds from CI do.
+        public static bool MacMono;
         static void Player(BuildTarget target, string name)
         {
+            // A Mac build made on a Mac compiles the game's code ahead of time with IL2CPP: 9% more frames on average, a
+            // main thread 15-33% quicker and far fewer hitches in the biggest halls, for about 96 MB more on disk. CI's
+            // Linux machines can't compile for a Mac, so theirs stay on Mono.
+            bool dev = Dev, il2cpp = target == BuildTarget.StandaloneOSX && Application.platform == RuntimePlatform.OSXEditor && !MacMono;
+            Dev = MacMono = false;
             ProjectSetup.Identity();
             // A capture in the editor once left the UI panel clearing the screen, which hid the whole game behind black.
             var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/Settings/Panel.asset");
@@ -175,25 +198,65 @@ namespace LT.EditorTools
                           "Hidden/Universal Render Pipeline/BokehDepthOfField",
                           "Hidden/Universal Render Pipeline/GaussianDepthOfField");
             var group = BuildPipeline.GetBuildTargetGroup(target);
+            // URP decides what to strip from the render pipeline assets of the platform the editor is set to, not the one
+            // being built. A desktop build made straight after a web build lost the corner shading and STP, and threw every
+            // frame on Ultra and High (v2.3's Windows download had no corner shading). So switch first, and back afterwards.
+            var home = EditorUserBuildSettings.activeBuildTarget;
+            if (EditorUserBuildSettings.activeBuildTarget != target &&
+                (!EditorUserBuildSettings.SwitchActiveBuildTarget(group, target) || EditorUserBuildSettings.activeBuildTarget != target))
+                throw new BuildFailedException("Couldn't switch the editor to " + target);
+            // The list of assets is also kept between builds, and anything that asks for it in between (compiling a compute
+            // shader does) keeps the one for the platform the editor was on then. Drop it so the build makes its own.
+            UnityEditor.Rendering.CoreBuildData.instance.Dispose();
             if (group == BuildTargetGroup.Standalone)
-                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            {
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone,
+                                                   il2cpp ? ScriptingImplementation.IL2CPP : ScriptingImplementation.Mono2x);
+                if (il2cpp) PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Standalone, Il2CppCompilerConfiguration.Master);
+                // trims only Unity's and .NET's own libraries, never the game's code
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Minimal);
+            }
             // Joining the scenery into big meshes saves little on a modern card and makes the download far larger.
-            typeof(PlayerSettings)
-                .GetMethod("SetBatchingForPlatform", BindingFlags.Static | BindingFlags.NonPublic)
-                ?.Invoke(null, new object[] { target, 0, 0 });
+            PlayerSettings.SetStaticBatchingForPlatform(target, false);
+            PlayerSettings.SetDynamicBatchingForPlatform(target, false);
             AssetDatabase.SaveAssets();
 
-            string path = Path.Combine(Dev && DevOut != null ? DevOut : Environment.GetEnvironmentVariable("LT_OUT") ??
+            string path = Path.Combine(dev && DevOut != null ? DevOut : Environment.GetEnvironmentVariable("LT_OUT") ??
                                            Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds")),
                                        name);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Scenes, locationPathName = path,
+            // The recorded soundtrack (Assets/Score, not in git) replaces the stand-in music, so a build made with it leaves
+            // the stand-ins out. They wait in Assets/Score until the build is over, and any a crash left there go back then too.
+            const string score = "Assets/Score/", audio = "Assets/Resources/Audio/";
+            if (Directory.Exists(score + "Resources/Score"))
+                foreach (var wav in Directory.GetFiles(score + "Resources/Score", "*.wav"))
+                {
+                    string clip = "music_" + Path.GetFileNameWithoutExtension(wav) + ".ogg";
+                    if (File.Exists(audio + clip)) AssetDatabase.MoveAsset(audio + clip, score + clip);
+                }
+            BuildReport r;
+            try
+            {
+                r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Scenes, locationPathName = path,
                                                                        target = target, targetGroup = group,
-                                                                       options = Dev ? BuildOptions.Development : BuildOptions.None });
-            Dev = false;
+                                                                       options = dev ? BuildOptions.Development : BuildOptions.None });
+            }
+            finally
+            {
+                if (Directory.Exists(score))
+                    foreach (var f in Directory.GetFiles(score, "music_*.ogg"))
+                        AssetDatabase.MoveAsset(score + Path.GetFileName(f), audio + Path.GetFileName(f));
+                AssetDatabase.Refresh();
+                // ImportRules writes the browser's sound and picture settings into the shared ones while the editor is set to
+                // the web, so going back also puts the .meta files back the way they are in git.
+                if (EditorUserBuildSettings.activeBuildTarget != home)
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(home), home);
+            }
             Debug.Log(
                 $"LT BUILD {target} {r.summary.result} {r.summary.totalSize / 1000000}MB errors {r.summary.totalErrors} time {r.summary.totalTime}");
-            if (r.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(3);
+            // an exception lets the callers tidy up first, then Unity exits with code 1
+            if (r.summary.result != BuildResult.Succeeded && Application.isBatchMode)
+                throw new BuildFailedException($"{target} build {r.summary.result}");
         }
 
         /// These are only ever found by name while the game runs, so Unity can't tell they are needed.

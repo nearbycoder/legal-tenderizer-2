@@ -12,7 +12,7 @@ Shader "LT/Beam"
             #pragma vertex V
             #pragma fragment F
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            half4 _Color; float _Power;
+            CBUFFER_START(UnityPerMaterial) half4 _Color; float _Power; CBUFFER_END
             struct A { float3 p : POSITION; float3 n : NORMAL; }; struct Vy { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float h : TEXCOORD2; float3 o : TEXCOORD3; };
             Vy V(A v) { Vy o; o.ws = TransformObjectToWorld(v.p); o.n = TransformObjectToWorldNormal(v.n); o.h = v.p.y * .5 + .5; o.o = v.p; o.cs = TransformWorldToHClip(o.ws); return o; }
             half4 F(Vy i) : SV_Target

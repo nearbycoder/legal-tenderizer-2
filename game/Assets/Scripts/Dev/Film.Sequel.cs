@@ -52,9 +52,9 @@ namespace LT
             drained = false;
             props.Clear();
             hidden.Clear();
-            if (!focus)
+            if (!focusVol)
             {
-                var vol = new GameObject("Film focus").AddComponent<Volume>();
+                var vol = focusVol = new GameObject("Film focus").AddComponent<Volume>();
                 vol.isGlobal = true;
                 vol.priority = 100;
                 focus = vol.profile.Add<DepthOfField>();
@@ -63,6 +63,8 @@ namespace LT
             }
             Shot.UiOn(wide, high);
             if (FindFirstObjectByType<AutoQuality>() is AutoQuality aq) aq.enabled = false;
+            // the wing's AutoQuality set its own size while the scene loaded
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.renderScale = draft ? 1 : 1.5f;
             FindFirstObjectByType<PileRenderer>().quality = 1.6f / Settings.Quality;
             In.Bot = true;
             Director.I.StopAllCoroutines();

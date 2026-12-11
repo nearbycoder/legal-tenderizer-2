@@ -21,9 +21,9 @@
 <meta name="twitter:description" content="Five vaults. Nearly 4 trillion bundles. One very hungry shredder. Free for everyone.">
 <meta name="twitter:image" content="https://nearbycoder.github.io/legal-tenderizer-2/img/card.jpg">
 <link rel="icon" href="img/icon.png">
-<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/touch.png">
 <link rel="preload" href="fonts/LondrinaSolid.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/logo.webp" as="image">
+<link rel="preload" href="img/logo.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -49,9 +49,9 @@
 <section class="trailer" id="trailer">
   <p class="tally"><b id="left">3,960,400,000,000</b> <span id="say">bundles to go. Throw Gus one.</span></p>
   <div class="tv">
-    <video controls preload="none" playsinline poster="media/trailer.jpg">
+    <video controls preload="none" playsinline data-poster="media/trailer.jpg" aria-label="Trailer">
       <source src="media/trailer.mp4" type="video/mp4">
-      <source src="trailer.mp4" type="video/mp4">
+      <track kind="captions" src="media/trailer.vtt" srclang="en" label="English">
     </video>
   </div>
 </section>
@@ -65,7 +65,7 @@
   <ol class="floors">
     <li class="wing" style="--sky:#7f97a8;--ground:#2e3640;--fog:#3b5566;--hi:#cfe6f5">
       <span class="badge" aria-hidden="true">B1</span>
-      <figure class="shot"><video data-src="media/w1.mp4" poster="media/w1.jpg" muted loop playsinline preload="none" aria-label="The Evidence Lockup"></video></figure>
+      <figure class="shot"><video data-src="media/w1.mp4" data-poster="media/w1.jpg" muted loop playsinline preload="none" aria-label="The Evidence Lockup"></video></figure>
       <div class="info">
         <p class="where">Wing 1 · Gilded County Sheriff’s Dept.</p>
         <h3>Evidence Lockup</h3>
@@ -77,7 +77,7 @@
     </li>
     <li class="wing" style="--sky:#b08a62;--ground:#3a2a20;--fog:#6a4a30;--hi:#ffd98f">
       <span class="badge" aria-hidden="true">B2</span>
-      <figure class="shot"><video data-src="media/w2.mp4" poster="media/w2.jpg" muted loop playsinline preload="none" aria-label="The Armored Depot"></video></figure>
+      <figure class="shot"><video data-src="media/w2.mp4" data-poster="media/w2.jpg" muted loop playsinline preload="none" aria-label="The Armored Depot"></video></figure>
       <div class="info">
         <p class="where">Wing 2 · Ironclad Cash Logistics</p>
         <h3>Armored Depot</h3>
@@ -89,7 +89,7 @@
     </li>
     <li class="wing" style="--sky:#a77ab8;--ground:#2a1636;--fog:#5a2a6a;--hi:#f3b8ff">
       <span class="badge" aria-hidden="true">B3</span>
-      <figure class="shot"><video data-src="media/w3.mp4" poster="media/w3.jpg" muted loop playsinline preload="none" aria-label="The Lucky Lagoon"></video></figure>
+      <figure class="shot"><video data-src="media/w3.mp4" data-poster="media/w3.jpg" muted loop playsinline preload="none" aria-label="The Lucky Lagoon"></video></figure>
       <div class="info">
         <p class="where">Wing 3 · Casino count room</p>
         <h3>The Lucky Lagoon</h3>
@@ -101,7 +101,7 @@
     </li>
     <li class="wing" style="--sky:#86b096;--ground:#1e3326;--fog:#3e6a4c;--hi:#b9f7cf">
       <span class="badge" aria-hidden="true">B4</span>
-      <figure class="shot"><video data-src="media/w4.mp4" poster="media/w4.jpg" muted loop playsinline preload="none" aria-label="The Press Hall"></video></figure>
+      <figure class="shot"><video data-src="media/w4.mp4" data-poster="media/w4.jpg" muted loop playsinline preload="none" aria-label="The Press Hall"></video></figure>
       <div class="info">
         <p class="where">Wing 4 · The Evergreen Mint</p>
         <h3>The Press Hall</h3>
@@ -113,7 +113,7 @@
     </li>
     <li class="wing" style="--sky:#c9a66a;--ground:#3a2a16;--fog:#7a5a30;--hi:#ffe08a">
       <span class="badge" aria-hidden="true">B5</span>
-      <figure class="shot"><video data-src="media/w5.mp4" poster="media/w5.jpg" muted loop playsinline preload="none" aria-label="The Reserve"></video></figure>
+      <figure class="shot"><video data-src="media/w5.mp4" data-poster="media/w5.jpg" muted loop playsinline preload="none" aria-label="The Reserve"></video></figure>
       <div class="info">
         <p class="where">Wing 5 · Beneath the Evergreen Mint</p>
         <h3>The Reserve</h3>
@@ -192,7 +192,7 @@
     <li style="--c:#8e2230"><button type="button" class="face" aria-label="Gus, another face"><img src="img/cast/gus.webp" data-alt="img/cast/gus-2.webp" alt="" width="640" height="640" loading="lazy"></button>
       <h3>Gus</h3><p class="role">Shredder · Always hungry</p><p>He was impounded as Exhibit Nine. Upgrade him and he grows a new body, five times over.</p><q>Is it dinner? It has been two years. Gus would like two years of dinner.</q></li>
     <li style="--c:#9a5c14"><button type="button" class="face" aria-label="Penny, another face"><img src="img/cast/penny.webp" data-alt="img/cast/penny-2.webp" alt="" width="640" height="640" loading="lazy"></button>
-      <h3>Penny</h3><p class="role">Raccoon · Inventor, Nickel’s niece</p><p>Builds the Dozer, the Claw and the belts, and runs the Workshop. Unimpressed by her uncle.</p><q>Science, Uncle Nickel! Science and a very large engine!</q></li>
+      <h3>Penny</h3><p class="role">Raccoon · Inventor, Nickel’s niece</p><p>Builds the Dozer, the Claw and the belts, and runs the crew. Unimpressed by her uncle.</p><q>Science, Uncle Nickel! Science and a very large engine!</q></li>
     <li style="--c:#4b3a2a"><button type="button" class="face" aria-label="Old Dime, another face"><img src="img/cast/dime.webp" data-alt="img/cast/dime-2.webp" alt="" width="640" height="640" loading="lazy"></button>
       <h3>Old Dime</h3><p class="role">Opossum · The fence</p><p>Your cellmate in wing 1. Runs the Black Market for Clean Notes and plays dead when he’s nervous.</p><q>Back in my day we stole with our hands.</q></li>
     <li style="--c:#6a4a12"><button type="button" class="face" aria-label="AUDIT, another face"><img src="img/cast/audit.webp" data-alt="img/cast/audit-2.webp" alt="" width="640" height="640" loading="lazy"></button>
@@ -226,7 +226,7 @@
     <li><b data-to="7">7</b><span>critters to hire and train</span></li>
     <li><b data-to="38">38</b><span>Black Market perks from Old Dime</span></li>
     <li><b data-to="45">45</b><span>finds to dig up, nine in each wing</span></li>
-    <li><b data-to="25">25</b><span>hats buried in chests</span></li>
+    <li><b data-to="20">20</b><span>hats buried in 25 chests</span></li>
     <li><b data-to="137">137</b><span>achievements</span></li>
     <li><b data-to="3">3</b><span>contracts always on the board, with timed jobs and big tips</span></li>
   </ul>

@@ -6,14 +6,15 @@ namespace LT.EditorTools
     public class ImportRules : AssetPostprocessor
     {
         /// Raise this when a rule changes, or Unity keeps what it already imported.
-        public override uint GetVersion() => 11;
+        public override uint GetVersion() => 13;
         void OnPreprocessTexture()
         {
             var t = (TextureImporter)assetImporter;
+            string f = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             if (assetPath.Contains("Resources/Icons") || assetPath.Contains("Resources/UI") ||
                 assetPath.Contains("Resources/Portraits") || assetPath.Contains("Resources/Pics"))
             {
-                // GUI textures are always kept uncompressed, so only the logo and glows stay that type
+                // GUI textures are kept uncompressed, so only the logo and glows stay that type
                 t.textureType = assetPath.Contains("Resources/UI") ? TextureImporterType.GUI : TextureImporterType.Default;
                 t.sRGBTexture = true;
                 t.alphaIsTransparency = true;
@@ -21,23 +22,36 @@ namespace LT.EditorTools
                 t.mipmapEnabled = !assetPath.Contains("Portraits");
                 t.wrapMode = TextureWrapMode.Clamp;
                 // Portraits and pictures look the same in high quality compression at a quarter of the size; the logo
-                // and the soft glows stay exact.
+                // and the small glows stay exact.
                 t.textureCompression = assetPath.Contains("Resources/UI") ? TextureImporterCompression.Uncompressed
                                                                           : TextureImporterCompression.CompressedHQ;
                 t.maxTextureSize = 2048;
                 t.npotScale = TextureImporterNPOTScale.None;
             }
+            // The two big glows and the button pictures look the same in the best block compression at a quarter of the
+            // memory. The logo can't be: it is 633 px tall, and blocks need a multiple of 4.
+            if ((f is "rays" or "rosette") && assetPath.Contains("Resources/UI") || assetPath == "Assets/UI/Buttons.png")
+                foreach (var (plat, fmt) in new[] { ("Standalone", TextureImporterFormat.BC7),
+                                                    ("Android", TextureImporterFormat.ASTC_4x4),
+                                                    ("iPhone", TextureImporterFormat.ASTC_4x4) })
+                {
+                    var p = t.GetPlatformTextureSettings(plat);
+                    p.overridden = true;
+                    p.format = fmt;
+                    t.SetPlatformTextureSettings(p);
+                }
 
             // The browser version is downloaded every time, so its pictures are packed tighter.
-            string f = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool soft = f is "rays" or "rosette" or "glow", packed = assetPath.Contains("Portraits") ||
                                                                            assetPath.Contains("Resources/Pics") ||
                                                                            assetPath.Contains("Art/Textures");
             if (!soft && !packed) return;
             var w = t.GetPlatformTextureSettings("WebGL");
+            // a smaller size another tool chose stays (Palette gives browsers 1024 detail maps)
+            int was = w.overridden ? w.maxTextureSize : 2048;
             w.overridden = true;
             if (packed && context.selectedBuildTarget == BuildTarget.WebGL) t.npotScale = TextureImporterNPOTScale.ToLarger;
-            w.maxTextureSize = soft ? 512 : 2048;
+            w.maxTextureSize = soft ? 512 : Mathf.Min(was, 2048);
             if (packed)
             {
                 w.format = t.DoesSourceTextureHaveAlpha() || t.textureType == TextureImporterType.NormalMap
@@ -66,15 +80,7 @@ namespace LT.EditorTools
                 s.quality = music ? .25f : .1f;
             }
             a.defaultSampleSettings = s;
-            // Every voice line is already mixed to its character's loudness. Peak-normalizing them again on import
-            // spread them over 12 dB, so some lines shouted and others whispered.
-            var so = new SerializedObject(a);
-            var norm = so.FindProperty("m_Normalize");
-            if (norm != null && norm.boolValue == voice)
-            {
-                norm.boolValue = !voice;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
+            // Clips play at the loudness they were made at. Unity only normalizes while forcing to mono, which is off.
         }
     }
 }

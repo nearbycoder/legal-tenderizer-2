@@ -17,8 +17,9 @@ namespace LT
         void Update()
         {
             if (!l) return;
-            float s = Mathf.Sin((Time.time + phase) * rate * Mathf.PI);
-            l.intensity = peak * Mathf.Clamp01(s * 1.6f);
+            float v = Mathf.Clamp01(Mathf.Sin((Time.time + phase) * rate * Mathf.PI) * 1.6f);
+            l.enabled = v > 0; // dark half the time, and a dark lamp still takes a place in the light list
+            l.intensity = peak * v * Gfx.LampDim;
         }
     }
 }

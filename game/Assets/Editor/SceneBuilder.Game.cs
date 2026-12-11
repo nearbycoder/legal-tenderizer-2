@@ -80,7 +80,6 @@ namespace LT.EditorTools
             Spot(new Vector3(9.2f, 5.6f, -43.4f), board.position + Vector3.up * 2.6f, new Color(1, .9f, .72f), 120, 10, 78);
             Spot(new Vector3(-11.4f, 5.4f, -41.5f), teller.position + Vector3.up * 1.5f, new Color(1, .8f, .45f), 110, 9, 62);
             Spot(new Vector3(0, doorY + 3.4f, doorZ - 5.7f), new Vector3(0, doorY + 2, doorZ), new Color(1, .8f, .5f), 60, 10, 78);
-            if (WingDressing() == null) Dress(lobby, cols);
             // express buttons
             var btn = new GameObject("Express").transform;
             void Btn(string n, Vector3 p, float yaw) { var r = Prop("Props/Express", n, btn, p, yaw); }
@@ -170,31 +169,6 @@ namespace LT.EditorTools
             Debug.LogError("missing " + child);
             return r;
         }
-        static void Dress(Transform lobby, Transform cols)
-        {
-            const string m = "Props/Dressing";
-            if (!Model(m)) return;
-            Transform D(string n, float x, float z, float yaw, float y = 0) => Child(m, n, lobby, new Vector3(x, y, z), yaw);
-            D("Confetti", 3.1f, -45.9f, 20);
-            D("Boxes", 14.1f, -46.9f, 0);
-            D("Boombox", 14.1f, -46.9f, -8, .94f);
-            D("Table", -13.9f, -46.8f, 4);
-            D("Duffel", 6.1f, -45.9f, -24);
-            D("Vent", -15.82f, -35.6f, 90);
-            D("Palm", -15.1f, -32.9f, 0);
-            D("Palm", 15.1f, -32.9f, 120);
-            D("Palm", -15.2f, -44.4f, 60);
-            foreach (float z in new[] { -43.1f, -39.9f })
-            {
-                D("Post", -14.6f, z, 0);
-                D("Post", -13, z, 0);
-                D("Rope", -14.6f, z, 0);
-                Wall(cols, new Vector3(-13.8f, .5f, z), new Vector3(1.8f, 1.1f, .2f));
-            }
-            Wall(cols, new Vector3(14.3f, .5f, -46.9f), new Vector3(1.6f, 1, .8f));
-            Wall(cols, new Vector3(-13.9f, .5f, -46.8f), new Vector3(1.8f, 1, .8f));
-            Wall(cols, new Vector3(6.1f, .2f, -45.9f), new Vector3(1, .4f, .6f));
-        }
         static void Signs(Transform lobby, Transform board, Transform finds, Transform teller, Transform bay)
         {
             const string m = "Props/Signs";
@@ -202,21 +176,7 @@ namespace LT.EditorTools
             Child(m, "Sign_Finds", finds, new Vector3(0, 3.42f, .19f), 0);
             Child(m, "Sign_Teller", teller, new Vector3(0, 1.92f, .495f), 0);
             Child(m, "Sign_Magpies", bay, new Vector3(0, .85f, .06f), 0);
-            var v = GameObject.Find("Vault").transform;
-            // a dressed wing brings its own signs for the hall and each level
-            if (WingDressing() == null)
-            {
-            Child(m, "Sign_Trust", v, new Vector3(0, 10.4f, VaultLayout.Half - .32f), 180);
-            for (int l = 1; l < VaultLayout.Levels; l++)
-            {
-                bool last = l == VaultLayout.Levels - 1;
-                float h = VaultLayout.LevelHalf[l] - .30f;
-                Child(m, "Sign_L" + l, v,
-                      last ? new Vector3(h, VaultLayout.LevelY(l) + 2.4f, 0) : new Vector3(0, VaultLayout.LevelY(l) + 2.3f, h),
-                      last ? -90 : 180);
-            }
-            Child(m, "Sign_L0", v, new Vector3(0, VaultLayout.LevelY(0) + 2f, VaultLayout.Half - .30f), 180);
-            }
+            // the hall and level signs come with each wing's dressing
             var lit =
                 Mat("Assets/Art/SignGold.mat", "LT/Prop",
                     x =>

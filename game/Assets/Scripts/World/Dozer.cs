@@ -21,10 +21,13 @@ namespace LT
         Transform blade, bin, reel, beacon;
         Transform[] wheels = new Transform[0];
         Vector3 park = new Vector3(7.5f, 0, -38.5f);
-        float parkYaw = 200, take, vis, dumpT, autoT, tilt, pitchV, roll, dumpTip, bob, beaconT, lastTip;
+        float parkYaw = 200, take, vis, dumpT, autoT, tilt, roll, dumpTip, beaconT, spin, lastTip, flyAcc;
         double dumpAcc;
         AudioHandle engine;
-        bool shown;
+        // starts true so the first Update hides a Dozer that isn't bought yet
+        bool shown = true, fed;
+        /// The frame USE got you out, so the same press doesn't also use whatever is in front of you.
+        public static int OutFrame = -1;
 
         void Awake() => I = this;
         void Start()
@@ -35,11 +38,11 @@ namespace LT
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             Rig();
             World.I.usables.Add(new Usable { t = transform, off = new Vector3(0, 1, 0), range = 3.4f,
-                                             prompt = () => driving || !gameObject.activeSelf ? null
-                                                                                               : "Drive the " + Name,
+                                             prompt = () => driving || !shown ? null
+                                                            : Harvester       ? "Drive the Harvester"
+                                                                              : "Drive the Dozer",
                                              use = Mount });
         }
-        public string Name => Harvester ? "Harvester" : "Dozer";
         void Rig()
         {
             var m = Harvester && harvesterModel ? harvesterModel : dozerModel;
@@ -150,7 +153,11 @@ namespace LT
         {
             if (!driving) return;
             driving = false;
+            OutFrame = Time.frameCount;
+            // out on the left, unless that's a wall: then the right, then behind
             var p = transform.TransformPoint(new Vector3(-1.4f, 0, 0));
+            if (Out(p.x, p.z) > 0) p = transform.TransformPoint(new Vector3(1.4f, 0, 0));
+            if (Out(p.x, p.z) > 0) p = transform.TransformPoint(new Vector3(0, 0, -2.2f));
             p.y = Player.Ground(p.x, p.z) + .1f;
             Player.I.Teleport(p);
             Player.I.yaw = yaw;
@@ -189,6 +196,13 @@ namespace LT
             {
                 wasHarvester = Harvester;
                 Rig();
+                // the engine loop belongs to the old machine: make a new one below
+                if (engine != null)
+                {
+                    if (engine.s) Destroy(engine.s);
+                    AudioHandle.All.Remove(engine);
+                    engine = null;
+                }
             }
             float dt = Mathf.Min(Time.deltaTime, .05f);
             if (dt <= 0) return;
@@ -200,7 +214,9 @@ namespace LT
             else
             {
                 speed = Mathf.MoveTowards(speed, 0, dt * 12);
-                Settle(dt);
+                // a climb you got out of halfway still finishes
+                if (hopT > 0) Hop(dt);
+                else Settle(dt);
             }
             Animate(dt);
             Dump(dt, g);
@@ -220,7 +236,7 @@ namespace LT
             speed = Mathf.MoveTowards(speed, want * (1 - pushing * .25f), dt * (Mathf.Abs(want) > Mathf.Abs(speed) ? 9 : 14));
             float turn = m.x * (70 + Mathf.Abs(speed) * 6) * dt * (speed < -.1f ? -1 : 1);
             if (Mathf.Abs(speed) < .2f) turn = m.x * 80 * dt;
-            yaw += turn;
+            yaw = Mathf.Repeat(yaw + turn, 360);
             Player.I.yaw += turn;
             var p = transform.position;
             var fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
@@ -253,7 +269,6 @@ namespace LT
                 {
                     winch += dt;
                     speed = 0;
-                    Player.I.ExtraShake = .006f;
                     if (winch > .45f)
                     {
                         winch = 0;
@@ -334,6 +349,7 @@ namespace LT
 
         void Push(float dt, Game g)
         {
+            g.FlowTick(); // every pushing frame, like the tools, so FLOW builds at the same rate at any frame rate
             take += dt;
             if (take < .07f) return;
             float t = take;
@@ -346,8 +362,6 @@ namespace LT
             var h = Pile.I.Take(BladePoint, g.St.F(Stat.DozerWidth), amt, true);
             if (h.count == 0) return;
             hopper.Add(h);
-            g.FlowTick();
-            g.S.Inc("pillar1");
             In.Rumble(.12f, .18f, .08f);
             vis += t * 40;
             int n = (int)vis;
@@ -366,6 +380,7 @@ namespace LT
             if (!gus || hopper.count <= 0)
             {
                 dumpTip = Mathf.MoveTowards(dumpTip, 0, dt * 2);
+                Unfeed(gus);
                 return;
             }
             var mouth = gus.mouth.position;
@@ -375,25 +390,37 @@ namespace LT
             {
                 dumpTip = Mathf.MoveTowards(dumpTip, 1, dt * 3);
                 gus.Feeding(true);
+                fed = true;
                 double rate = Cap / 2.2 * g.St[Stat.DumpSpeed] * g.Mult("shred");
                 dumpAcc += rate * dt;
-                if (dumpAcc < 1) return;
+                dumpT += dt;
+                // Gus chews every frame, weighted by the frame's share of a 60 fps frame, so his jaw keeps one rhythm at any
+                // frame rate. The money is paid in .07 s ticks like a hand deposit, so crit rolls and the flying money don't
+                // scale with frame rate either; w is how many 60 fps frames a tick stands for
+                gus.Chew((long)Math.Min(rate / 60, hopper.count), hopper.gold, false, dt * 60);
+                if (dumpAcc < 1 || dumpT < .07f) return;
+                float t = dumpT, w = t * 60;
+                dumpT = 0;
                 long n = (long)Math.Min(dumpAcc, hopper.count);
                 dumpAcc -= n;
                 var l = hopper.Take(Math.Max(1, n));
                 g.Shred(l, mouth, false, 1);
-                gus.Chew(l.count, l.gold);
-                Combo.Fed(dt * 2.5f);
-                Fly.Send(DumpFrom, .4f, gus.mouth, Vector3.zero,
-                         Mathf.Clamp((int)Mathf.Log(l.count + 1, 3), 1, 10), l.denom, l.gold, .5f, 1.2f, 1, 1);
+                Combo.Fed(t * 2.5f);
+                flyAcc += w * Mathf.Clamp((int)Mathf.Log(l.count / w + 1, 3), 1, 10);
+                int f = (int)flyAcc;
+                flyAcc -= f;
+                Fly.Send(DumpFrom, .4f, gus.mouth, Vector3.zero, f, l.denom, l.gold, .5f, 1.2f, 1, 1);
                 if (hopper.count <= 0)
                 {
                     g.S.Inc("dump");
                     Sfx.Play("dozer_dump");
-                    gus.Feeding(false);
+                    dumpAcc = 0;
+                    dumpT = 0;
+                    Unfeed(gus);
                 }
                 return;
             }
+            Unfeed(gus);
             dumpTip = Mathf.MoveTowards(dumpTip, 0, dt * 2);
             if (Full && g.St.Has(Stat.UAutoDump))
             {
@@ -407,6 +434,13 @@ namespace LT
                 StartCoroutine(Later(l, 1.1f));
                 g.S.Inc("dump");
             }
+        }
+        /// Only stop Gus eating if the Dozer was the one feeding him: the player may be feeding him by hand.
+        void Unfeed(Shredder gus)
+        {
+            if (!fed) return;
+            fed = false;
+            if (gus) gus.Feeding(false);
         }
         System.Collections.IEnumerator Later(Load l, float t)
         {
@@ -422,7 +456,7 @@ namespace LT
             if (reel) reel.Rotate(Vector3.right, (driving ? 220 + s * 60 : 30) * dt, Space.Self);
             if (blade) blade.localRotation = Quaternion.Euler(driving ? -4 : 6, 0, 0) * bladeRest;
             if (bin) bin.localRotation = Quaternion.Euler(-dumpTip * 48, 0, 0) * binRest;
-            trackV += speed * dt * .35f;
+            trackV = Mathf.Repeat(trackV + speed * dt * .35f, 1);
             foreach (var mt in tracks) mt.mainTextureOffset = new Vector2(0, trackV);
             CabView(driving);
             steerAng = Mathf.Lerp(steerAng, driving ? In.Move.x * -90 : 0, dt * 6);
@@ -430,11 +464,11 @@ namespace LT
             // the Harvester's chute swings toward Gus while it's dumping
             if (chute) chute.localRotation = Quaternion.Euler(0, Mathf.Sin(beaconT * .7f) * 8 + dumpTip * -55, 0) * chuteRest;
             beaconT += dt;
-            if (beacon) beacon.localRotation = Quaternion.Euler(0, beaconT * 360, 0);
+            spin = Mathf.Repeat(spin + dt * 360, 360);
+            if (beacon) beacon.localRotation = Quaternion.Euler(0, spin, 0);
             if (driving)
             {
-                bob += dt * (8 + s);
-                Player.I.ExtraShake = s > .5f ? .004f + s * .0015f : 0;
+                Player.I.ExtraShake = winch > 0 ? .006f : s > .5f ? .004f + s * .0015f : 0;
             }
             else if (Player.I) Player.I.ExtraShake = 0;
         }

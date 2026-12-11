@@ -139,10 +139,10 @@ namespace LT
             {
                 double cash = j.reward * g.St[Stat.ContractPay];
                 g.Bonus(cash);
-                g.S.GainNotes(j.notes);
+                double nn = g.S.GainNotes(j.notes);
                 g.S.Inc("contract");
                 Sfx.Play("contract_done");
-                string pay = $"+{Num.Money(cash)}  +{j.notes} Clean Note" + (j.notes > 1 ? "s" : "");
+                string pay = $"+{Num.Money(cash)}  +{nn} Clean Note" + (nn > 1 ? "s" : "");
                 // a job lands every couple of minutes: the big banner for the first ten, then a toast
                 if (g.S.Get("contract") <= 10) Game.Big("JOB DONE!", pay);
                 else Game.Notify(j.icon, "JOB DONE", pay);

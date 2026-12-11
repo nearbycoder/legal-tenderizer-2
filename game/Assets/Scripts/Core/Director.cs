@@ -25,7 +25,6 @@ namespace LT
         TaskDef[] T;
         public static event Action<Color, float> OnFlash;
         public static void Flash(Color c, float t) => OnFlash?.Invoke(c, t);
-        public static bool SkipMenu;
         /// Dev and test runs may start a fresh game in any wing.
         public static bool DevWing;
         Transform nickel;
@@ -45,7 +44,7 @@ namespace LT
             nickel = World.I.nickel;
             paws = nickel.GetComponent<Raccoon>();
             np = home = nickel.position;
-            if (!SkipMenu && !AutoBegin)
+            if (!AutoBegin)
             {
                 np = new Vector3(1.75f, 0, -34.6f);
                 sign = GameObject.Find("Sign_Trust");
@@ -53,7 +52,6 @@ namespace LT
             }
             T = Story.Tasks(Wing.Index, this);
             Ui.HudHidden = false;
-            LT.Ending.Override = null;
             chestBeam = null;
             if (AutoBegin)
             {
@@ -61,19 +59,17 @@ namespace LT
                 Begin(true);
                 return;
             }
-            if (!SkipMenu)
-            {
-                Ui.I.Open("menu");
-                Sfx.Music = "menu";
-                Player.I.enabled = false;
-                ViewModel.I.gameObject.SetActive(false);
-            }
+            Ui.I.Open("menu");
+            Sfx.Music = "menu";
+            Player.I.enabled = false;
+            ViewModel.I.gameObject.SetActive(false);
         }
         public void Begin(bool load)
         {
             var g = Game.I;
             Ui.I.Open(null);
             bool ok = load && g.LoadGame();
+            if (Game.Switching) return; // the save is in another wing, and LoadGame is taking us there
             if (!load) Game.WipeSave();
             if (!ok && Wing.Index != 0 && !DevWing)
             {
@@ -99,7 +95,7 @@ namespace LT
             Flash(Color.black, 1.2f);
             formSeen = (int)g.St[Stat.GusForm];
             if (!ok || g.arrived)
-                StartCoroutine(Arrive(Wing.Index, !ok));
+                StartCoroutine(Arrive(Wing.Index));
             else
             {
                 Game.Say(Wing.Index == 0 ? "Back again? Gus missed you. I also missed you. A normal amount."
@@ -107,6 +103,8 @@ namespace LT
                 if (g.AwaySecs > 60 && CrewWorks.I) StartCoroutine(Away(g.AwaySecs));
             }
         }
+        /// The night shift for a phone or tab that slept rather than closed (Game.Woke).
+        public void PayAway(double secs) => StartCoroutine(Away(secs));
         IEnumerator Away(double secs)
         {
             yield return new WaitForSeconds(2.5f);
@@ -120,7 +118,7 @@ namespace LT
             Game.Say("The crew kept at it while you were gone. Gus is in a food coma. A rich one.", 5, "penny");
         }
         /// Title card, then the wing's opening scene.
-        IEnumerator Arrive(int w, bool fresh)
+        IEnumerator Arrive(int w)
         {
             Busy = true;
             Ui.HudHidden = true;
@@ -152,13 +150,16 @@ namespace LT
         }
 
         GameObject chestBeam;
+        static readonly int PlayerId = Shader.PropertyToID("_LT_Player");
+        static readonly string[] MidKey = { "mid0", "mid1", "mid2", "mid3", "mid4" },
+                                 LiftKey = { "lift0", "lift1", "lift2", "lift3", "lift4" };
         void Update()
         {
             var g = Game.I;
             float dt = Time.deltaTime;
             var pl = Player.I;
             if (nickel) nickel.position = np;
-            Shader.SetGlobalVector("_LT_Player", pl.transform.position);
+            Shader.SetGlobalVector(PlayerId, pl.transform.position);
             if (!g.playing)
             {
                 float a = Time.unscaledTime * .12f;
@@ -206,7 +207,7 @@ namespace LT
         }
 
         // ---------------- the wing's big moments ----------------
-        bool liftTold, finaleRun;
+        bool finaleRun;
         void Beats(Game g, float dt)
         {
             var s = g.S;
@@ -221,16 +222,16 @@ namespace LT
             formSeen = form;
             float cl = Story.Cleared;
             // halfway through, a word from the crew (never over the top of a sweep)
-            if (cl >= .5f && s.Get("mid" + Wing.Index) == 0 && !Heat.On)
+            if (cl >= .5f && s.Get(MidKey[Wing.Index]) == 0 && !Heat.On)
             {
-                s.Inc("mid" + Wing.Index);
+                s.Inc(MidKey[Wing.Index]);
                 StartCoroutine(Scene(Story.Mid(Wing.Index)));
                 return;
             }
             // the lift opens near the end of a wing
-            if (Wing.Index < 4 && cl >= Story.LiftAt && s.Get("lift" + Wing.Index) == 0)
+            if (Wing.Index < 4 && cl >= Story.LiftAt && s.Get(LiftKey[Wing.Index]) == 0)
             {
-                s.Inc("lift" + Wing.Index);
+                s.Inc(LiftKey[Wing.Index]);
                 StartCoroutine(Scene(Story.LiftOpen(Wing.Index)));
                 Sfx.Play("wing_clear");
                 Sfx.Play("wing_open", .8f);
@@ -255,7 +256,7 @@ namespace LT
                 Sfx.Play(Wing.Index >= 3 ? "audit_beep" : "notify", .6f);
             }
         }
-        public bool LiftReady => Wing.Index < 4 && Game.I.S.Get("lift" + Wing.Index) > 0;
+        public bool LiftReady => Wing.Index < 4 && Game.I.S.Get(LiftKey[Wing.Index]) > 0;
         IEnumerator Scene((string, string)[] lines)
         {
             if (lines.Length == 0) yield break;
@@ -292,22 +293,25 @@ namespace LT
             Ui.HudHidden = true;
             float cl = Story.Cleared;
             int notes = new[] { 10, 25, 50, 90 }[w] + (cl >= .999f ? new[] { 5, 12, 25, 45 }[w] : 0);
-            if (cl >= .999f) g.S.Inc("wingclear" + w);
-            g.S.Inc("wingdone" + w);
-            g.S.GainNotes(notes);
             yield return Ui.I.Dialogue(Story.Leave(w));
             Sfx.Play("lift_start");
             var loop = Sfx.Loop("lift_loop");
-            loop.Set(.8f, 1);
-            Game.Big("+" + notes + " CLEAN NOTES", "Old Dime's waiting at the bottom");
+            // a caption, not a banner: the HUD is hidden for the ride, and the scene load clears it
+            Ui.I.Caption("+" + Math.Max(1, Math.Round(notes * g.St[Stat.NotesGain])) + " CLEAN NOTES", "Old Dime's waiting at the bottom");
             for (float u = 0; u < 1; u += Time.deltaTime / 2.5f)
             {
                 Ui.I.Fade(u, Color.black);
                 Player.I.Shake(.15f);
+                // the hum follows its volume every frame (Sfx keeps it quiet while paused), and dies away before the scene changes
+                if (Time.timeScale > 0) loop.Set(u < .8f ? .8f : 0, 1);
                 yield return null;
             }
             Ui.I.Fade(1, Color.black);
             loop.Set(0, 1);
+            // paid together with the wing change and the save, so a quit mid-ride can't pay twice
+            if (cl >= .999f) g.S.Inc("wingclear" + w);
+            g.S.Inc("wingdone" + w);
+            g.S.GainNotes(notes);
             g.S.wing = w + 1;
             g.S.freshWing = true;
             g.Save();
@@ -325,7 +329,5 @@ namespace LT
             Busy = false;
             LT.Ending.I.Play();
         }
-        public void Ending() => LT.Ending.I.Play();
-        public void MoveNickel(Vector3 p) => np = p;
     }
 }

@@ -6,7 +6,8 @@ namespace LT
 {
     /// Self-test for built players: `-lt-smoke <folder>` runs through the main stages, saves screenshots and frame times, then
     /// quits.
-    /// Add `-lt-phone` for the phone's graphics settings, `-size WxH`, or `-lt-hold hands` to keep drawing one view for Apple's
+    /// Add `-lt-phone` for the phone's graphics settings, `-graphics Ultra` for a desktop level, `-size WxH` (with -batchmode, which
+    /// draws the pictures at that size), or `-lt-hold hands` to keep drawing one view for Apple's
     /// graphics profiler.
     /// `-lt-bot <logfile>` plays a whole run at high speed and logs the pacing.
     [DefaultExecutionOrder(10000)]
@@ -14,7 +15,7 @@ namespace LT
     {
         public static bool On;
         static string dir, bot, hold;
-        int held;
+        int held, shotW = 1600, shotH = 900;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -44,7 +45,7 @@ namespace LT
                 if (++held > 60) Application.Quit();
                 return;
             }
-            Shot.Take(pending);
+            Shot.Take(pending, shotW, shotH);
             File.AppendAllText(
                 Path.Combine(dir, "smoke.txt"),
                 $"{Path.GetFileNameWithoutExtension(pending)}: {Shot.Cost(Bench.W, Bench.H):0.00} ms to draw at {Bench.W}x{Bench.H}\n");
@@ -59,17 +60,26 @@ namespace LT
             if (size > 0)
             {
                 var wh = args[size + 1].Split('x');
-                Bench.W = int.Parse(wh[0]);
-                Bench.H = int.Parse(wh[1]);
+                shotW = Bench.W = int.Parse(wh[0]);
+                shotH = Bench.H = int.Parse(wh[1]);
             }
+            if (bot == null) Directory.CreateDirectory(dir);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             yield return new WaitForSecondsRealtime(3);
+            // -graphics Ultra: test a level without touching the one the player picked
+            int gfx = System.Array.IndexOf(args, "-graphics");
+            if (gfx > 0 && gfx + 1 < args.Length)
+            {
+                Gfx.Pick(args[gfx + 1]);
+                QualitySettings.vSyncCount = 0; // each level carries its own v-sync setting
+            }
             if (bot == null)
             {
                 if (Application.isBatchMode)
                 {
-                    Shot.UiOn();
+                    Shot.UiOn(shotW, shotH);
+                    Player.I.cam.aspect = shotW / (float)shotH; // the pile is culled for the pictures' shape, not the window's
                     yield return new WaitForSecondsRealtime(.5f);
                 }
                 yield return Snap("menu");
@@ -110,6 +120,8 @@ namespace LT
             Director.I.Busy = false;
             In.Scene = false;
             Ui.HudHidden = false;
+            Ui.I.Title(null); // the wing's title card, which the stopped arrival would have taken down
+            Ui.I.Caption(null, null);
             Player.I.Teleport(new Vector3(0, 1, -26));
             Player.I.yaw = 12;
             Player.I.pitch = 16;
@@ -119,6 +131,11 @@ namespace LT
                 for (int i = 0; i < u.max && u.TimeAt(i) < 112; i++) Game.I.S.up[u.index]++;
             Game.I.S.Recalc();
             Game.Dirty();
+            // Gus changes shape: his scene starts (he keeps the new look), then it is stopped and the view put back
+            for (int f = 0; f < 30 && !Director.I.Busy; f++) yield return null;
+            Quiet();
+            Player.I.yaw = 12;
+            Player.I.pitch = 16;
             Director.I.task = 15;
             yield return new WaitForSecondsRealtime(1);
             In.bSlot = 3;
@@ -157,9 +174,19 @@ namespace LT
             }
             Application.Quit();
         }
+        /// Stops any scene and its talk, so nothing covers the picture.
+        static void Quiet()
+        {
+            Director.I.StopAllCoroutines();
+            Ui.I.StopAllCoroutines();
+            Ui.I.EndDialogue();
+            Director.I.Busy = false;
+        }
         IEnumerator Snap(string n)
         {
             if (hold != null && hold != n) yield break;
+            Quiet();
+            if (Player.I.enabled) Ui.HudHidden = false;
             float t = 0, worst = 0;
             int c = 0;
             while (t < 1.2f)
@@ -171,7 +198,8 @@ namespace LT
             }
             File.AppendAllText(
                 Path.Combine(dir, "smoke.txt"),
-                $"{n}: {c / t:0} fps, worst frame {worst * 1000:0.0} ms, {Screen.width}x{Screen.height}, focus {Application.isFocused}\n");
+                $"{n}: {c / t:0} fps, worst frame {worst * 1000:0.0} ms, {Screen.width}x{Screen.height}, focus {Application.isFocused}, " +
+                $"graphics {Gfx.Describe()}\n");
             if (Application.isBatchMode)
                 pending = Path.Combine(dir, "smoke_" + n + ".png");
             else

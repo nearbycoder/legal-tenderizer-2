@@ -39,10 +39,9 @@ Shader "LT/Prop"
             #pragma vertex V
             #pragma fragment F
             #pragma multi_compile_instancing
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
@@ -50,6 +49,7 @@ Shader "LT/Prop"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "LTLighting.hlsl"
             TEXTURE2D(_Bump); SAMPLER(sampler_Bump); TEXTURE2D(_LT_Grunge); SAMPLER(sampler_LT_Grunge); TEXTURE2D_FLOAT(_PileAO); SAMPLER(sampler_PileAO);
+            float _LT_NoBump; // 1 on Low and phones, which leave out the fine bumps (Gfx.Look)
             struct Vy { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 c : COLOR; float3 lp : TEXCOORD2; float3 ln : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Vy V(A v)
             {
@@ -64,7 +64,7 @@ Shader "LT/Prop"
                 // gradients are taken once up front and every sample uses them
                 half3 w = pow(abs(tn), 5); w = max(w / (w.x + w.y + w.z) - .02, 0); w /= (w.x + w.y + w.z);
                 float3 dx = ddx(p), dy = ddy(p);
-                half4 g = 0; half3 d = 0; bool bump = _BumpAmt > 0;
+                half4 g = 0; half3 d = 0; bool bump = _BumpAmt > 0 && _LT_NoBump < .5;
                 float2 ux = p.zy + i.c.b * 3.7, uy = p.xz + i.c.b * 1.3, uz = p.xy + i.c.b * 2.1;
                 UNITY_BRANCH if (w.x > 0)
                 {
@@ -81,7 +81,11 @@ Shader "LT/Prop"
                     g += SAMPLE_TEXTURE2D_GRAD(_LT_Grunge, sampler_LT_Grunge, p.xy * .31, dx.xy * .31, dy.xy * .31) * w.z;
                     if (bump) { half3 b = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_Bump, sampler_Bump, uz, dx.xy, dy.xy), _BumpAmt); d += half3(b.x, b.y, 0) * w.z; }
                 }
-                if (bump) { if (loc) d = TransformObjectToWorldDir(d, false); n = normalize(n + d); }
+                if (bump)
+                {   // the tiling works in scaled units, so the offset turns with the object but doesn't scale with it
+                    if (loc) { float3 s = float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22)); d = TransformObjectToWorldDir(d / max(s, 1e-4), false); }
+                    n = normalize(n + d);
+                }
                 half vao = i.c.r, wear = saturate(i.c.g * 1.4 - .08) * _Wear;
                 half3 c = _Color.rgb * (1 + (i.c.b - .5) * _Vary * 2) * lerp(1, lerp(.62, 1.22, g.r) * lerp(.92, 1.06, g.g), _Grunge) * lerp(1, g.a, _Grunge * .7);
                 half wm = saturate(wear * smoothstep(.25, .75, g.r * .6 + g.g * .5 + wear * .25)); c = lerp(c, _WearColor.rgb, wm * .75);
@@ -92,7 +96,7 @@ Shader "LT/Prop"
                     float above = i.ws.y - a.r; half near = exp(-max(0, above) * .42) * a.b * (inside > 0 ? 1 : saturate(1 + (i.ws.z + 32.0) * .25)); gi += half3(.10, .33, .045) * near * (1 - n.y * .55);
                     big = lerp(1, smoothstep(-.12, .75, above), .62 * a.b * inside * saturate(1 - abs(n.y)));
                 }
-                half ao = vao * big; gi *= lerp(.55 + .45 * ao, 1, 0);
+                half ao = vao * big; gi *= .55 + .45 * ao;
                 half4 o = LTShade(i.ws, i.cs, n, c, saturate(_Metallic), sm, ao, _Emission.rgb, gi, 0);
                 o.rgb = lerp(o.rgb, half3(1, 1, 1), _Flash); return o;
             }

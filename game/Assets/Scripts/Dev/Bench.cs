@@ -16,20 +16,26 @@ namespace LT
             var data = cam.GetUniversalAdditionalCameraData();
             var rp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
-            var props = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            // Rooms switches off the renderers it joins into bigger meshes
+            var props = System.Array.FindAll(Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None), x => x.enabled);
             var s = new StringBuilder($"--- {title}\n");
             float T() => Shot.Cost(W, H, 60);
             void Line(string n, float ms) => s.AppendLine($"{ms,7:0.00}  {n}");
 
             var aa = data.antialiasing;
             float full = rp.renderScale;
+            T(); // the first measure runs slow while the chip speeds up, so every saving is taken against the second
             Line($"everything, {W}x{H} at {full:0.##}, {aa}", T());
             data.renderPostProcessing = false;
             Line("no post effects", T());
             data.renderPostProcessing = true;
+            // STP smooths edges over several frames whatever the camera asks for, so the upscaler goes too
+            var up = rp.upscalingFilter;
+            rp.upscalingFilter = UpscalingFilterSelection.Linear;
             data.antialiasing = AntialiasingMode.None;
-            Line("no anti-aliasing", T());
+            Line($"no anti-aliasing or {up} upscaling", T());
             data.antialiasing = aa;
+            rp.upscalingFilter = up;
             var heap = Object.FindFirstObjectByType<PileRenderer>();
             void Money(string pass, bool on)
             {
@@ -61,10 +67,10 @@ namespace LT
             data.renderShadows = false;
             Line("no shadows", T());
             data.renderShadows = true;
-            foreach (var l in lights)
-                if (l.type != LightType.Directional) l.enabled = false;
+            var lit = System.Array.FindAll(lights, l => l.enabled && l.type != LightType.Directional);
+            foreach (var l in lit) l.enabled = false;
             Line("no lamps", T());
-            foreach (var l in lights) l.enabled = true;
+            foreach (var l in lit) l.enabled = true;
             foreach (var r in props) r.forceRenderingOff = true;
             Line("no props or rooms", T());
             foreach (var r in props) r.forceRenderingOff = false;

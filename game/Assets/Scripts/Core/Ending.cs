@@ -3,17 +3,12 @@ using UnityEngine;
 
 namespace LT
 {
-    /// The finale: key, door, light, mugshot, cell, timelapse.
+    /// The finale: last words and the timelapse.
     public class Ending : MonoBehaviour
     {
         public static Ending I;
         public Transform door, mugStage, cellStage;
-        public Material glowMat;
-        Transform leaf, wheel, key;
-        public static string Override;
-        bool opened;
-        Usable use;
-        GameObject beam;
+        Transform leaf, wheel;
         void Awake()
         {
             I = this;
@@ -26,8 +21,6 @@ namespace LT
             mugStage.gameObject.SetActive(false);
             cellStage.gameObject.SetActive(false);
         }
-        static readonly string[] Orders = { "One point eight billion counts of littering.", "Turn to the side.",
-                                            "Do not smile. Why are you smiling?" };
         static WaitForSeconds W(float t) => new WaitForSeconds(t);
         public void Play() => StartCoroutine(Run());
         IEnumerator Run()
@@ -48,6 +41,7 @@ namespace LT
                 yield return W(.35f);
             }
             g.S.Inc("ending");
+            g.S.Inc("wingclear" + Wing.Index);
             yield return W(1.5f);
             In.Scene = false;
             yield return ui.Dialogue(("gus_happy", "...Gus ate the receipt."),
@@ -74,7 +68,7 @@ namespace LT
                 cam.transform.position = new Vector3(Mathf.Sin(an) * 30, 12.5f, -30);
                 cam.transform.rotation = Quaternion.LookRotation(new Vector3(0, -9, 2) - cam.transform.position);
                 ui.Fade(Mathf.Clamp01(1 - u * 14), Color.black);
-                ui.Caption(Num.Full(n), Num.Time(g.S.played * Timelapse.I.when), true);
+                ui.Caption(Num.Full(n), Num.Time(Timelapse.I.From + (g.S.played - Timelapse.I.From) * Timelapse.I.when), true);
                 yield return null;
             }
             ui.Caption(null, null);
@@ -93,30 +87,6 @@ namespace LT
                 yield return null;
             }
             Ui.I.Fade(b, c);
-        }
-        void Cut(Transform s, Vector3 p, Vector3 at, float fov)
-        {
-            s.gameObject.SetActive(true);
-            var c = Player.I.cam;
-            c.transform.position = s.TransformPoint(p);
-            c.transform.rotation = Quaternion.LookRotation(s.TransformPoint(at) - c.transform.position);
-            c.fieldOfView = fov;
-            Player.Cut(c);
-        }
-        void Dress(Transform s)
-        {
-            var h = System.Array.Find(Content.Hats, x => x.id == Game.I.S.hat);
-            if (h?.mesh == null) return;
-            foreach (Transform c in s)
-                if (c.name == "Mug_Player")
-                    foreach (Transform t in World.I.hatsPrefab.GetComponentsInChildren<Transform>(true))
-                        if (t.name == h.mesh)
-                        {
-                            var o = Instantiate(t.gameObject, c);
-                            o.transform.localPosition = new Vector3(0, 1.205f, 0);
-                            o.transform.localRotation = t.rotation;
-                            return;
-                        }
         }
     }
 }

@@ -21,8 +21,10 @@ namespace LT
         static float secs = 3;
         static bool breakdown;
         /// -ab "Ultra,Ultra@0.7,High/FSR": every view is measured under each of these in turn, back and forth, so anything
-        /// else running on the machine weighs on all of them alike. A choice is a level, then @size, then /filter.
+        /// else running on the machine weighs on all of them alike. A choice is a level, then @size, then /filter, then
+        /// +antialiasing, then ~knobs (see Knob). -abshots also keeps a screenshot of every view under every choice.
         static string[] ab;
+        static bool abShots;
         /// -passes: after each view, the render passes that took the graphics chip longest, from the profiler's GPU timers.
         static bool passes;
         List<(string name, UnityEngine.Profiling.Recorder rec)> recs;
@@ -81,6 +83,7 @@ namespace LT
             tier = Arg("-graphics");
             breakdown = Array.IndexOf(Cli.Args, "-breakdown") >= 0;
             if (Arg("-ab") is string abs) ab = abs.Split(',');
+            abShots = Array.IndexOf(Cli.Args, "-abshots") >= 0;
             passes = Array.IndexOf(Cli.Args, "-passes") >= 0;
             Directory.CreateDirectory(dir);
             Application.runInBackground = true;
@@ -101,7 +104,6 @@ namespace LT
             if (manual || dir == null) yield break;
             AudioListener.volume = 0;
             yield return new WaitForSecondsRealtime(2);
-            string was = Gfx.Choice;
             if (tier != null) Gfx.Pick(tier);
             // experiments: -scale 0.7 draws the current level at that size, -upscale FSR|STP|Linear swaps the filter
             if (Arg("-scale") is string sc && Gfx.Level >= 0)
@@ -117,8 +119,6 @@ namespace LT
             if (ab != null)
             {
                 yield return Compare();
-                PlayerPrefs.SetString("gfx", was);
-                PlayerPrefs.Save();
                 Application.Quit();
                 yield break;
             }
@@ -147,8 +147,6 @@ namespace LT
                 }
             }
             if (all.Count > 0) Log($"slowest view {all.Min():0} fps, average {all.Average():0} fps");
-            PlayerPrefs.SetString("gfx", was);
-            PlayerPrefs.Save();
             Application.Quit();
         }
 
@@ -160,6 +158,7 @@ namespace LT
         public static string Stage(int wing, string view)
         {
             Running = true;
+            Game.NoSave = true; // Enter wipes the save; the next play reloads the scripts and saves again
             var me = FindFirstObjectByType<Perf>();
             if (!me)
             {
@@ -211,9 +210,68 @@ namespace LT
         readonly Dictionary<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, UnityEngine.Rendering.Universal.UpscalingFilterSelection> filters0 =
             new Dictionary<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, UnityEngine.Rendering.Universal.UpscalingFilterSelection>();
         UnityEngine.Rendering.Universal.AntialiasingMode? aa0;
+        // Knobs, after a choice's level: "Ultra~ao.AfterOpaque=True~ao.Source=Depth~bloom.downscale=Quarter~rp.shadowCascadeCount=3".
+        // ao.<field> sets the SSAO feature's settings, bloom.<parameter> the Bloom in every volume, rp.<property> the current
+        // pipeline asset and cam.<property> the camera's URP data. Each one is put back before the next choice.
+        readonly List<Action> undo = new List<Action>();
+        void Knob(string k)
+        {
+            int eq = k.IndexOf('='), dot = k.IndexOf('.');
+            if (eq < dot || dot < 0) { Log("bad knob " + k); return; }
+            string scope = k.Substring(0, dot), n = k.Substring(dot + 1, eq - dot - 1), val = k.Substring(eq + 1);
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                                                     System.Reflection.BindingFlags.NonPublic;
+            object Parse(Type t) => t.IsEnum ? Enum.Parse(t, val) : Convert.ChangeType(val, t, Inv);
+            void Set(object o, string name)
+            {
+                var t = o.GetType();
+                if (t.GetProperty(name, F) is System.Reflection.PropertyInfo p && p.CanWrite)
+                {
+                    var was = p.GetValue(o);
+                    p.SetValue(o, Parse(p.PropertyType));
+                    undo.Add(() => p.SetValue(o, was));
+                    return;
+                }
+                var f = t.GetField(name, F) ?? t.GetField("m_" + char.ToUpperInvariant(name[0]) + name.Substring(1), F);
+                if (f == null) { Log("no knob " + k); return; }
+                var old = f.GetValue(o);
+                f.SetValue(o, Parse(f.FieldType));
+                undo.Add(() => f.SetValue(o, old));
+            }
+            var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if (scope == "rp") Set(rp, n);
+            else if (scope == "cam") Set(Player.I.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(), n);
+            else if (scope == "ao")
+            {
+                foreach (var data in rp.rendererDataList)
+                    if (data)
+                        foreach (var f in data.rendererFeatures)
+                            if (f is UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion)
+                                Set(f.GetType().GetField("m_Settings", F).GetValue(f), n);
+            }
+            else if (scope == "bloom")
+            {
+                foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                    if ((v.HasInstantiatedProfile() ? v.profile : v.sharedProfile) is UnityEngine.Rendering.VolumeProfile vpf &&
+                        vpf.TryGet(out UnityEngine.Rendering.Universal.Bloom b) &&
+                        typeof(UnityEngine.Rendering.Universal.Bloom).GetField(n)?.GetValue(b) is UnityEngine.Rendering.VolumeParameter vp)
+                    {
+                        var pv = vp.GetType().GetProperty("value");
+                        object was = pv.GetValue(vp);
+                        bool on = vp.overrideState;
+                        pv.SetValue(vp, Parse(pv.PropertyType));
+                        vp.overrideState = true;
+                        undo.Add(() => { pv.SetValue(vp, was); vp.overrideState = on; });
+                    }
+            }
+            else Log("bad knob " + k);
+        }
         void Use(string c)
         {
-            string lv = c, f = null, aa = null;
+            for (int u = undo.Count - 1; u >= 0; u--) undo[u]();
+            undo.Clear();
+            var knobs = c.Split('~');
+            string lv = knobs[0], f = null, aa = null;
             float sc = -1;
             var cd = Player.I ? Player.I.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() : null;
             if (cd && aa0 == null) aa0 = cd.antialiasing;
@@ -234,13 +292,18 @@ namespace LT
             if (f != null && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset ua)
                 ua.upscalingFilter = (UnityEngine.Rendering.Universal.UpscalingFilterSelection)Enum.Parse(
                     typeof(UnityEngine.Rendering.Universal.UpscalingFilterSelection), f);
+            for (int k = 1; k < knobs.Length; k++) Knob(knobs[k]);
         }
+        /// A choice too long for a column goes by its letter.
+        static string Name(string c, int k) => c.Length <= 20 ? c : ((char)('A' + k)).ToString();
         IEnumerator Compare()
         {
             sizes0 = (float[])Gfx.Sizes.Clone();
             for (int q = 0; q < QualitySettings.count; q++)
                 if (QualitySettings.GetRenderPipelineAssetAt(q) is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset a) filters0[a] = a.upscalingFilter;
-            Log("view    " + string.Join("", ab.Select(c => $"{c,-22}")) + "   (fps / 1% low / gpu ms, average of two passes)");
+            for (int k = 0; k < ab.Length; k++)
+                if (ab[k].Length > 20) Log($"{Name(ab[k], k)} = {ab[k]}");
+            Log("view    " + string.Join("", ab.Select((c, k) => $"{Name(c, k),-22}")) + "   (fps / 1% low / gpu ms, average of two passes)");
             var sum = new double[ab.Length];
             int views = 0;
             foreach (int w in wings)
@@ -262,6 +325,14 @@ namespace LT
                             yield return Sample(r);
                             acc[k].fps += r.fps / 2; acc[k].low += r.low / 2; acc[k].gpu += r.gpu / 2;
                         }
+                    if (abShots)
+                        for (int k = 0; k < ab.Length; k++)
+                        {
+                            Use(ab[k]);
+                            yield return new WaitForSecondsRealtime(.6f); // the temporal upscaler settles on the new picture
+                            ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"w{w + 1}_{v.name}_{(char)('A' + k)}.png"));
+                            yield return null;
+                        }
                     StopCoroutine(go);
                     In.bFire = In.bAlt = false;
                     views++;
@@ -273,6 +344,8 @@ namespace LT
                 }
             }
             Log("mean     " + string.Join("", sum.Select(x => $"{x / Mathf.Max(1, views),5:0}                 ")));
+            for (int u = undo.Count - 1; u >= 0; u--) undo[u]();
+            undo.Clear();
             Array.Copy(sizes0, Gfx.Sizes, sizes0.Length);
             foreach (var kv in filters0) kv.Key.upscalingFilter = kv.Value;
         }

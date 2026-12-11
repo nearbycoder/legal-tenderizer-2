@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace LT
@@ -41,6 +42,8 @@ namespace LT
             left.Add(p.Remaining);
         }
         public float when;
+        /// Play time of the first snapshot, give or take a gap.
+        public double From => System.Math.Max(0, next - gap * snaps.Count);
         float[] pace;
         /// Frame position for playback time t: mostly even progress through the money, a little real time, so the slow opening
         /// doesn't hog the reel.
@@ -85,19 +88,34 @@ namespace LT
             return (long)Mathf.Lerp(left[i], left[i + 1], f);
         }
         string F => Path.Combine(Game.Dir, "lapse.bin");
+        int saved = -1; // snapshots already in the file, written with savedGap
+        double savedGap;
+        /// Adds the snapshots taken since the last save to the file. Only thinning, which renumbers them all, rewrites it.
         public void Save()
         {
-            using var w = new BinaryWriter(File.Create(F));
-            w.Write(gap);
-            w.Write(next);
-            w.Write(snaps.Count);
-            for (int i = 0; i < snaps.Count; i++)
+            const long Rec = 8 + H * H * 2;
+            int from = saved < 0 || gap != savedGap || saved > snaps.Count ? 0 : saved;
+            var fi = new FileInfo(F);
+            if (!fi.Exists || fi.Length < 20 + from * Rec) from = 0;
+            using var f = new FileStream(F, from == 0 ? FileMode.Create : FileMode.Open);
+            using var w = new BinaryWriter(f);
+            void Head(int n)
+            {
+                f.Position = 0;
+                w.Write(gap);
+                w.Write(next);
+                w.Write(n);
+            }
+            if (from == 0) Head(0); // cut short, a save leaves an empty reel rather than a broken one
+            f.Position = 20 + from * Rec;
+            for (int i = from; i < snaps.Count; i++)
             {
                 w.Write(left[i]);
-                var b = new byte[H * H * 2];
-                System.Buffer.BlockCopy(snaps[i], 0, b, 0, b.Length);
-                w.Write(b);
+                w.Write(MemoryMarshal.AsBytes(new System.Span<ushort>(snaps[i])));
             }
+            Head(snaps.Count); // last, so the count never runs ahead of what is written
+            saved = snaps.Count;
+            savedGap = gap;
         }
         public void Load()
         {
@@ -117,6 +135,8 @@ namespace LT
                     System.Buffer.BlockCopy(b, 0, s, 0, b.Length);
                     snaps.Add(s);
                 }
+                saved = n;
+                savedGap = gap;
             }
             catch
             {

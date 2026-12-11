@@ -12,7 +12,8 @@ using Random = UnityEngine.Random;
 
 namespace LT
 {
-    /// Films the trailer: `-lt-film <folder> [-only S01,S02] [-draft]`. The shots are in Film.Shots.cs.
+    /// Films the trailer: `-lt-film <folder> -sequel [-only T01,L2] [-draft]`. The sequel's shots are in Film.Sequel.cs;
+    /// without -sequel it films the first game's shot list in Film.Shots.cs.
     /// Time is slowed down so that several moments are drawn and averaged into every frame, which gives real motion blur.
     /// Each clip comes with a list of the sounds the game made, so the mix can put them back in time with the picture.
     [DefaultExecutionOrder(10002)]
@@ -42,6 +43,7 @@ namespace LT
         Texture2D back;
         Process ffmpeg;
         DepthOfField focus;
+        Volume focusVol; // the scene takes the volume with it when it unloads; the profile it made outlives it
         Camera cam;
         class Stage : MonoBehaviour
         {
@@ -107,7 +109,7 @@ namespace LT
                 yield break;
             }
             cam = Player.I.cam;
-            var vol = new GameObject("Film focus").AddComponent<Volume>();
+            var vol = focusVol = new GameObject("Film focus").AddComponent<Volume>();
             vol.isGlobal = true;
             vol.priority = 100;
             focus = vol.profile.Add<DepthOfField>();
@@ -221,6 +223,7 @@ namespace LT
             if (!focus) return;
             if (rolling || clock < 0)
             {
+                cam.aspect = wide / (float)high; // from the settling moment on, so the pile is culled for the film's shape
                 if (keys.Count > 0) Pose();
                 if (follow != null)
                 {
@@ -237,7 +240,6 @@ namespace LT
             if (k >= open) return;
             var was = cam.targetTexture;
             cam.targetTexture = rt;
-            cam.aspect = wide / (float)high;
             cam.Render();
             cam.targetTexture = was;
             add.SetFloat("_K", 1f / open);

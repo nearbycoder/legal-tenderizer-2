@@ -19,7 +19,7 @@ namespace LT
             Add(Cat.Dozer, "treads", "Grippy Treads", "footprints", 66, 96, 5, "gears", "Bite into the pile harder.",
                 M(DozerRate, 1.039));
             Add(Cat.Dozer, "nitro", "NITRO", "flame", 76, 76, 1, "treads",
-                "Signature move. Press [SIG] while driving: twice as fast, twice as hungry.", Un(UNitro));
+                "Signature move. Press [SIG] while driving: much faster, twice as hungry.", Un(UNitro));
             Add(Cat.Dozer, "nos", "Bigger Bottle", "flask", 77, 110, 4, "nitro", "NITRO hits harder.", P(NitroPower, .06));
             Add(Cat.Dozer, "nitrocd", "Quick Refill", "arrow-clockwise", 78, 110, 4, "nitro", "NITRO recharges sooner.",
                 M(NitroCd, .94));
@@ -82,7 +82,7 @@ namespace LT
             Add(Cat.Claw, "winch", "Faster Winch", "arrow-fat-up", 143, 180, 5, "claw", "Up and down quicker.",
                 P(ClawSpeed, 0.042));
             Add(Cat.Claw, "jackpot", "JACKPOT", "star", 158, 158, 1, "grip2",
-                "Signature move. Press [SIG] with the remote: the next drop takes five times more.", Un(UJackpot));
+                "Signature move. Press [SIG] with the remote: the next drop takes four times as much.", Un(UJackpot));
             Add(Cat.Claw, "prize", "Loaded Prize", "gift", 159, 195, 4, "jackpot", "JACKPOT grabs even more.",
                 P(JackpotSize, .08));
             Add(Cat.Claw, "freeplay", "Free Play", "coin", 160, 195, 4, "jackpot", "JACKPOT recharges sooner.",

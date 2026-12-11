@@ -154,8 +154,7 @@ namespace LT.EditorTools
                 for (int z = 0; z < 2; z++)
                     Lamp(lights, new Vector3(-12 + x * 8, VaultLayout.LobbyCeil - .5f, bz + 4 + z * 8), Hex(lay?.lamps?.lobby?.color, new Color(1, .84f, .62f)),
                          120, 12, LightType.Spot, Quaternion.Euler(90, 0, 0), 125, (x == 1 || x == 2) && z == 0);
-            bool dressed = WingDressing() != null;
-            Extras(lobby, cols, dressed);
+            Extras(lobby, cols);
             DressWing(root, cols);
             // colliders
             float ch = 60;
@@ -182,7 +181,8 @@ namespace LT.EditorTools
             Wall(cols, new Vector3(0, VaultLayout.LobbyCeil + 4.8f, (bz + fz) / 2), new Vector3(40, 10, fz - bz));
             Wall(cols, new Vector3(12, .5f, fz - .25f), new Vector3(8, 1.1f, .12f), "Rail");
             Wall(cols, new Vector3(-6, .5f, fz - .25f), new Vector3(4, 1.1f, .12f), "Rail");
-            foreach (var t in root.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            foreach (var t in root.GetComponentsInChildren<Transform>())
+                if (!t.GetComponentInParent<Spinner>()) t.gameObject.isStatic = true;
             Merge(floors);
             Merge(risers);
             Merge(ceil);
@@ -191,7 +191,7 @@ namespace LT.EditorTools
             return root;
         }
         /// The one-off pieces that make the bank feel lived in. Collider sizes are measured before turning.
-        static void Extras(Transform root, Transform cols, bool dressed)
+        static void Extras(Transform root, Transform cols)
         {
             void Add(string n, Vector3 p, float yaw = 0, Vector3? size = null, float depth = 0, bool shadows = true)
             {
@@ -200,28 +200,10 @@ namespace LT.EditorTools
                     Wall(cols, p + Quaternion.Euler(0, yaw, 0) * new Vector3(0, s.y / 2, depth), s, n).transform.rotation =
                         Quaternion.Euler(0, yaw, 0);
             }
-            const float top = 12.64f;
-            var glow = new Color(1, .80f, .55f);
-            // the bank's chandeliers only hang where the wing doesn't bring its own lighting
-            if (!dressed)
-            {
-                Lamp(root, new Vector3(0, 8, 0), glow, 90, 24);
-                foreach (int x in new[] { -16, 16 })
-                    foreach (int z in new[] { -16, 16 }) Lamp(root, new Vector3(x, 8, z), glow, 90, 24);
-                Add("Chandelier", new Vector3(0, top, 0), 0, null, 0, false);
-                foreach (int x in new[] { -16, 16 })
-                    foreach (int z in new[] { -16, 16 }) Add("Chandelier", new Vector3(x, top, z), 0, null, 0, false);
-            }
             Add("Clock", new Vector3(0, 10.75f, -32), 0, null, 0, false);
             if (W != 4) foreach (int x in new[] { -8, 8 }) Add("Column", new Vector3(x, 0, -32.6f), 0, new Vector3(1.2f, 6.5f, 1.2f));
             Add("Camera", new Vector3(16, 4.4f, -45.4f), -90);
             Add("Camera", new Vector3(-16, 4.4f, -45.4f), 90);
-            // the bank's own furniture only where the wing doesn't bring its own
-            if (dressed) return;
-            Add("Trolley", new Vector3(-5.6f, 0, -34), 200, new Vector3(1.5f, 1.1f, .8f));
-            Add("GuardDesk", new Vector3(13.4f, 0, -37.4f), -90, new Vector3(2.9f, 1.1f, 1.3f), -.2f);
-            Add("Founder", new Vector3(11.4f, 0, -33.3f), 180, new Vector3(1, 2.4f, 1));
-            Add("DepositWall", new Vector3(-16, 0, -38.1f), 90, new Vector3(2.9f, 3.5f, .4f), .2f);
         }
         static Volume BuildPost()
         {
@@ -304,8 +286,6 @@ namespace LT.EditorTools
             l.color = new Color(1, .90f, .74f);
             l.shadows = LightShadows.Soft;
             l.shadowStrength = .88f;
-            l.shadowBias = .6f;
-            l.shadowNormalBias = .4f;
             var lg = new GameObject("Look").AddComponent<LookGlobals>();
             lg.grunge = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Textures/Grunge.png");
             // each wing has its own air: cool fluorescent evidence room, sodium-orange depot, neon casino, mint-green press, gold reserve
@@ -334,11 +314,15 @@ namespace LT.EditorTools
                 p.center = c - at;
                 p.size = size;
                 p.importance = importance;
-                p.blendDistance = 2;
+                p.blendDistance = .5f;
                 return p;
             }
-            shine.probes = new[] { Probe(Vector3.zero, new Vector3(64, 42, 64), new Vector3(8, 5, 8), 1),
-                                   Probe(new Vector3(0, 3.2f, -40), new Vector3(32, 6.6f, 16), new Vector3(0, 2.4f, -39), 2) };
+            // boxes reach half a metre past the walls, floor and ceiling (the blend), so those surfaces get a reflection too
+            float lo = VaultLayout.Bottom - .5f, hi = VaultLayout.CeilingY + .5f, h = VaultLayout.Half;
+            float bz = VaultLayout.LobbyBackZ, fz = VaultLayout.LobbyFrontZ, lc = VaultLayout.LobbyCeil;
+            shine.probes = new[] { Probe(new Vector3(0, (lo + hi) / 2, 0), new Vector3(2 * h + 1, hi - lo, 2 * h + 1), new Vector3(8, 5, 8), 1),
+                                   Probe(new Vector3(0, lc / 2, (bz + fz) / 2), new Vector3(2 * VaultLayout.LobbyHalfX + 1, lc + 1, fz - bz + 1),
+                                         new Vector3(0, 2.4f, -39), 2) };
         }
     }
 }

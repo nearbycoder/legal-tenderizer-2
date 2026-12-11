@@ -27,8 +27,7 @@ namespace LT
         public GameObject relicsPrefab, chestPrefab, cratePrefab, keyPrefab, hatsPrefab;
         public Mesh bundleMesh;
         public Material bundleMat;
-        public Transform teller, finds, pump, nickel, hatch, buttons;
-        public Renderer tellerScreen;
+        public Transform teller, finds, pump, nickel, buttons;
         public static string[] LevelName => Wing.Cur.levels;
         /// Index of this wing's first find in Content.Relics.
         static int RelicBase => Wing.Index * 9;
@@ -59,11 +58,11 @@ namespace LT
         public float evtLeft, evtDur;
         public bool crateHeld;
         GameObject crate;
-        float crateLife;
-        Transform carried;
         GameObject finder;
-        AudioHandle wind;
         public bool delivering;
+        /// What the running delivery has still to pour. Saved, so a delivery cut short by a quit carries on.
+        public long pour;
+        bool emptied;
         public int NotesLeft
         {
             get {
@@ -253,10 +252,12 @@ namespace LT
             g.S.Inc("chest");
             var id = Content.ChestHats[Wing.Index][b.idx];
             var h = Array.Find(Content.Hats, x => x.id == id);
-            if (!g.S.hats.Contains(id)) g.S.hats.Add(id);
+            bool fresh = !g.S.hats.Contains(id);
+            if (fresh) g.S.hats.Add(id);
             Game.Big("TREASURE!", "+" + Num.Money(cash));
-            Game.Notify("treasure-chest", "NEW HAT: " + h.name.ToUpperInvariant(),
-                        h.perk + ". Put it on in the wardrobe  [PAUSE]");
+            if (fresh)
+                Game.Notify("treasure-chest", "NEW HAT: " + h.name.ToUpperInvariant(),
+                            h.perk + ". Put it on in the wardrobe  [PAUSE]");
             Game.Dirty();
         }
         /// A reward worth `seconds` of typical income at this point in the run. Lumpy deposits must not inflate it.
@@ -295,7 +296,6 @@ namespace LT
             if (buttons)
                 foreach (Transform b in buttons)
                 {
-                    int lvl = b.name[^1] - '0';
                     bool lobby = b.name.StartsWith("Lobby");
                     usables.Add(new Usable { t = b, off = new Vector3(0, 0, .1f), range = 3.4f,
                                              prompt = () => lobby ? (seenLevel < 1 ? null : "Express to " + LevelName[seenLevel])
@@ -397,6 +397,7 @@ namespace LT
             l.color = new Color(b.c.r, b.c.g, b.c.b) / 2;
             l.intensity = 14;
             l.range = 7;
+            Gfx.Lamp(l);
             bills.Add(b);
             Sfx.Play("bill_spawn", .6f);
         }
@@ -477,7 +478,7 @@ namespace LT
             {
                 evtLeft = evtDur = 22 * m;
                 Pile.I.allGold = true;
-                Game.Big("GOLD RUSH", "Every bundle is worth double");
+                Game.Big("GOLD RUSH", "Every bundle is golden");
                 Sfx.Play("jackpot");
                 Director.Flash(new Color(1, .8f, .3f, .6f), .6f);
             }
@@ -574,37 +575,43 @@ namespace LT
         }
 
         // ---------------- deliveries ----------------
-        IEnumerator Delivery(long amount, string say)
+        IEnumerator Delivery(long amount, string say, bool resume = false)
         {
             delivering = true;
-            deliveries++;
-            Sfx.Play("siren");
-            Game.Big("DELIVERY!", "Fresh money incoming. Stay out of the middle");
-            Game.Say(say, 7);
-            yield return new WaitForSeconds(4);
+            pour = amount;
+            if (!resume)
+            {
+                deliveries++;
+                Sfx.Play("siren");
+                Game.Big("DELIVERY!", "Fresh money incoming. Stay out of the middle");
+                Game.Say(say, 7);
+                yield return new WaitForSeconds(4);
+            }
             Sfx.Play("pour");
-            long left = amount;
             const float dur = 17;
             float t = 0;
             Player.I.Shake(.8f);
-            long step = amount / 120;
-            float acc = 0;
-            while (left > 0)
+            long step = Math.Max(1, amount / 120);
+            float acc = 0, shower = 0;
+            while (pour > 0)
             {
                 t += Time.deltaTime;
                 acc += Time.deltaTime;
+                // 1560 bundles a second (26 a frame at 60 fps) at any frame rate, and none while paused
+                shower += Time.deltaTime * 1560;
+                int k = (int)shower;
+                shower -= k;
                 float a = t * 1.3f;
                 var c = new Vector3(Mathf.Cos(a) * 9 * Mathf.Min(1, t / 4), 0, Mathf.Sin(a) * 9 * Mathf.Min(1, t / 4));
-                if (hatch) hatch.position = new Vector3(c.x, VaultLayout.CeilingY - .2f, c.z);
                 float y = Pile.I.HeightAt(c.x, c.z);
                 Fly.Send(new Vector3(c.x, VaultLayout.CeilingY, c.z), 1.6f, null,
-                         new Vector3(c.x, y, c.z) + Random.insideUnitSphere * 2, 26, 0, false, .75f, .5f, 1.5f, 1.4f);
+                         new Vector3(c.x, y, c.z) + Random.insideUnitSphere * 2, k, 0, false, .75f, .5f, 1.5f, 1.4f);
                 if (acc > dur / 120)
                 {
                     acc = 0;
-                    long n = Math.Min(left, step);
+                    long n = Math.Min(pour, step);
                     Pile.I.Add(new Vector3(c.x, 0, c.z), 5, n);
-                    left -= n;
+                    pour -= n;
                     // each vault's deliveries sound like what's in them
                     if (Random.value < .25f)
                         Sfx.Play(Wing.Index == 0 ? "evidence_bag" : Wing.Index == 2 ? "chips_spill" : "cash", .5f, .1f);
@@ -648,7 +655,8 @@ namespace LT
                     focus = u;
                     prompt = s;
                 }
-            if (focus != null && In.Interact) focus.use();
+            // the press that just got you out of the Dozer (it runs first) isn't also a press on what's in front of you
+            if (focus != null && In.Interact && Dozer.OutFrame != Time.frameCount) focus.use();
             // bills
             if (!In.Scene) billT -= dt;
             if (billT <= 0 && !g.cleared && Pile.I.Remaining > 1000)
@@ -688,13 +696,14 @@ namespace LT
             }
             CrateTick();
             var rf = Wing.Cur.refills;
+            if (!delivering && pour > 0 && !g.cleared) StartCoroutine(Delivery(pour, null, true));
             if (!delivering && g.playing && !g.cleared && deliveries < rf.Length && Pile.I.Remaining <= rf[deliveries].at)
                 StartCoroutine(Delivery(rf[deliveries].amount, rf[deliveries].say));
             // buried treasure surfaces as you dig
+            Surface(notes);
+            Surface(relics);
             if (Time.frameCount % 6 == 0)
             {
-                Surface(notes);
-                Surface(relics);
                 foreach (var c in chests)
                 {
                     bool ex = Pile.I.HeightAt(c.p.x, c.p.z) < c.p.y + 1.1f;
@@ -706,7 +715,6 @@ namespace LT
                     seenLevel = lv;
                     Game.Big("NEW AREA: " + LevelName[lv], $"Bundles down here are worth {Pile.DenomValue[lv] / Pile.DenomValue[0]:0}x");
                     Sfx.Play("area");
-                    Talk.Floor(lv);
                     Vfx.Ring(pl.transform.position, Vfx.Mint, 12, 1.2f);
                     Game.Dirty();
                 }
@@ -739,12 +747,21 @@ namespace LT
             }
             else if (finder)
                 Destroy(finder);
-            if (g.playing && !g.cleared && Pile.I.Remaining == 0 && TotalLeft == 0)
+            // an empty wing earns its award once, and never the ending: the Reserve's finale is the Director's
+            if (!emptied && !delivering && Pile.I.Remaining == 0 && TotalLeft == 0)
             {
-                g.cleared = true;
-                g.S.Inc("cleared");
-                if (g.S.played < 10800) g.S.Max("clearedfast", 1);
-                Director.I.Ending();
+                emptied = true;
+                if (g.S.Get("empty" + Wing.Index) == 0)
+                {
+                    g.S.Inc("empty" + Wing.Index);
+                    g.S.Inc("cleared");
+                    if (g.S.played - g.S.Get("in" + Wing.Index) < 3600) g.S.Max("clearedfast", 1);
+                    if (Wing.Index < 4)
+                    {
+                        Game.Big("NOT A BUNDLE LEFT", "The lift's waiting");
+                        Sfx.Play("wing_clear");
+                    }
+                }
             }
         }
         void Surface(List<Buried> l)
@@ -771,11 +788,12 @@ namespace LT
             public int held, deliveries, level, task;
             public List<int> notes = new List<int>(), chests = new List<int>();
             public float evT;
+            public long pour;
         }
         public string Export()
         {
             var s = new Sv { held = notesHeld, deliveries = deliveries, level = seenLevel,
-                             task = Director.I ? Director.I.task : 0, evT = eventT };
+                             task = Director.I ? Director.I.task : 0, evT = eventT, pour = pour };
             foreach (var n in notes)
                 if (n.got) s.notes.Add(n.idx);
             foreach (var c in chests)
@@ -788,6 +806,7 @@ namespace LT
             var s = JsonUtility.FromJson<Sv>(j);
             notesHeld = s.held;
             deliveries = s.deliveries;
+            pour = s.pour;
             seenLevel = s.level;
             eventT = Mathf.Max(60, s.evT);
             if (Director.I) Director.I.task = s.task;

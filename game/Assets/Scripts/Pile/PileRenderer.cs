@@ -54,6 +54,13 @@ namespace LT
         float nextShade;
         bool shadeDue, allGold;
         int goldCount;
+        /// The player's lists hold only what the player sees, so the reflection camera leaves this layer out and gets the
+        /// whole pile from DrawFor instead, a box a cell, listed after the player's lists (which fill at most 2 * Patches).
+        public const int ViewLayer = 30;
+        const int CapAt = 2 * Patches;
+        Mesh capMesh;
+        MaterialPropertyBlock capProps;
+        int capVersion = -1, capCount, capFrame = -1;
 
         static readonly Bounds World = new Bounds(new Vector3(0, -5, 0), new Vector3(70, 40, 70));
         static readonly int Height = Shader.PropertyToID("_Height"), PileHeight = Shader.PropertyToID("_PileHeight"),
@@ -86,14 +93,15 @@ namespace LT
             }
             else
             {
-                // far away and in the shadow maps a bundle is a plain box that wears its own colours
-                var lod2 = Box(lod1);
+                // far away a bundle is a box that wears its own colours and keeps its labels, tags and straps on the lid;
+                // the shadow maps get the plain box
+                var lod2 = Box(lod1, true);
                 Set(0, 6, 1, lod0);
                 Set(1, 6, 1, lod1);
                 Set(2, 5, 1.06f, lod1);
                 Set(3, 3, 1.32f, lod2);
                 Set(4, 2, 1.7f, lod2);
-                Set(5, 4, 1.12f, lod2);
+                Set(5, 4, 1.12f, Box(lod1));
             }
             for (int c = 0; c < chunkList.Length; c++)
             {
@@ -111,30 +119,68 @@ namespace LT
                 props[i].SetTexture(PoseRot, poseRot);
                 props[i].SetTexture(PatchesId, list);
             }
+            capMesh = Box(lod1);
+            capProps = new MaterialPropertyBlock();
+            capProps.SetTexture(PosePos, posePos);
+            capProps.SetTexture(PoseRot, poseRot);
+            capProps.SetTexture(PatchesId, list);
 
             quad = new Mesh { vertices = new[] { new Vector3(-1, -1), new Vector3(-1, 3), new Vector3(3, -1) },
                               triangles = new[] { 0, 1, 2 } };
             grid = Grid();
         }
 
-        /// The bundle as a box of 24 corners. Each face takes its print, part and colour from the corner of the detailed
-        /// mesh nearest to it that faces the same way, so an evidence bag still shows its tag and a gold brick stays gold.
-        static Mesh Box(Mesh m)
+        /// The bundle as a box of 24 corners around its body (part 0, as far as the triangles draw it: labels, tags and straps
+        /// stand proud of it, and some meshes carry unused corners). Each face takes its print and colour from the body corner
+        /// nearest to it that faces the same way. With tops, the parts' upward faces stay on the lid, a few mm above it, so a
+        /// far evidence bag still shows its tag and a strapped brick its strap and gold.
+        static Mesh Box(Mesh m, bool tops = false)
         {
             if (!m || !m.isReadable || m.vertexCount <= 24) return m;
-            var b = m.bounds;
             var src = m.vertices;
             var sn = m.normals;
             var suv = m.uv;
             var suv2 = new System.Collections.Generic.List<Vector2>();
             m.GetUVs(1, suv2);
             var scol = m.colors;
-            var v = new Vector3[24];
-            var n = new Vector3[24];
-            var uv = new Vector2[24];
-            var uv2 = new Vector2[24];
-            var col = new Color[24];
-            var tri = new int[36];
+            var st = m.triangles;
+            bool parts = suv2.Count == src.Length;
+            var body = new bool[src.Length];
+            Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+            foreach (int i in st)
+                if (!parts || suv2[i].x < .5f)
+                {
+                    body[i] = true;
+                    lo = Vector3.Min(lo, src[i]);
+                    hi = Vector3.Max(hi, src[i]);
+                }
+            if (lo.x > hi.x) return m;
+            var b = new Bounds();
+            b.SetMinMax(lo, hi);
+            bool Lid(int i) => suv2[i].x > .5f && sn[i].y > .9f;
+            bool Top(int t) => tops && parts && Lid(st[t]) && Lid(st[t + 1]) && Lid(st[t + 2]);
+            var map = new int[src.Length];
+            int nv = 24, nt = 36;
+            for (int i = 0; i < map.Length; i++) map[i] = -1;
+            for (int t = 0; t < st.Length; t += 3)
+                if (Top(t))
+                {
+                    nt += 3;
+                    for (int k = 0; k < 3; k++)
+                        if (map[st[t + k]] < 0) map[st[t + k]] = nv++;
+                }
+            var v = new Vector3[nv];
+            var n = new Vector3[nv];
+            var uv = new Vector2[nv];
+            var uv2 = new Vector2[nv];
+            var col = new Color[nv];
+            var tri = new int[nt];
+            void Take(int to, int from)
+            {
+                if (suv.Length == src.Length) uv[to] = suv[from];
+                if (parts) uv2[to] = suv2[from];
+                col[to] = scol.Length == src.Length ? scol[from] : Color.white;
+            }
             Vector3[] axes = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
             for (int f = 0; f < 6; f++)
             {
@@ -150,22 +196,31 @@ namespace LT
                     float bd = float.MaxValue;
                     for (int i = 0; i < src.Length; i++)
                     {
+                        if (!body[i]) continue;
                         float d = (src[i] - p).sqrMagnitude * (Vector3.Dot(sn[i], nz) > .6f ? 1 : 50);
                         if (d < bd) { bd = d; best = i; }
                     }
                     int at = f * 4 + k;
                     v[at] = p;
                     n[at] = nz;
-                    if (suv.Length == src.Length) uv[at] = suv[best];
-                    if (suv2.Count == src.Length) uv2[at] = suv2[best];
-                    col[at] = scol.Length == src.Length ? scol[best] : Color.white;
+                    Take(at, best);
                 }
                 // wind the face so it points along its normal (Unity's front faces: cross(b - a, c - a) faces out)
                 bool outward = Vector3.Dot(Vector3.Cross(v[f * 4 + 1] - v[f * 4], v[f * 4 + 2] - v[f * 4]), nz) > 0;
                 int[] q = outward ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 };
                 for (int k = 0; k < 6; k++) tri[f * 6 + k] = f * 4 + q[k];
             }
-            var o = new Mesh { name = m.name + "_Box", vertices = v, normals = n, uv = uv, colors = col };
+            for (int i = 0; i < map.Length; i++)
+                if (map[i] >= 0)
+                {
+                    v[map[i]] = src[i];
+                    n[map[i]] = sn[i];
+                    Take(map[i], i);
+                }
+            for (int t = 0, j = 36; t < st.Length; t += 3)
+                if (Top(t))
+                    for (int k = 0; k < 3; k++) tri[j++] = map[st[t + k]];
+            var o = new Mesh { name = m.name + (tops ? "_BoxTops" : "_Box"), vertices = v, normals = n, uv = uv, colors = col };
             o.SetUVs(1, uv2);
             o.triangles = tri;
             o.RecalculateBounds();
@@ -340,7 +395,7 @@ namespace LT
         void Draw()
         {
             var rp = new RenderParams(bundleMat) { worldBounds = World, receiveShadows = true,
-                                                   shadowCastingMode = ShadowCastingMode.Off };
+                                                   shadowCastingMode = ShadowCastingMode.Off, layer = ViewLayer };
             for (int b = 0; b < 5; b++)
             {
                 var d = bands[b];
@@ -351,6 +406,7 @@ namespace LT
             }
             var sh = bands[5];
             rp.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            rp.layer = 0;
             for (int c = 0; c < chunkCount.Length; c++)
             {
                 if (chunkCount[c] == 0) continue;
@@ -364,6 +420,28 @@ namespace LT
             }
             Graphics.RenderMesh(new RenderParams(underMat) { worldBounds = World, receiveShadows = true }, grid, 0,
                                 Matrix4x4.identity);
+        }
+
+        /// The whole pile for camera c this frame, a box a cell, for the reflection photos. Once a frame: a draw for a
+        /// camera lasts through all of its renders in the frame, and a refresh at load takes all twelve photos at once.
+        public void DrawFor(Camera c)
+        {
+            if (!pile || !enabled || !listData.IsCreated || capFrame == Time.frameCount) return;
+            capFrame = Time.frameCount;
+            if (capVersion != version) // the patches as last posed
+            {
+                capVersion = version;
+                capCount = 0;
+                for (int i = 0; i < Patches; i++)
+                    if (extent[i].z > 0) listData[CapAt + capCount++] = i;
+                list.SetPixelData(listData, 0);
+                list.Apply(false);
+            }
+            if (capCount == 0) return;
+            capProps.SetVector(BandId, new Vector4(CapAt, 1, 2.5f, 0));
+            Graphics.RenderMeshPrimitives(new RenderParams(bundleMat) { camera = c, worldBounds = World, receiveShadows = true,
+                                                                       shadowCastingMode = ShadowCastingMode.Off, matProps = capProps },
+                                          capMesh, 0, capCount * P * P);
         }
 
         /// Lowest and highest money in each patch, and whether it has any.

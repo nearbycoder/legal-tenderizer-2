@@ -14,6 +14,7 @@ namespace LT
         class D
         {
             public Transform t, carry;
+            public readonly Renderer[] held = new Renderer[6];
             public readonly List<Transform> rot = new List<Transform>();
             public Vector3 a, b, vel;
             public float u, d;
@@ -120,7 +121,9 @@ namespace LT
                 b.transform.localPosition = new Vector3((i % 2 - .5f) * .14f, i / 2 * .052f, (i % 3 - 1) * .03f);
                 b.transform.localRotation = Quaternion.Euler(0, 90 + i * 13, 0);
                 b.AddComponent<MeshFilter>().sharedMesh = bundleMesh;
-                b.AddComponent<MeshRenderer>().sharedMaterial = Solo.Mat(bundleMat);
+                var r = d.held[i] = b.AddComponent<MeshRenderer>();
+                r.sharedMaterial = Solo.Mat(bundleMat);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // a hand's width of money under a drone
             }
             d.carry = c;
             c.gameObject.SetActive(false);
@@ -173,7 +176,7 @@ namespace LT
                 if (h.count > 0)
                 {
                     mpb.SetVector("_SoloStyle", new Vector4(h.denom, h.gold ? 1 : 0, 0, 0));
-                    foreach (var r in d.carry.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(mpb);
+                    foreach (var r in d.held) r.SetPropertyBlock(mpb);
                 }
                 d.a = d.b;
                 d.b = Shredder.I.mouth.position + Shredder.I.transform.forward * 1.5f +

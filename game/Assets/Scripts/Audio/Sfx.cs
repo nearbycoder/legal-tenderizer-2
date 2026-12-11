@@ -46,6 +46,9 @@ namespace LT
             now = Source(true);
             before = Source(true);
             room = Loop(Wing.Cur.amb);
+            // the music and the room tone outrank the one-shots when the mixer runs out of voices
+            now.priority = before.priority = 16;
+            if (room.s) room.s.priority = 64;
             // Browsers unpack sounds in the background and skip any that are not ready, so they are all fetched up front.
             if (Application.platform == RuntimePlatform.WebGLPlayer) Resources.LoadAll<AudioClip>("Audio");
         }
@@ -83,7 +86,11 @@ namespace LT
             float t = Time.unscaledTime;
             if (last.TryGetValue(name, out var before) && t - before < .035f) return;
             last[name] = t;
-            var s = I.pool[I.next++ % I.pool.Length];
+            // the first idle source, so a long sting plays to its end; if all are busy, the one started longest ago
+            int n = I.pool.Length, k = 0;
+            while (k < n && I.pool[(I.next + k) % n].isPlaying) k++;
+            if (k < n) I.next += k;
+            var s = I.pool[I.next++ % n];
             s.clip = c[Random.Range(0, c.Length)];
             s.volume = volume * Settings.Sfx;
             s.pitch = pitch * Random.Range(1 - vary, 1 + vary);
@@ -154,15 +161,20 @@ namespace LT
             if (want != playing)
             {
                 playing = want;
+                var c = want == "" ? null : Track(want);
                 (now, before) = (before, now);
-                now.clip = want == "" ? null : Track(want);
-                now.volume = 0;
-                if (now.clip)
-                    WhenReady(now, 60);
-                else
-                    now.Stop();
+                // back within the fade (a peek into the market): the track still playing fades back up where it was
+                if (!c || now.clip != c || !now.isPlaying)
+                {
+                    now.clip = c;
+                    now.volume = 0;
+                    if (c)
+                        WhenReady(now, 60);
+                    else
+                        now.Stop();
+                }
             }
-            float loud = Settings.Music * (Voice.Talking ? .45f : 1);
+            float loud = Settings.Music * (Voice.Audible ? .45f : 1);
             now.volume = Mathf.MoveTowards(now.volume, loud, dt * .5f);
             before.volume = Mathf.MoveTowards(before.volume, 0, dt * .5f);
             if (before.volume > 0 || !before.clip) return;

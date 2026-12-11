@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 
@@ -65,13 +66,17 @@ namespace LT
         public static string Dir => TestDir ?? Application.persistentDataPath;
         public static string SaveFile => Path.Combine(Dir, "heist2.json");
         public static string PileFile => Path.Combine(Dir, "vault2.bin");
-        public static bool HasSave => NoSave ? memSave != null : File.Exists(SaveFile);
+        public static bool HasSave => NoSave ? memSave != null : File.Exists(SaveFile) || File.Exists(SaveFile + ".bak");
         public static bool NoSave;
         /// Test runs never touch the real save; they keep theirs in memory so they can still ride the lift between wings.
         /// True for the one frame the game spends in the wrong wing's scene before loading the right one.
         public static bool Switching;
         static string memSave;
         static byte[] memPile;
+        /// One way of writing numbers ("1.50m", "1,500,000") whatever the computer's region is set to.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Culture() =>
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
         void Awake()
         {
@@ -163,7 +168,8 @@ namespace LT
 
         // ---- income ----
         public double Price(double face) => face * S.ValueMult * Mult("money") * Mult("value", false) * S.gov;
-        /// Feeds bundles to Gus. Each chunk rolls once for crit and lucky.
+        static readonly string[] SpKey = { "sp0", "sp1", "sp2", "sp3" }, PwKey = { "pw0", "pw1", "pw2", "pw3", "pw4" };
+        /// Feeds bundles to Gus. Each chunk rolls once for crit and lucky. src is who brought them: paws, wheels, claw or crew.
         public double Shred(Load l, Vector3 at, bool quiet = false, int src = 0)
         {
             if (l.count <= 0) return 0;
@@ -180,7 +186,10 @@ namespace LT
                 S.Inc("lucky");
             }
             S.shredded += l.count;
-            S.Inc("sp" + src, l.count);
+            S.Inc(SpKey[src], l.count);
+            // which of the four ways have paid in this wing, one bit each
+            int pw = (int)S.Get(PwKey[S.wing]), bit = 1 << src;
+            if ((pw & bit) == 0) S.Inc(PwKey[S.wing], bit);
             govRaw += v / S.gov;
             govIdle = 0;
             v = Soften(v);
@@ -318,7 +327,7 @@ namespace LT
             if (saveT > 45)
             {
                 saveT = 0;
-                Save();
+                Save(false);
             }
         }
         public void CheckAchievements()
@@ -333,7 +342,9 @@ namespace LT
         }
 
         // ---- persistence ----
-        public void Save()
+        double lapseAt;
+        /// The timelapse runs to several MB, so the 45 s autosave (lapse false) only writes it every five minutes.
+        public void Save(bool lapse = true)
         {
             if (!playing) return;
             S.Flush();
@@ -358,14 +369,30 @@ namespace LT
                     memPile = Pile.I.Serialize();
                     return;
                 }
-                File.WriteAllText(SaveFile, JsonUtility.ToJson(d));
-                File.WriteAllBytes(PileFile, Pile.I.Serialize());
-                if (Timelapse.I) Timelapse.I.Save();
+                Put(SaveFile, System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(d)));
+                Put(PileFile, Pile.I.Serialize());
+                if (Timelapse.I && (lapse || S.played - lapseAt > 300))
+                {
+                    Timelapse.I.Save();
+                    lapseAt = S.played;
+                }
             }
             catch (Exception e)
             {
                 Debug.LogWarning("save failed: " + e.Message);
             }
+        }
+        /// Writes beside the old file, then swaps it in and keeps the old one as .bak: a crash or a closed tab in the middle
+        /// of a save costs one autosave, not the heist.
+        static void Put(string f, byte[] b)
+        {
+            File.WriteAllBytes(f + ".tmp", b);
+            if (File.Exists(f))
+            {
+                File.Delete(f + ".bak");
+                File.Move(f, f + ".bak");
+            }
+            File.Move(f + ".tmp", f);
         }
         [Serializable]
         class SaveData
@@ -402,62 +429,139 @@ namespace LT
         public bool arrived;
         public bool LoadGame()
         {
+            var d = Read();
+            if (d == null) return false;
+            var s = d.s;
             try
             {
-                var d = JsonUtility.FromJson<SaveData>(NoSave ? memSave : File.ReadAllText(SaveFile));
-                S = d.s;
-                if (S.up.Length != Content.Upgrades.Count) Array.Resize(ref S.up, Content.Upgrades.Count);
-                if (S.kn.Length != Content.Knacks.Count) Array.Resize(ref S.kn, Content.Knacks.Count);
-                if (S.crew == null || S.crew.Length != Content.Mates.Length) Array.Resize(ref S.crew, Content.Mates.Length);
-                if (S.perks == null || S.perks.Length != Content.Perks.Length) Array.Resize(ref S.perks, Content.Perks.Length);
-                S.Recalc();
-                hand = d.hand;
-                bag = d.bag;
-                cleared = false; /* an emptied vault replays its ending */
-                if (d.gold != null && d.gold.Length == 32) Pile.I.gold = d.gold;
-                if (S.wing != Wing.Index) throw new Exception("the save is in another wing");
-                if (!S.freshWing && (NoSave ? memPile != null : File.Exists(PileFile))) Pile.I.Deserialize(NoSave ? memPile : File.ReadAllBytes(PileFile));
-                bool fresh = S.freshWing;
-                S.freshWing = false;
-                if (Dozer.I && !fresh) Dozer.I.hopper = new Load { count = d.hopC, value = d.hopV };
-                AwaySecs = S.awayAt > 0 && !fresh ? Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - S.awayAt) : 0;
-                arrived = fresh;
-                if (World.I && !fresh) World.I.Import(d.world);
-                if (Timelapse.I && !fresh) Timelapse.I.Load();
-                if (Player.I && d.pos != Vector3.zero && !fresh) Player.I.Teleport(d.pos + Vector3.up * .2f);
-                Dirty();
-                return true;
+                if (s.up.Length != Content.Upgrades.Count) Array.Resize(ref s.up, Content.Upgrades.Count);
+                if (s.kn.Length != Content.Knacks.Count) Array.Resize(ref s.kn, Content.Knacks.Count);
+                if (s.crew == null || s.crew.Length != Content.Mates.Length) Array.Resize(ref s.crew, Content.Mates.Length);
+                if (s.perks == null || s.perks.Length != Content.Perks.Length) Array.Resize(ref s.perks, Content.Perks.Length);
+                s.Recalc();
             }
             catch (Exception e)
             {
                 Debug.LogWarning("load failed: " + e.Message);
                 return false;
             }
+            if (s.wing != Wing.Index)
+            {
+                if (Director.DevWing) return false;
+                // the title stood in another vault than the save's: go on in the save's own, rather than start again
+                Wing.Index = s.wing;
+                Wing.Chosen = Switching = Director.AutoBegin = true;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(Wing.SceneOf(s.wing));
+                return false;
+            }
+            bool fresh = s.freshWing;
+            var pile = fresh ? null : ReadPile(s.wing);
+            // nothing above touched the game, so a save that won't load can't leave half of itself behind
+            S = s;
+            S.freshWing = false;
+            hand = d.hand;
+            bag = d.bag;
+            cleared = false; /* an emptied vault replays its ending */
+            if (d.gold != null && d.gold.Length == 32) Pile.I.gold = d.gold;
+            if (pile != null) Pile.I.Deserialize(pile);
+            if (fresh) S.Max("in" + S.wing, S.played);
+            if (Dozer.I && !fresh) Dozer.I.hopper = new Load { count = d.hopC, value = d.hopV };
+            double now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            AwaySecs = S.awayAt > 0 && !fresh ? Math.Max(0, now - S.awayAt) : 0;
+            S.awayAt = now; // paid from here on: a tab that wakes later (Woke) only counts the time since
+            arrived = fresh;
+            if (World.I && !fresh)
+                try
+                {
+                    World.I.Import(d.world);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("world load failed: " + e.Message);
+                }
+            if (Timelapse.I && !fresh) Timelapse.I.Load();
+            if (Player.I && d.pos != Vector3.zero && !fresh) Player.I.Teleport(d.pos + Vector3.up * .2f);
+            Dirty();
+            return true;
         }
-        [Serializable]
-        class WingOnly
-        {
-            public GameState s;
-        }
-        /// Which vault the saved heist is in, so the title screen already stands in it.
-        static int PeekWing()
+        static SaveData Parse(string t)
         {
             try
             {
-                if (!HasSave) return 0;
-                var t = NoSave ? memSave : File.ReadAllText(SaveFile);
-                int k = t.IndexOf("\"wing\":", StringComparison.Ordinal);
-                if (k < 0) return 0;
-                k += 7;
-                int e = k;
-                while (e < t.Length && char.IsDigit(t[e])) e++;
-                return Mathf.Clamp(int.Parse(t.Substring(k, e - k)), 0, Wing.Count - 1);
+                var d = JsonUtility.FromJson<SaveData>(t);
+                var s = d?.s;
+                return s != null && s.level >= 1 && s.wing >= 0 && s.wing < Wing.Count && s.counterKeys != null &&
+                               s.counterVals != null && s.counterKeys.Count == s.counterVals.Count
+                           ? d
+                           : null;
             }
             catch
             {
-                return 0;
+                return null;
             }
         }
+        /// The newest save that reads back whole: the last one written, else the one Put kept before it, which is then
+        /// copied back so the next save's swap can't throw the good copy away.
+        static SaveData Read()
+        {
+            if (NoSave) return Parse(memSave);
+            var d = Peek(SaveFile);
+            if (d != null) return d;
+            d = Peek(SaveFile + ".bak");
+            if (d != null) Mend(SaveFile);
+            return d;
+        }
+        static SaveData Peek(string f)
+        {
+            try
+            {
+                return File.Exists(f) ? Parse(File.ReadAllText(f)) : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+        static bool Whole(byte[] b) => b != null && b.Length == VaultLayout.N * VaultLayout.N * 4;
+        static byte[] Vault(string f)
+        {
+            try
+            {
+                var b = File.Exists(f) ? File.ReadAllBytes(f) : null;
+                return Whole(b) ? b : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+        /// The vault that goes with the save: the newer file if it's whole, else the one before it, which pairs with the save
+        /// before and counts only if that one is from this wing too (the lift's save holds the last wing's vault). Neither
+        /// means the fresh pile stays, rather than half a file or another wing's copied over it.
+        static byte[] ReadPile(int wing)
+        {
+            if (NoSave) return Whole(memPile) ? memPile : null;
+            var m = Vault(PileFile);
+            if (m != null) return m;
+            var b = Peek(SaveFile + ".bak");
+            if (b == null || b.s.wing != wing || b.s.freshWing) return null;
+            var k = Vault(PileFile + ".bak");
+            if (k != null) Mend(PileFile);
+            return k;
+        }
+        static void Mend(string f)
+        {
+            try
+            {
+                File.Copy(f + ".bak", f, true);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("save repair failed: " + e.Message);
+            }
+        }
+        /// Which vault the saved heist is in, so the title screen already stands in it.
+        static int PeekWing() => Read()?.s.wing ?? 0;
         public static void WipeSave()
         {
             if (NoSave)
@@ -466,14 +570,15 @@ namespace LT
                 memPile = null;
                 return;
             }
-            try
-            {
-                File.Delete(SaveFile);
-                File.Delete(PileFile);
-            }
-            catch
-            {
-            }
+            foreach (var f in new[] { SaveFile, PileFile, Path.Combine(Dir, "lapse.bin") })
+                foreach (var x in new[] { "", ".bak", ".tmp" })
+                    try
+                    {
+                        File.Delete(f + x);
+                    }
+                    catch
+                    {
+                    }
         }
         void OnApplicationQuit() => Save();
         // a phone or a browser tab can close the game without a word
@@ -481,10 +586,22 @@ namespace LT
         void OnApplicationPause(bool away)
         {
             if (away && Fickle) Save();
+            else if (!away) Woke();
         }
         void OnApplicationFocus(bool here)
         {
             if (!here && Fickle) Save();
+            else if (here) Woke();
+        }
+        /// A phone or tab that was only put to sleep gets the crew's night shift too, not just one the system closed. It saves
+        /// straight away, so a later kill can't pay the same hours twice.
+        void Woke()
+        {
+            if (!Fickle || !playing || !Director.I || Director.I.Busy || !CrewWorks.I || S.awayAt <= 0) return;
+            double s = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - S.awayAt;
+            if (s <= 60) return;
+            Director.I.PayAway(s);
+            Save();
         }
     }
 }

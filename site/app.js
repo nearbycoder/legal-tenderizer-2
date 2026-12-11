@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduce
 // ---------------- Cash on the counter. Click a bundle to throw it into GUSZILLA's mouth.
 const cash = $('cash'), gus = $('gus'), TOTAL = 3_960_400_000_000;
 let left = TOTAL;
-try { left = +localStorage.bundlesLeft2 || left; } catch {}
+try { left = TOTAL - Math.max(0, Math.floor(+localStorage.bundlesThrown || 0)); } catch {}
 const count = () => { $('left').textContent = left.toLocaleString('en-US'); };
 count();
 const SAY = [
@@ -17,7 +17,7 @@ const SAY = [
   [12, 'bundles to go. The game has a bulldozer.'],
   [20, 'bundles to go. And a giant claw.'],
   [30, 'bundles to go. And a crew who work while you sleep.'],
-  [45, 'bundles to go. At this rate you’ll finish in about 114,000 years.'],
+  [45, 'bundles to go. At this rate you’ll finish in about 125,000 years.'],
   [Infinity, 'bundles to go. Honestly, download the game.'],
 ];
 
@@ -56,7 +56,7 @@ function feed(b) {
     count();
     const n = TOTAL - left;
     $('say').textContent = SAY.find(([upTo]) => n < upTo)[1];
-    try { localStorage.bundlesLeft2 = left; } catch {}
+    try { localStorage.bundlesThrown = TOTAL - left; } catch {}
   });
   setTimeout(() => { b.classList.remove('gone'); b.classList.add('new'); }, rnd(2600, 5000));
 }
@@ -105,6 +105,10 @@ const seen = new IntersectionObserver(l => l.forEach(({ target: v, isIntersectin
   if (on && !still) v.play().catch(() => {}); else v.pause();
 }), { rootMargin: '120px' });
 document.querySelectorAll('.wing video').forEach(v => seen.observe(v));
+
+// ---------------- Stills for the videos load once they're close, not with the page.
+const near = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: on }) => { if (on) { v.poster = v.dataset.poster; near.unobserve(v); } }), { rootMargin: '800px 0px' });
+document.querySelectorAll('video[data-poster]').forEach(v => near.observe(v));
 
 // ---------------- The cast pull another face when you poke them.
 document.querySelectorAll('.face img[data-alt]').forEach(img => {
@@ -156,7 +160,8 @@ if (APP_STORE) {
 } else ios.addEventListener('click', e => e.preventDefault());
 
 const u = navigator.userAgent, ipad = /Macintosh/.test(u) && navigator.maxTouchPoints > 1;
-const os = /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/.test(u) || ipad ? 'ios' : /Windows/.test(u) ? 'windows' : /Macintosh/.test(u) ? 'mac' : /Linux|CrOS/.test(u) ? 'linux' : '';
+const os = /Xbox/.test(u) ? 'xbox' : /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/.test(u) || ipad ? 'ios' : /Windows/.test(u) ? 'windows' : /Macintosh/.test(u) ? 'mac' : /Linux/.test(u) ? 'linux' : '';
+if (os === 'xbox') { $('get').textContent = 'Play now'; $('get').href = 'play/'; }   // the console runs the web version
 const mine = document.querySelector(`[data-os="${os}"]`);
 if (mine) {
   mine.classList.add('mine');

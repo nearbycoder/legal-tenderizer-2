@@ -17,7 +17,6 @@ namespace LT
         public int wing;
         public double notes;
         public int[] crew = new int[Content.Mates.Length], perks = new int[Content.Perks.Length];
-        public int contractsDone;
         public double awayAt; // unix seconds when last saved, for earnings while away
         public bool freshWing; // just rode the lift: the new wing's pile starts full
         public List<string> counterKeys = new List<string>();

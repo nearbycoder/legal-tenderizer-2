@@ -10,7 +10,7 @@ namespace LT
         public static Tools I;
         public int slot;
         public float work, swing, charge, pound, over, throwT = 9, lookClick;
-        public bool slamming, aimRally, atGus, overSpun;
+        public bool slamming, aimRally, atGus;
         public const int Slots = 7, Sigs = 9;
         public readonly float[] cd = new float[Sigs];
         public float barrage, overtime, nitro;
@@ -22,17 +22,15 @@ namespace LT
         public int arcZone;
         public bool depositing;
         float grabAcc, tickAcc, flyAcc, depAcc, fullTip, fullBeep;
-        bool scooped, rallyHeld;
+        bool scooped, rallyHeld, fed;
         float swingLen = 1;
         AudioHandle suck, shred;
-        double flowing;
         public static readonly Stat[] SigStat = { Stat.UArmful,  Stat.UHeave,  Stat.UPound, Stat.UOverload, Stat.UBarrage,
                                                   Stat.UJackpot, Stat.URally,  Stat.UOvertime, Stat.UNitro },
                                       CdStat = { Stat.ArmfulCd,  Stat.HeaveCd, Stat.PoundCd, Stat.OverCd, Stat.BarrageCd,
                                                  Stat.JackpotCd, Stat.RallyCd, Stat.OvertimeCd, Stat.NitroCd };
         public static readonly string[] SigName = { "ARMFUL",  "HEAVE", "GROUND POUND", "OVERLOAD", "BARRAGE",
                                                     "JACKPOT", "RALLY", "OVERTIME",     "NITRO" };
-        public static readonly string[] SlotName = { "Paws", "Pail", "Shovel", "Vacuum", "Money Cannon", "Claw Remote", "Whistle" };
         static readonly Stat[] UnlockStat = { Stat.Count, Stat.UBucket, Stat.UShovel, Stat.UVacuum, Stat.UCannon, Stat.UClaw,
                                               Stat.UDrones };
         void Awake() => I = this;
@@ -109,7 +107,9 @@ namespace LT
                 hasHit = false;
                 atGus = false;
                 depositing = false;
-                if (gus) gus.Feeding(false);
+                // only stop Gus eating if we were feeding him: the Dozer may be dumping into him
+                if (gus && fed) gus.Feeding(false);
+                fed = false;
                 work = Mathf.Lerp(work, 0, 1 - Mathf.Exp(-9 * dt));
                 Loops();
                 Signature(dt);
@@ -169,8 +169,9 @@ namespace LT
             if (!depositing)
             {
                 depAcc = 0;
-                if (gus) gus.Feeding(false);
+                if (gus && fed) gus.Feeding(false);
             }
+            fed = depositing;
             work = Mathf.Lerp(work, tw, 1 - Mathf.Exp(-9 * dt));
             Loops();
             Signature(dt);
@@ -258,7 +259,6 @@ namespace LT
             amt = Math.Min(amt, G.HandRoom);
             var h = Pile.I.Take(hit, .12f + .10f * Mathf.Log10(amt + 1), amt);
             if (h.count == 0) return;
-            h.count = Math.Min(h.count, long.MaxValue);
             G.hand.Add(h);
             G.S.Inc("grab", n);
             VM.Grab(hit);
@@ -320,10 +320,10 @@ namespace LT
             }
             if (swing >= 1)
             {
+                float carry = Mathf.Min(swing - 1, .3f); // keep the overshoot, so the pace doesn't depend on the frame rate
                 swing = 0;
                 if (want && hasHit && G.BagRoom > 0)
                 {
-                    float carry = 0;
                     swing = .001f + carry;
                     scooped = false;
                     swingLen = 1 / (G.St.F(Stat.ScoopSpeed) * G.CollectMult);
@@ -358,7 +358,6 @@ namespace LT
             G.Shred(l, gus.mouth.position, true);
             gus.Chew(h.count, h.gold);
             Combo.Fed(t * 1.6f); // the time since the last shot, not this frame's: it fires every few frames
-            G.S.Inc("pillar0");
             cannonVis += t * (barrage > 0 ? 200 : 100); // a river, not a trickle: the vacuum draws 150 a second
             int n = (int)cannonVis;
             cannonVis -= n;

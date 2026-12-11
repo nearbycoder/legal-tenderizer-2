@@ -85,7 +85,6 @@ SOUNDS = {
     'prestige': ('grand prestige reset, whooshing time rewind into a shimmering golden chord rising' + JINGLE, 4, 3.8, -13, 1),
     'offline_payout': ('welcome back payout, a cash register counts up rapidly then coins pour out with a cheerful ding', 2.5, 2.3, -15, 1),
     'ui_tab': ('soft paper tab flip, short interface tick', .5, .12, -22, 1),
-    'ui_hover': ('very soft tiny paper tick, interface hover', .5, .07, -30, 1),
     'ui_open': ('quick soft upward swoosh with a leather book flap, interface panel opens', .6, .4, -21, 1),
     'ui_close': ('quick soft downward swoosh and a soft thump, interface panel closes', .6, .35, -21, 1),
     'notify': ('gentle two-note bell notification, bright and friendly', .9, .8, -19, 1),
@@ -93,7 +92,6 @@ SOUNDS = {
     'achieve2': ('achievement unlocked, bold big band brass hit and a sparkle' + JINGLE, 2.4, 2.3, -15, 1),
     'confetti_burst': ('party popper confetti burst, pop and a fluttering paper shower', 1.4, 1.2, -15, 1),
     # Footsteps
-    'footstep_metal': ('single footstep on a metal grate floor, light clank', .5, .22, -23, 4),
     'footstep_carpet': ('single soft footstep on thick casino carpet, muffled', .5, .2, -27, 4),
     'footstep_concrete': ('single footstep on a concrete warehouse floor, gritty scuff', .5, .2, -24, 4),
     # Room tone for each wing

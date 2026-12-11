@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace LT
 {
@@ -23,7 +24,7 @@ namespace LT
             public St st;
             public Vector3 pos, target;
             public float t, open = 1, sway, swayV;
-            public bool jackpot, player;
+            public bool jackpot, player, bit;
             public Load load;
             public AudioHandle hum;
         }
@@ -59,12 +60,21 @@ namespace LT
                         best = c;
                     }
                 }
+            bool taken = true;
             if (best != null)
                 Send(best, at, player);
             else if (orders.Count < 6)
                 orders.Enqueue((at, player));
+            else
+                taken = false;
             if (player)
             {
+                // every claw busy and the queue full: say no rather than confirm an order nobody will take
+                if (!taken)
+                {
+                    Sfx.Play("deny", .4f);
+                    return;
+                }
                 Sfx.Play("ui_tab", .6f);
                 Vfx.Ring(new Vector3(at.x, Pile.I.HeightAt(at.x, at.z) + .05f, at.z), Vfx.Gold, g.St.F(Stat.ClawRadius));
             }
@@ -74,7 +84,8 @@ namespace LT
             c.target = at;
             c.player = player;
             c.st = St.Move;
-            c.jackpot = Tools.I && Tools.I.jackpotArmed;
+            // JACKPOT is for the player's own next order, never a drop the auto-claw picked
+            c.jackpot = player && Tools.I && Tools.I.jackpotArmed;
             if (c.jackpot) Tools.I.jackpotArmed = false;
             Sfx.Play("claw_motor_stop", .3f);
         }
@@ -143,12 +154,18 @@ namespace LT
                     {
                         c.st = St.Grab;
                         c.t = 0;
+                        c.bit = false;
                     }
                     break;
                 case St.Grab:
                     c.t += dt;
                     c.open = Mathf.MoveTowards(c.open, 0, dt * 3.5f * spd);
-                    if (c.t > .35f / spd && c.load.count == 0) Bite(c, g);
+                    // one bite per drop: a miss comes up empty instead of retrying (and saying so) every frame
+                    if (c.t > .35f / spd && !c.bit)
+                    {
+                        c.bit = true;
+                        Bite(c, g);
+                    }
                     if (c.t > .55f / spd) c.st = St.Raise;
                     break;
                 case St.Raise:
@@ -208,7 +225,6 @@ namespace LT
             c.load = new Load();
             c.load.Add(h);
             g.S.Inc("claw");
-            g.S.Inc("pillar2");
             Combo.Fed(.4f);
             Sfx.Play("claw_grab");
             if (c.jackpot)
@@ -270,8 +286,6 @@ namespace LT
                 return Mats.Lit(col, metal, .55f);
             }
             var steel = Mat(new Color(.55f, .56f, .6f), .8f);
-            var red = Mat(new Color(.85f, .2f, .18f), .3f);
-            var gold = Mat(new Color(1, .75f, .25f), .9f);
             Transform Box(string n, Transform parent, Vector3 p, Vector3 s, Material m, PrimitiveType t = PrimitiveType.Cube)
             {
                 var go = GameObject.CreatePrimitive(t);
@@ -285,12 +299,8 @@ namespace LT
             }
             c.bridge = new GameObject("Bridge").transform;
             c.bridge.SetParent(root, false);
-            Box("Beam", c.bridge, Vector3.zero, new Vector3(VaultLayout.Half * 2, .35f, .5f), red);
-            Box("Rail", c.bridge, new Vector3(0, -.22f, 0), new Vector3(VaultLayout.Half * 2, .08f, .22f), steel);
             c.trolley = new GameObject("Trolley").transform;
             c.trolley.SetParent(root, false);
-            Box("Cart", c.trolley, Vector3.zero, new Vector3(.9f, .45f, .9f), steel);
-            Box("Light", c.trolley, new Vector3(0, -.25f, 0), new Vector3(.2f, .1f, .2f), gold);
             if (clawPrefab)
             {
                 // the casino claw comes as one kit: split it into bridge, trolley, cable and head
@@ -302,16 +312,28 @@ namespace LT
                             return t;
                     return null;
                 }
-                foreach (Transform t in c.bridge) Destroy(t.gameObject);
-                foreach (Transform t in c.trolley) Destroy(t.gameObject);
                 var sec = Part("GantrySection");
-                if (sec)
+                if (sec && sec.TryGetComponent(out MeshFilter mf) && mf.sharedMesh && sec.TryGetComponent(out MeshRenderer mr))
                 {
-                    for (int k = 0; k < Mathf.RoundToInt(VaultLayout.Half * 2); k++)
+                    // one section a metre, drawn as 8 m chunks of a shared mesh: 8 renderers a bridge instead of 64
+                    var mesh = Gantry(mf.sharedMesh, Matrix4x4.TRS(Vector3.zero, sec.localRotation, sec.localScale));
+                    for (int k = 0; k < Mathf.RoundToInt(VaultLayout.Half * 2) / 8; k++)
                     {
-                        var s2 = Instantiate(sec.gameObject, c.bridge).transform;
-                        s2.localPosition = new Vector3(-VaultLayout.Half + .5f + k, .4f, 0);
-                        s2.localRotation = sec.localRotation;
+                        var ck = new GameObject("Gantry" + k).transform;
+                        ck.gameObject.layer = sec.gameObject.layer;
+                        ck.SetParent(c.bridge, false);
+                        ck.localPosition = new Vector3(-VaultLayout.Half + 4 + 8 * k, .4f, 0);
+                        ck.localRotation = sec.localRotation;
+                        ck.localScale = sec.localScale;
+                        ck.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        var r = ck.gameObject.AddComponent<MeshRenderer>();
+                        r.sharedMaterials = mr.sharedMaterials;
+                        r.shadowCastingMode = mr.shadowCastingMode;
+                        r.receiveShadows = mr.receiveShadows;
+                        r.motionVectorGenerationMode = mr.motionVectorGenerationMode;
+                        r.lightProbeUsage = mr.lightProbeUsage;
+                        r.reflectionProbeUsage = mr.reflectionProbeUsage;
+                        r.renderingLayerMask = mr.renderingLayerMask;
                     }
                     sec.gameObject.SetActive(false);
                 }
@@ -358,6 +380,13 @@ namespace LT
             }
             else
             {
+                // no kit: a claw out of boxes
+                var red = Mat(new Color(.85f, .2f, .18f), .3f);
+                var gold = Mat(new Color(1, .75f, .25f), .9f);
+                Box("Beam", c.bridge, Vector3.zero, new Vector3(VaultLayout.Half * 2, .35f, .5f), red);
+                Box("Rail", c.bridge, new Vector3(0, -.22f, 0), new Vector3(VaultLayout.Half * 2, .08f, .22f), steel);
+                Box("Cart", c.trolley, Vector3.zero, new Vector3(.9f, .45f, .9f), steel);
+                Box("Light", c.trolley, new Vector3(0, -.25f, 0), new Vector3(.2f, .1f, .2f), gold);
                 c.head = new GameObject("Head").transform;
                 c.head.SetParent(root, false);
                 Box("Hub", c.head, new Vector3(0, .35f, 0), new Vector3(.75f, .35f, .75f), red, PrimitiveType.Cylinder);
@@ -378,9 +407,63 @@ namespace LT
             c.cable.positionCount = 2;
             c.cable.widthMultiplier = .05f;
             c.cable.sharedMaterial = steel;
-            c.cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            c.cable.shadowCastingMode = ShadowCastingMode.Off;
+            c.cable.generateLightingData = true;   // LT/Prop shades from the normals
             Pose(c);
             return c;
+        }
+
+        static Mesh gantry, gantryOf;
+        /// Eight gantry sections in one mesh, every claw's bridge shares it. It stays in the section's own space, so the
+        /// object-space wear and grunge keep their direction; only the offsets along the bridge are baked in.
+        static Mesh Gantry(Mesh m, Matrix4x4 local)
+        {
+            if (gantry && gantryOf == m) return gantry;
+            int V = m.vertexCount;
+            var v = m.vertices;
+            var pos = new Vector3[V * 8];
+            var inv = local.inverse;
+            for (int k = 0; k < 8; k++)
+            {
+                var o = inv.MultiplyVector(new Vector3(k - 3.5f, 0, 0));
+                for (int i = 0; i < V; i++) pos[k * V + i] = v[i] + o;
+            }
+            // built by hand: CombineMeshes would copy every vertex once per material as well
+            var g = new Mesh { name = "Gantry8", indexFormat = V * 8 > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            g.vertices = pos;
+            if (m.HasVertexAttribute(VertexAttribute.Normal)) g.normals = Eight(m.normals);
+            if (m.HasVertexAttribute(VertexAttribute.Tangent)) g.tangents = Eight(m.tangents);
+            if (m.HasVertexAttribute(VertexAttribute.Color))
+            {
+                if (m.GetVertexAttributeFormat(VertexAttribute.Color) == VertexAttributeFormat.UNorm8) g.colors32 = Eight(m.colors32);
+                else g.colors = Eight(m.colors);
+            }
+            var uv = new List<Vector4>();
+            for (int ch = 0; ch < 8; ch++)
+                if (m.HasVertexAttribute(VertexAttribute.TexCoord0 + ch))
+                {
+                    m.GetUVs(ch, uv);
+                    g.SetUVs(ch, Eight(uv.ToArray()));
+                }
+            g.subMeshCount = m.subMeshCount;
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                var src = m.GetIndices(s);
+                var dst = new int[src.Length * 8];
+                for (int k = 0; k < 8; k++)
+                    for (int j = 0; j < src.Length; j++) dst[k * src.Length + j] = src[j] + k * V;
+                g.SetIndices(dst, m.GetTopology(s), s);
+            }
+            g.RecalculateBounds();
+            g.UploadMeshData(true);
+            gantryOf = m;
+            return gantry = g;
+        }
+        static T[] Eight<T>(T[] a)
+        {
+            var r = new T[a.Length * 8];
+            for (int k = 0; k < 8; k++) Array.Copy(a, 0, r, k * a.Length, a.Length);
+            return r;
         }
     }
 }

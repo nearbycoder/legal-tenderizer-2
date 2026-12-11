@@ -19,7 +19,7 @@ namespace LT
             public Mate m;
             public Transform t, model;
             public Vector3 spot, pos;
-            public float dig, send, bark, hop, face;
+            public float dig, send, bark, hop, face, look;
             public Load load;
             public bool walking;
         }
@@ -33,10 +33,15 @@ namespace LT
         }
         readonly List<Digger> diggers = new List<Digger>();
         readonly List<Belt> belts = new List<Belt>();
+        bool[] hired;
         AudioHandle beltHum;
         float lastBark;
 
-        void Awake() => I = this;
+        void Awake()
+        {
+            I = this;
+            hired = new bool[Content.Mates.Length];
+        }
 
         /// Bundles per second the whole crew moves right now, for the stats page and the away payout.
         public double Rate
@@ -77,7 +82,7 @@ namespace LT
         {
             if (g.St.Has(Stat.UCrew))
                 foreach (var m in Content.Mates)
-                    if (g.S.crew[m.index] > 0 && diggers.Find(d => d.m == m) == null)
+                    if (g.S.crew[m.index] > 0 && !hired[m.index])
                         diggers.Add(Spawn(m));
             int nb = g.St.Has(Stat.UBelts) ? Mathf.Clamp((int)g.St[Stat.BeltCount], 1, 8) : 0;
             while (belts.Count < nb) belts.Add(MakeBelt(belts.Count));
@@ -87,8 +92,18 @@ namespace LT
         Digger Spawn(Mate m)
         {
             var d = new Digger { m = m };
+            hired[m.index] = true;
             d.t = new GameObject("Crew_" + m.id).transform;
             d.t.SetParent(transform, false);
+            // Old Dime is already in the lobby, in his cage, and that's where he stays: a second Dime digging in the vault
+            // would be one too many (see Fence)
+            if (m.id == "dime")
+            {
+                d.pos = d.spot = Cast.DimeAt;
+                d.bark = UnityEngine.Random.Range(20, 60);
+                Vfx.Confetti(d.pos + Vector3.up, 30, Vector3.up * 3, 2);
+                return d;
+            }
             GameObject pf = null;
             foreach (var p in matePrefabs)
                 if (p && p.name == m.model)
@@ -116,7 +131,9 @@ namespace LT
             var home = new Vector3(Mathf.Cos(a) * 14, 0, Mathf.Sin(a) * 14);
             float spd = 3.2f * Overtime;
             var flat = new Vector3(d.spot.x - d.pos.x, 0, d.spot.z - d.pos.z);
-            if (flat.magnitude > .3f)
+            if (!d.model)
+                Fence(d, g, dt);
+            else if (flat.magnitude > .3f)
             {
                 d.walking = true;
                 d.pos += flat.normalized * Mathf.Min(flat.magnitude, spd * dt);
@@ -125,9 +142,16 @@ namespace LT
             else
             {
                 d.walking = false;
-                if (Pile.I.CountAt(d.pos.x, d.pos.z) == 0)
+                // money underfoot or at the spot (the dig reaches it from here); otherwise look again, a few times a second
+                // at most: a search of an emptied pile reads every cell
+                if (Pile.I.CountAt(d.pos.x, d.pos.z) == 0 && Pile.I.CountAt(d.spot.x, d.spot.z) == 0)
                 {
-                    if (Pile.I.FindMoney(home, out var at, 6, (uint)(d.m.index + Time.frameCount))) d.spot = at;
+                    d.look -= dt;
+                    if (d.look <= 0 && Pile.I.Remaining > 0)
+                    {
+                        d.look = .25f;
+                        if (Pile.I.FindMoney(home, out var at, 6, (uint)(d.m.index + Time.frameCount))) d.spot = at;
+                    }
                 }
                 else
                 {
@@ -140,7 +164,6 @@ namespace LT
                         if (h.count > 0)
                         {
                             d.load.Add(h);
-                            g.S.Inc("pillar3");
                             d.hop = 1;
                             if (Vector3.Distance(Player.I.transform.position, d.pos) < 14)
                             {
@@ -173,6 +196,19 @@ namespace LT
                 lastBark = Time.time;
                 Game.Say(Game.Turn(d.m.id, d.m.barks), 3.5f, d.m.id);
             }
+        }
+        /// Old Dime works from his cage, as the fence: his share is skimmed thinly off the pile wherever the money is (like the
+        /// night shift, so no hole opens with nobody in it) and goes to Gus through the bars. Same rate as digging, so the crew
+        /// pays what it always did.
+        void Fence(Digger d, Game g, float dt)
+        {
+            d.dig += dt;
+            if (d.dig < .45f) return;
+            double want = DigRate(g.S.crew[d.m.index]) * d.dig * Overtime * g.Mult("speed");
+            d.dig = 0;
+            var near = new Vector3(UnityEngine.Random.Range(-28f, 28f), 0, UnityEngine.Random.Range(-28f, 28f));
+            if (Pile.I.Remaining > 0 && Pile.I.FindMoney(near, out var at, 6, (uint)UnityEngine.Random.Range(1, 1 << 20)))
+                d.load.Add(Pile.I.Take(at, 3.5f, Math.Max(1, (long)want), false));
         }
 
         /// Arc a load into Gus and pay for it on arrival.
@@ -225,10 +261,11 @@ namespace LT
         {
             // the intake crawls toward the nearest money and gnaws there
             b.seek -= dt;
-            if (b.seek <= 0 || Pile.I.CountAt(b.intake.x, b.intake.z) == 0 && b.seek > .5f)
+            // an emptied intake looks again after half a second, not every frame
+            if (b.seek <= 0 || Pile.I.CountAt(b.intake.x, b.intake.z) == 0 && b.seek < 2.5f)
             {
                 b.seek = 3;
-                if (Pile.I.CountAt(b.intake.x, b.intake.z) == 0 &&
+                if (Pile.I.CountAt(b.intake.x, b.intake.z) == 0 && Pile.I.Remaining > 0 &&
                     Pile.I.FindMoney(b.anchor + Vector3.forward * 4, out var at, 6, (uint)(b.anchor.x * 31 + Time.frameCount)))
                     b.intake = at;
             }
@@ -242,8 +279,8 @@ namespace LT
             b.strip.position = mid + Vector3.up * .15f;
             b.strip.rotation = dir.sqrMagnitude > .01f ? Quaternion.LookRotation(dir) : Quaternion.identity;
             b.strip.localScale = new Vector3(1.1f, .12f, dir.magnitude);
-            b.vis += dt * Overtime;
-            b.mat.mainTextureOffset = new Vector2(0, -b.vis);
+            b.vis = Mathf.Repeat(b.vis + dt * Overtime, 1);
+            if (b.mat.HasProperty("_MainTex")) b.mat.mainTextureOffset = new Vector2(0, -b.vis);   // LT/Prop has no texture to scroll
             if ((head - tgt).sqrMagnitude > .5f) return;
             b.acc += dt;
             if (b.acc < .5f) return;
@@ -252,7 +289,6 @@ namespace LT
             var h = Pile.I.Take(head, 1.1f, Math.Max(1, (long)want), true);
             if (h.count == 0) return;
             b.load.Add(h);
-            g.S.Inc("pillar3");
             // bundles ride the belt up and over the lip into Gus
             Fly.Send(head, .5f, null, b.anchor + Vector3.up * .4f, 2, h.denom, h.gold, Mathf.Max(.4f, dir.magnitude / 6), .2f, .8f, .8f);
             if (b.load.count > 0)
@@ -291,7 +327,7 @@ namespace LT
                 left -= h.count;
                 var l = new Load();
                 l.Add(h);
-                got += g.Shred(l, Shredder.I.mouth.position, true);
+                got += g.Shred(l, Shredder.I.mouth.position, true, 3);
             }
             g.S.Inc("offline");
             return got;

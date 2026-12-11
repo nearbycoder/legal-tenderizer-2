@@ -306,7 +306,9 @@ namespace LT
                 int k = i;
                 var j = c.offers[i];
                 var e = Card(grid, "job-" + i, j.icon, j.text, c.active == null && i == 0);
-                e.L(Num.Money(j.reward) + "  +" + j.notes + (j.notes > 1 ? " notes" : " note"), "price h");
+                // what Finish will pay, with the contract and Clean Notes bonuses
+                double nn = Math.Max(1, Math.Round(j.notes * Game.I.St[Stat.NotesGain]));
+                e.L(Num.Money(j.reward * Game.I.St[Stat.ContractPay]) + "  +" + nn + (nn > 1 ? " notes" : " note"), "price h");
                 e.On("can", c.active == null);
                 e.Go(() =>
                      {

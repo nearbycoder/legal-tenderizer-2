@@ -238,6 +238,7 @@ namespace LT
                                                             startLifetime = Random.Range(.6f, 1.1f) },
                             1);
         }
+        static readonly Dictionary<Color, Material> beams = new(); // one per colour: beams come and go all session
         public static GameObject Beam(Transform parent, Color c, float w, float h)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -246,8 +247,11 @@ namespace LT
             g.transform.SetParent(parent, false);
             g.transform.localScale = new Vector3(w, h * .5f, w);
             g.transform.localPosition = Vector3.up * h * .5f;
-            var m = new Material(Shader.Find("LT/Beam"));
-            m.SetColor("_Color", c);
+            if (!beams.TryGetValue(c, out var m) || !m)
+            {
+                beams[c] = m = new Material(Shader.Find("LT/Beam"));
+                m.SetColor("_Color", c);
+            }
             var r = g.GetComponent<Renderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

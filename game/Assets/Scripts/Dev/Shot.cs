@@ -10,6 +10,8 @@ namespace LT
     {
         static RenderTexture ui;
         static UnityEngine.UIElements.PanelSettings real, mine;
+        static Material over;
+        static Material Over => over ? over : over = new Material(Shader.Find("Hidden/LT/Over"));
         /// Redirects the UI panel into a texture so batch-mode captures include it. Works on a copy of the panel settings:
         /// in the editor a change to the asset itself outlives play mode, and a panel that clears the screen hides the game.
         public static void UiOn(int w = 1600, int h = 900)
@@ -41,7 +43,7 @@ namespace LT
         }
         public static void Overlay(RenderTexture onto)
         {
-            if (ui) Graphics.Blit(ui, onto, new Material(Shader.Find("Hidden/LT/Over")));
+            if (ui) Graphics.Blit(ui, onto, Over);
         }
         public static string Take(string path, int w = 1600, int h = 900, int warm = 10)
         {
@@ -54,16 +56,16 @@ namespace LT
             rt.Create();
             var old = cam.targetTexture;
             cam.targetTexture = rt;
-            cam.aspect = w / (float)h;
+            cam.aspect = w / (float)h; // kept: the pile culls with the camera's shape before the next capture is drawn
             Player.Cut(cam);
             for (int i = 0; i < warm; i++) cam.Render(); // let TAA converge
             var sm = RenderTexture.GetTemporary(ow, oh, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             rt.filterMode = FilterMode.Bilinear;
+            var prev = RenderTexture.active; // before the blits, which leave sm active
             Graphics.Blit(rt, sm);
-            if (ui) Graphics.Blit(ui, sm, new Material(Shader.Find("Hidden/LT/Over")));
+            if (ui) Graphics.Blit(ui, sm, Over);
             w = ow;
             h = oh;
-            var prev = RenderTexture.active;
             RenderTexture.active = sm;
             var t = new Texture2D(w, h, TextureFormat.RGB24, false);
             t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
@@ -73,7 +75,7 @@ namespace LT
             cam.targetTexture = old;
             File.WriteAllBytes(path, t.EncodeToPNG());
             Object.DestroyImmediate(t);
-            rt.Release();
+            Object.DestroyImmediate(rt);
             return path;
         }
 
@@ -98,7 +100,8 @@ namespace LT
             Wait();
             t = (Time.realtimeSinceStartup - t) * 1000 / frames;
             cam.targetTexture = old;
-            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(dot);
             return t;
         }
     }

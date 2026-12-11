@@ -50,9 +50,9 @@ namespace LT.EditorTools
         [System.Serializable]
         class DressLight
         {
-            public float[] pos;
+            public float[] pos, at;
             public string color, type;
-            public float intensity, range;
+            public float intensity, range, angle;
             public bool strobe;
         }
         [System.Serializable]
@@ -122,8 +122,12 @@ namespace LT.EditorTools
             }
             foreach (var l in d.lights ?? new DressLight[0])
             {
-                var lamp = Lamp(root, V3(l.pos), Hex(l.color, Color.white), l.intensity, Mathf.Max(1, l.range),
-                                l.type == "Spot" ? LightType.Spot : LightType.Point);
+                // a spot's "shadow" flag is left off: one more shadow map over the pit redraws the pile's casters
+                var p = V3(l.pos);
+                var lamp = Lamp(root, p, Hex(l.color, Color.white), l.intensity, Mathf.Max(1, l.range),
+                                l.type == "Spot" ? LightType.Spot : LightType.Point,
+                                l.at != null && l.at.Length == 3 ? Quaternion.LookRotation(V3(l.at) - p) : (Quaternion?)null,
+                                l.angle > 0 ? l.angle : 90);
                 if (l.strobe) lamp.gameObject.AddComponent<Strobe>();
             }
         }
@@ -151,7 +155,6 @@ namespace LT.EditorTools
             return false;
         }
 
-        [MenuItem("Legal Tenderizer/Build All Wing Scenes")]
         public static void BuildAll()
         {
             for (int w = 0; w < Wing.All.Length; w++) BuildGame(w);

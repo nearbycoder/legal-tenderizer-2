@@ -40,7 +40,7 @@ namespace LT
             if (n == null) return null;
             if (icons.TryGetValue(n, out var t) && t) return t;
             t = Resources.Load<Texture2D>(n.Contains("/") ? n : "Icons/" + n);
-            if (!t) Debug.LogWarning("missing icon " + n);
+            if (!t && !icons.ContainsKey(n)) Debug.LogWarning("missing icon " + n);
             return icons[n] = t;
         }
         public static VisualElement Ic(this VisualElement p, string n, string c = "")
@@ -49,10 +49,12 @@ namespace LT
             e.style.backgroundImage = Tex(n);
             return e;
         }
-        public static VisualElement Pic(this VisualElement p, string n, string c = "")
+        /// A picture, or the fallback icon while something has no picture yet.
+        public static VisualElement Pic(this VisualElement p, string n, string c = "", string fallback = null)
         {
-            var e = p.E(c);
             var t = Resources.Load<Texture2D>(n);
+            if (!t && fallback != null) return p.Ic(fallback);
+            var e = p.E(c);
             if (t) e.style.backgroundImage = t;
             return e;
         }

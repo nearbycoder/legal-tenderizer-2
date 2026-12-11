@@ -33,12 +33,14 @@ namespace LT
         {
             public VisualElement box, f;
             public Label t;
+            public double n = double.NaN, cap; // what the label shows, so it is only rewritten when that changes
         }
         class Row
         {
             public VisualElement e, f;
             public Label a, b;
-            public int seen;
+            public int seen, secs = int.MaxValue;
+            public double ka = double.NaN;
         }
         class Pop
         {
@@ -47,8 +49,8 @@ namespace LT
             public float t;
         }
 
-        VisualElement root, hud, left, right, boosts, slots, banner, toasts, tip, talk, flash, taskBox, taskIc, pops, arc, arcP,
-            cross, promptBox, flowBox, fuelBox, sigBox, keys, tipFace, talkFace, lvlBox;
+        VisualElement root, hud, view, left, right, boosts, slots, banner, toasts, tip, talk, flash, taskBox, taskIc, pops, arc,
+            arcP, cross, promptBox, flowBox, fuelBox, sigBox, keys, tipFace, talkFace, lvlBox;
         Label tipN, count, clock, cash, lvl, payLine, taskK, taskT, taskN, banB, banS, tipT, talkT, talkN, talkGo, promptT,
             pointsB, buysB, sigT, flowT;
         VisualElement xpF, taskF, vaultF, flowF, fuelF, comboBox, comboF;
@@ -65,7 +67,12 @@ namespace LT
             if (j != null)
             {
                 jobT.Set(j.text);
-                jobN.Set(Mathf.CeilToInt(j.left) + "s");
+                int js = Mathf.CeilToInt(j.left);
+                if (js != jobS)
+                {
+                    jobS = js;
+                    jobN.Set(js + "s");
+                }
                 jobF.Frac((float)c.Progress(j));
             }
             var h = Heat.I;
@@ -74,13 +81,25 @@ namespace LT
             if (!on) return;
             if (h.boss)
             {
-                heatT.Set("A.U.D.I.T.  " + Num.Pct(Math.Max(0, h.bossHp / Math.Max(1, h.bossMax))));
+                double f = Math.Max(0, h.bossHp / Math.Max(1, h.bossMax));
+                if (f != heatHp)
+                {
+                    heatHp = f;
+                    heatS = int.MinValue;
+                    heatT.Set("A.U.D.I.T.  " + Num.Pct(f));
+                }
                 heatF.Frac((float)(h.bossHp / Math.Max(1, h.bossMax)));
                 heatBox.On("spot", h.spotted > .3f);
             }
             else
             {
-                heatT.Set((h.spotted > .05f ? "SPOTTED  " : "SWEEP  ") + Mathf.CeilToInt(h.left) + "s");
+                int k = Mathf.CeilToInt(h.left) * 2 + (h.spotted > .05f ? 1 : 0);
+                if (k != heatS)
+                {
+                    heatS = k;
+                    heatHp = double.NaN;
+                    heatT.Set((h.spotted > .05f ? "SPOTTED  " : "SWEEP  ") + Mathf.CeilToInt(h.left) + "s");
+                }
                 heatF.Frac(h.spotted);
                 heatBox.On("spot", h.spotted > .3f);
             }
@@ -95,6 +114,13 @@ namespace LT
         bool payCrit, payLuck, dirty = true;
         Vector3 payAt;
         string tipFull = "", promptRaw, taskRaw;
+        (string t, float s, string who) tipWait;
+        // what each label was last built from: the text is only made again when that changes
+        int lvlK = -1, clockK = -1, comboK = -1, jobS = int.MinValue, heatS = int.MinValue, tipShown = -1;
+        long countK = -1;
+        double cashK = double.NaN, flowK = double.NaN, heatHp = double.NaN, taskV = double.NaN;
+        TaskDef taskFor;
+        bool taskDone;
 
         void Awake()
         {
@@ -103,7 +129,6 @@ namespace LT
             root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Main"));
             root.Cls("root");
             root.pickingMode = PickingMode.Ignore;
-            Fit();
             BuildHud();
             BuildMenus();
             Game.Toast += OnToast;
@@ -139,7 +164,9 @@ namespace LT
 
         // ---------------- fitting the screen ----------------
         Vector4 fitted;
+        float insetL, insetR;
         /// Everything is drawn for 1920x1080 and grows to fit. Phones get bigger text and buttons, and keep clear of the notch.
+        /// Runs once the HUD is built (OnDevice), so the notch insets reach it.
         void Fit()
         {
             var ps = doc.panelSettings;
@@ -155,14 +182,17 @@ namespace LT
             ps.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920 / k), Mathf.RoundToInt(1080 / k));
             float s = Mathf.Max(1920 / k / w, 1080 / k / h);
             root.style.paddingLeft = root.style.paddingRight = 0;
-            if (hud != null)
-            {
-                hud.style.left = safe.x * s;
-                hud.style.right = (w - safe.xMax) * s;
-            }
+            insetL = safe.x * s;
+            insetR = (w - safe.xMax) * s;
+            hud.style.left = insetL;
+            hud.style.right = insetR;
+            // the shades, the payouts and the crosshair belong to the picture, so they still span the whole screen
+            view.style.left = -insetL;
+            view.style.right = -insetR;
             root.On("compact", h * s < 900);
             root.On("tall", h > w);
-            root.On("narrow", w * s < 1650); // the Duo's screens, small windows and split-screen iPads
+            root.On("narrow", safe.width * s < 1650); // the Duo's screens, small windows, split-screen iPads and notched phones
+            Inset();
         }
         /// Lets screenshots pretend to be a phone.
         public static bool? Small;
@@ -177,14 +207,20 @@ namespace LT
             root.On("pad", In.Device == Device.Pad);
             root.On("keysmouse", In.Device == Device.Keys);
             if (t)
+            {
+                left.Add(tip); // under the boosts, not over them
                 right.Insert(1, keys);
+            }
             else
+            {
+                hud.Add(tip);
                 hud.Add(keys);
+            }
             foreach (var l in tokens) l.Set(In.Say((string)l.userData));
             promptRaw = taskRaw = null;
             dirty = true;
             Fit();
-            if (screen == "shop" || screen == "knacks" || screen == "settings") Open(screen);
+            if (screen == "shop" || screen == "knacks" || screen == "settings" || screen == "pause") Open(screen);
         }
         void OnUnplugged()
         {
@@ -214,10 +250,11 @@ namespace LT
         void BuildHud()
         {
             hud = root.E("fill hud");
-            hud.E("topshade");
-            hud.E("footshade");
-            pops = hud.E("fill");
-            cross = hud.E("cross");
+            view = hud.E("fill");
+            view.E("topshade");
+            view.E("footshade");
+            pops = view.E("fill");
+            cross = view.E("cross");
 
             var top = hud.E("top");
             var plate = top.E("plate");
@@ -405,15 +442,19 @@ namespace LT
                              {
                                  e.RemoveFromHierarchy();
                                  toastLive--;
-                                 if (toastQ.Count > 0) toastQ.Dequeue()();
+                                 if (toastQ.Count > 0 && HudUp) toastQ.Dequeue()();
                              })
                     .StartingIn(5150);
             }
-            if (toastLive < (In.Device == Device.Touch ? 2 : 3))
+            // while a menu hides the HUD, toasts wait their turn instead of expiring unseen
+            if (toastLive < ToastRoom && HudUp)
                 Go();
             else if (toastQ.Count < 8)
                 toastQ.Enqueue(Go);
         }
+        static int ToastRoom => In.Device == Device.Touch ? 2 : 3;
+        // a menu opened this frame (CONTROLLER UNPLUGGED opens the pause box) only hides the HUD at the next Update
+        bool HudUp => screen == null && !hud.ClassListContains("hide");
         void OnBanner(string t, string s)
         {
             banB.Set(t);
@@ -422,7 +463,8 @@ namespace LT
             banner.RemoveFromClassList("out");
             bannerT = 3;
         }
-        public bool TipShowing => tipLeft > 0;
+        // a tip held back by a menu counts too, so the radio doesn't replace it before it is heard
+        public bool TipShowing => tipLeft > 0 || tipWait.t != null;
         /// The name over a speech bubble.
         public static string Who(string who)
         {
@@ -453,8 +495,15 @@ namespace LT
         }
         void OnTip(string t, float s, string who)
         {
+            // said inside a menu: voice and bubble wait together until the player is back in play
+            if (screen != null)
+            {
+                tipWait = (t, s, who);
+                return;
+            }
             tipFull = t;
             tipType = 0;
+            tipShown = -1;
             tipN.Set(Who(who));
             tip.On("gus", who == "gus");
             tip.On("tannoy", who == "tannoy" || who == "hoyt" || who == "audit");
@@ -484,6 +533,9 @@ namespace LT
         {
             In.Scene = true;
             talk.RemoveFromClassList("out");
+            // a tip still up would sit under the speaker's portrait
+            tipLeft = 0;
+            tip.AddToClassList("out");
             foreach (var l in lines)
             {
                 int us = l.face.IndexOf('_');
@@ -492,6 +544,7 @@ namespace LT
                 talkFace.style.backgroundImage = Face(who, face);
                 talkFace.AddToClassList("hop");
                 float n = 0, v = Voice.Say(l.text, who), t = 0;
+                int shown = -1;
                 if (In.Bot) Bot.Log($"talk {who}: {l.text}");
                 talkT.text = "";
                 if (v <= 0) Sfx.Play("nickel", .6f, .12f);
@@ -508,7 +561,12 @@ namespace LT
                     t += dt;
                     n += dt * (v > 0 ? Mathf.Clamp(l.text.Length / v * 1.15f, 14, 60) : 46);
                     if (v <= 0 && (int)(p / 9) != (int)(n / 9) && n < l.text.Length) Sfx.Play("nickel", .35f, .2f);
-                    talkT.Set(l.text.Substring(0, Mathf.Min((int)n, l.text.Length)));
+                    int k = Mathf.Min((int)n, l.text.Length);
+                    if (k != shown)
+                    {
+                        shown = k;
+                        talkT.Set(l.text.Substring(0, k));
+                    }
                     talkGo.On("ready", n >= l.text.Length);
                     if (In.Bot ? n > l.text.Length + 12 : In.Next)
                     {
@@ -546,6 +604,7 @@ namespace LT
             {
                 capA.Set(a);
                 capB.Set(b);
+                cap.BringToFront(); // over a fade to black, which the controller hints bring forward
             }
         }
         public void Title(string a)
@@ -573,13 +632,21 @@ namespace LT
             Menus();
             bool show = g.playing && !HudHidden && screen == null;
             if (hud.ClassListContains("hide") == show) hud.Show(show);
+            if (show)
+                while (toastQ.Count > 0 && toastLive < ToastRoom) toastQ.Dequeue()();
+            if (show && !In.Scene && tipWait.t != null)
+            {
+                var w = tipWait;
+                tipWait = default;
+                OnTip(w.t, w.s, w.who);
+            }
             if (flashT > 0)
             {
                 flashT -= dt;
                 flash.style.backgroundColor = new Color(flashC.r, flashC.g, flashC.b);
                 flash.style.opacity = flashC.a * Mathf.Clamp01(flashT / flashD);
             }
-            bannerT -= dt;
+            if (show) bannerT -= dt; // a banner raised behind a menu waits for the HUD
             if (bannerT < 0 && bannerT > -1)
             {
                 banner.AddToClassList("out");
@@ -589,7 +656,12 @@ namespace LT
             {
                 tipLeft -= dt;
                 tipType += dt * 48;
-                tipT.Set(tipFull.Substring(0, Mathf.Min((int)tipType, tipFull.Length)));
+                int n = Mathf.Min((int)tipType, tipFull.Length);
+                if (n != tipShown)
+                {
+                    tipShown = n;
+                    tipT.Set(tipFull.Substring(0, n));
+                }
                 if (tipLeft <= 0) tip.AddToClassList("out");
             }
             if (payT > 0)
@@ -613,15 +685,33 @@ namespace LT
             var t = Tools.I;
             shownCash =
                 Math.Abs(shownCash - s.money) < 1 ? s.money : shownCash + (s.money - shownCash) * (1 - Math.Exp(-11 * dt));
-            cash.Set(Num.Money(shownCash < 100 ? Math.Round(shownCash) : shownCash));
-            lvl.Set(s.level.ToString());
+            double c = shownCash < 100 ? Math.Round(shownCash) : shownCash;
+            if (c != cashK)
+            {
+                cashK = c;
+                cash.Set(Num.Money(c));
+            }
+            if (s.level != lvlK)
+            {
+                lvlK = s.level;
+                lvl.Set(lvlK.ToString());
+            }
             xpF.Frac((float)(s.xp / GameState.XpNeed(s.level)));
-            // every digit counts down until thirteen of them would run into the clock; then the short form
+            // every digit counts down until thirteen of them would run into the clock; then the short form.
+            // Ten to twelve digits are set a little smaller, so they keep inside the plate.
             long left = World.I.TotalLeft;
-            count.Set(left < 1_000_000_000_000L ? Num.Full(left) : Num.Short(left));
+            if (left != countK)
+            {
+                countK = left;
+                count.Set(left < 1_000_000_000_000L ? Num.Full(left) : Num.Short(left));
+                count.On("long", left >= 1_000_000_000L && left < 1_000_000_000_000L);
+            }
             vaultF.Frac(Story.Cleared);
-            clock.Set(Num.Time(s.played));
-            Pops(dt);
+            if ((int)s.played != clockK)
+            {
+                clockK = (int)s.played;
+                clock.Set(Num.Time(s.played));
+            }
             if (!show) return;
             Carries(g, t);
             Task();
@@ -638,7 +728,12 @@ namespace LT
             arc.Show(t.charge > 0);
             if (t.charge > 0) arcP.style.left = Length.Percent(Mathf.PingPong(t.arc, 1) * 100);
             flowBox.On("on", g.flow > .03f);
-            flowT.Set("FLOW  +" + Num.Pct(Math.Round(g.flow, 2)));
+            double fl = Math.Round(g.flow, 2);
+            if (fl != flowK)
+            {
+                flowK = fl;
+                flowT.Set("FLOW  +" + Num.Pct(fl));
+            }
             flowF.Frac(g.flow / g.St.F(Stat.FlowMax));
             fuelBox.Show(g.St.Has(Stat.UJet) && Player.I.fuel < .995f);
             fuelF.Frac(Player.I.fuel);
@@ -646,7 +741,12 @@ namespace LT
             comboBox.Show(frenzy);
             if (frenzy)
             {
-                comboT.Set($"FRENZY  x{1 + Combo.Value:0.00}");
+                int ck = Mathf.RoundToInt(Combo.Value * 100);
+                if (ck != comboK)
+                {
+                    comboK = ck;
+                    comboT.Set($"FRENZY  x{1 + ck / 100f:0.00}");
+                }
                 comboF.Frac(Combo.Frac);
                 comboBox.On("on", Combo.Frac > .95f);
             }
@@ -699,7 +799,12 @@ namespace LT
             {
                 c.box.Show(vis);
                 if (!vis) return;
-                c.t.Set(cap < 100000 ? Num.Full((long)n) + " / " + Num.Full((long)cap) : Num.Short(n) + " / " + Num.Short(cap));
+                if (n != c.n || cap != c.cap)
+                {
+                    c.n = n;
+                    c.cap = cap;
+                    c.t.Set(cap < 100000 ? Num.Full((long)n) + " / " + Num.Full((long)cap) : Num.Short(n) + " / " + Num.Short(cap));
+                }
                 c.f.Frac((float)(n / cap));
                 c.box.On("full", n >= cap);
             }
@@ -714,18 +819,6 @@ namespace LT
         {
             var d = Director.I;
             var tk = d.Current;
-            if (Ending.Override != null)
-            {
-                taskBox.On("out", false);
-                taskBox.On("done", false);
-                taskK.Set("ONE LAST JOB");
-                taskT.Set(Ending.Override);
-                taskN.Set("");
-                taskIc.SetIcon("key");
-                taskF.Frac(0);
-                taskRaw = null;
-                return;
-            }
             taskBox.On("out", tk == null || d.swapping);
             if (tk == null) return;
             if (taskRaw != tk.text)
@@ -733,18 +826,29 @@ namespace LT
                 taskRaw = tk.text;
                 taskT.Set(In.Say(tk.text));
             }
-            taskK.Set(tk.done ? "DONE!" : $"JOB {d.task + 1} OF {d.Tasks}");
-            taskIc.SetIcon(tk.done ? "check-fat" : tk.icon);
+            if (tk != taskFor || tk.done != taskDone)
+            {
+                taskFor = tk;
+                taskDone = tk.done;
+                taskV = double.NaN;
+                taskK.Set(tk.done ? "DONE!" : $"JOB {d.task + 1} OF {d.Tasks}");
+                taskIc.SetIcon(tk.done ? "check-fat" : tk.icon);
+            }
             taskBox.On("done", tk.done);
             float v = Mathf.Min(tk.goal, tk.now);
-            taskN.Set(tk.goal == 100            ? Mathf.FloorToInt(v) + "%"
-                      : tk.goal > 1 && tk.count ? $"{Num.Full((long)v)} / {Num.Full((long)tk.goal)}"
-                                                : "");
+            if (Math.Floor(v) != taskV)
+            {
+                taskV = Math.Floor(v);
+                taskN.Set(tk.goal == 100            ? Mathf.FloorToInt(v) + "%"
+                          : tk.goal > 1 && tk.count ? $"{Num.Full((long)v)} / {Num.Full((long)tk.goal)}"
+                                                    : "");
+            }
             taskF.Frac(v / tk.goal);
         }
         void Boosts(Game g)
         {
-            void R(string id, string ic, string a, string b, float f, string c = "")
+            // a row's words are only made again when what they say changes: ka for the name, secs for the time left
+            Row R(string id, string ic, float f, int secs, string c = "")
             {
                 if (!rows.TryGetValue(id, out var r))
                 {
@@ -755,30 +859,50 @@ namespace LT
                     r = rows[id] = new Row { e = e, a = top.L("", "b1 h grow"), b = top.L("", "b2 h") };
                     r.f = x.Bar().f;
                 }
-                r.a.Set(a);
-                r.b.Set(b);
+                if (secs != r.secs)
+                {
+                    r.secs = secs;
+                    r.b.Set(secs == int.MinValue ? "" : secs + "s");
+                }
                 r.f.parent.Show(f >= 0);
                 r.f.Frac(f);
                 r.seen = Time.frameCount;
+                return r;
             }
             foreach (var b in g.boosts)
-                R(b.id, b.icon, b.id == "bag" ? "Bigger bag" : Num.Short(Math.Round(b.mult, 2)) + "x " + BoostName(b.id),
-                  Mathf.CeilToInt(b.left) + "s", b.left / b.dur);
+            {
+                var r = R(b.id, b.icon, b.left / b.dur, Mathf.CeilToInt(b.left));
+                double m = Math.Round(b.mult, 2);
+                if (m == r.ka) continue;
+                r.ka = m;
+                r.a.Set(b.id == "bag" ? "Bigger bag" : Num.Short(m) + "x " + BoostName(b.id));
+            }
             var w = World.I;
             if (w.evt != null)
-                R("evt" + w.evt,
-                  w.evt == "gold"   ? "crown"
-                  : w.evt == "sale" ? "tag"
-                                    : "package",
-                  w.evt == "gold"   ? "Gold rush"
-                  : w.evt == "sale" ? "Prices -" + Num.Pct(g.S.discount)
-                  : w.crateHeld     ? "Feed it to Gus!"
-                                    : "Jackpot crate",
-                  w.crateHeld ? "" : Mathf.CeilToInt(w.evtLeft) + "s", w.crateHeld ? -1 : w.evtLeft / w.evtDur, "ev");
+            {
+                var r = R(w.evt, w.evt == "gold" ? "crown" : w.evt == "sale" ? "tag" : "package", w.crateHeld ? -1 : w.evtLeft / w.evtDur,
+                          w.crateHeld ? int.MinValue : Mathf.CeilToInt(w.evtLeft), "ev");
+                double k = w.evt == "sale" ? g.S.discount : w.crateHeld ? 1 : 0;
+                if (k != r.ka)
+                {
+                    r.ka = k;
+                    r.a.Set(w.evt == "gold"   ? "Gold rush"
+                            : w.evt == "sale" ? "Prices -" + Num.Pct(g.S.discount)
+                            : w.crateHeld     ? "Feed it to Gus!"
+                                              : "Jackpot crate");
+                }
+            }
             if (Flock.I.Rallying)
-                R("rally", "bird", "Rally", Mathf.CeilToInt(Flock.I.RallyLeft) + "s", Flock.I.RallyLeft / g.St.F(Stat.RallyTime));
+                R("rally", "bird", Flock.I.RallyLeft / g.St.F(Stat.RallyTime), Mathf.CeilToInt(Flock.I.RallyLeft)).a.Set("Rally");
             if (w.notesHeld > 0)
-                R("notes", "money-wavy", w.notesHeld + " golden note" + (w.notesHeld > 1 ? "s" : ""), "", -1, "note");
+            {
+                var r = R("notes", "money-wavy", -1, int.MinValue, "note");
+                if (w.notesHeld != r.ka)
+                {
+                    r.ka = w.notesHeld;
+                    r.a.Set(w.notesHeld + " golden note" + (w.notesHeld > 1 ? "s" : ""));
+                }
+            }
             string dead = null;
             foreach (var r in rows)
                 if (r.Value.seen != Time.frameCount) dead = r.Key;
@@ -796,9 +920,15 @@ namespace LT
                                                           "all" => "everything",
                                                           "warp" => "cooldowns",
                                                           _ => id };
+        // the floating amounts follow the camera, which the Dozer's seat moves after every Update: place them last
+        void LateUpdate()
+        {
+            if (Game.I && Game.I.playing) Pops(Time.unscaledDeltaTime);
+        }
         void Pops(float dt)
         {
             var cam = Player.I.cam;
+            float W = pops.layout.width, H = pops.layout.height; // zero while a menu hides the HUD, and the frame after
             for (int i = popL.Count - 1; i >= 0; i--)
             {
                 var p = popL[i];
@@ -810,11 +940,11 @@ namespace LT
                     continue;
                 }
                 var v = cam.WorldToViewportPoint(p.w + Vector3.up * (p.t * 1.3f));
-                p.l.style.left = Length.Percent(v.x * 100 - 3);
-                p.l.style.top = Length.Percent((1 - v.y) * 100);
+                // moved, not laid out again: a translate only redraws
+                p.l.style.translate = new Translate((v.x - .03f) * W, (1 - v.y) * H);
                 float s = p.t < .12f ? p.t / .12f * 1.25f : 1.25f - Mathf.Min(.25f, (p.t - .12f) * 1.5f);
                 p.l.style.scale = new Scale(Vector3.one * s);
-                p.l.style.opacity = v.z > 0 ? Mathf.Clamp01((1.1f - p.t) * 2.5f) : 0;
+                p.l.style.opacity = v.z > 0 && W > 0 ? Mathf.Clamp01((1.1f - p.t) * 2.5f) : 0;
             }
         }
     }

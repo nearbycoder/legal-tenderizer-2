@@ -16,19 +16,24 @@ namespace LT
 
         Puppet rig;
         readonly Blink blink = new Blink();
-        readonly List<Renderer> meters = new List<Renderer>();
-        Renderer bulbs, strips, beacons;
-        MaterialPropertyBlock mpb;
+        /// A light on Gus's body with its own material, so he stays on the SRP Batcher (a property block takes a renderer off it).
+        class Lamp
+        {
+            public Material m;
+            public Color c;
+        }
+        readonly List<Lamp> meters = new List<Lamp>();
+        Lamp bulbs, strips, beacons;
         Light glow;
         Vector3 baseScale, basePos;
         Vector2 look;
-        float bounce, bounceV, confetti, happy, love, jaw, jawV, hungry, sulk, idle;
+        float bounce, bounceV, confetti, confAcc, happy, love, jaw, jawV, hungry, sulk, idle;
         bool feeding;
+        static readonly string[] Eyes = { "EyeL", "EyeR" };
 
         void Awake()
         {
             I = this;
-            mpb = new MaterialPropertyBlock();
             Rig();
             glow = mouth.GetComponentInChildren<Light>();
         }
@@ -39,16 +44,21 @@ namespace LT
         void Rig()
         {
             rig = new Puppet(model);
-            meters.Clear();
-            bulbs = R("Bulbs");
-            strips = R("Strips");
-            beacons = R("Beacons");
+            bulbs = L(R("Bulbs"));
+            strips = L(R("Strips"));
+            beacons = L(R("Beacons"));
+            var ms = new List<Renderer>();
             foreach (var t in model.GetComponentsInChildren<Transform>())
-                if (t.name.StartsWith("Meter") && t.TryGetComponent(out Renderer r)) meters.Add(r);
-            meters.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                if (t.name.StartsWith("Meter") && t.TryGetComponent(out Renderer r)) ms.Add(r);
+            ms.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            meters.Clear();
+            foreach (var r in ms) meters.Add(L(r));
             baseScale = model.localScale;
             basePos = model.localPosition;
         }
+        static Lamp L(Renderer r) => r && r.sharedMaterial && r.sharedMaterial.HasProperty(Em)
+                                         ? new Lamp { m = r.material, c = r.sharedMaterial.GetColor(Em) }
+                                         : null;
         /// Swap to a bigger, shinier Gus.
         public void Evolve(int f)
         {
@@ -127,18 +137,19 @@ namespace LT
         }
 
         float burp;
-        public void Chew(long n, bool gold, bool big = false)
+        /// `w` weighs a small chew: the Dozer feeds him every frame, each frame counting as its share of a 60 fps frame.
+        public void Chew(long n, bool gold, bool big = false, float w = 1)
         {
-            heat = Mathf.Min(1, heat + (big ? .6f : .06f));
-            bounceV += big ? 4.5f : .9f;
-            jawV -= big ? 5 : 1.1f;
+            heat = Mathf.Min(1, heat + (big ? .6f : .06f * w));
+            bounceV += big ? 4.5f : .9f * w;
+            jawV -= big ? 5 : 1.1f * w;
             happy = 1.4f;
             idle = 0;
-            confetti += big ? 70 : 5 + Mathf.Log10(n + 1);
+            confetti += big ? 70 : (5 + Mathf.Log10(n + 1)) * w;
             EatingGold = gold;
-            if (gold) Vfx.Spark(mouth.position, 6, Vfx.Gold, 3);
+            if (gold) Vfx.Spark(mouth.position, Mathf.RoundToInt(6 * w), Vfx.Gold, 3);
             Sfx.Play(big ? "chomp" : "shred", big ? 1 : .55f, .1f);
-            burp += big ? 1 : .004f;
+            burp += big ? 1 : .004f * w;
             if (burp >= 1 && !big)
             {
                 burp = 0;
@@ -160,12 +171,13 @@ namespace LT
             Vfx.Spark(transform.TransformPoint(new Vector3(0, 3.7f, .9f)), 16, new Color(1, .45f, .55f), 1.6f, .3f, 1.2f);
         }
 
-        void Glow(Renderer r, Color c)
+        /// Only touches the material when the colour moves by more than about 1%.
+        static void Glow(Lamp l, Color c)
         {
-            if (!r) return;
-            r.GetPropertyBlock(mpb);
-            mpb.SetColor(Em, c);
-            r.SetPropertyBlock(mpb);
+            if (l == null || Mathf.Abs(c.r - l.c.r) + Mathf.Abs(c.g - l.c.g) + Mathf.Abs(c.b - l.c.b) <= .01f * (l.c.r + l.c.g + l.c.b))
+                return;
+            l.c = c;
+            l.m.SetColor(Em, c);
         }
 
         void Update()
@@ -216,7 +228,7 @@ namespace LT
                 look = Vector2.Lerp(look, new Vector2(d.x, feeding ? -.75f : d.y), 1 - Mathf.Exp(-7 * dt));
             }
             float pupil = 1 + .20f * hungry + .12f * Mathf.Clamp01(happy) - .14f * sulk;
-            foreach (var e in new[] { "EyeL", "EyeR" })
+            foreach (var e in Eyes)
             {
                 rig.Shift(e, look.x * .07f, look.y * .06f);
                 rig.Scale(e, pupil);
@@ -244,13 +256,15 @@ namespace LT
                 Glow(meters[i],
                      Color.Lerp(new Color(.2f, 1, .45f), new Color(1, .2f, .08f), i / (float)meters.Count) * (.12f + on * 3));
             }
-            if (glow) glow.intensity = 1.6f + heat * 14 + (feeding ? 3 + Mathf.Sin(t * 40) * 1.2f : 0);
+            if (glow) glow.intensity = (1.6f + heat * 14 + (feeding ? 3 + Mathf.Sin(t * 40) * 1.2f : 0)) * Gfx.LampDim;
 
-            // ---- confetti
+            // ---- confetti: a steady stream at any frame rate, never more than is owed
             confetti = Mathf.Min(confetti, 240);
-            int n = Mathf.Min((int)(confetti * dt * 4 + .5f), 10);
-            if (confetti > .5f && n > 0)
+            confAcc = Mathf.Min(confAcc + confetti * dt * 4, Mathf.Min(10, confetti));
+            int n = (int)confAcc;
+            if (n > 0)
             {
+                confAcc -= n;
                 confetti -= n;
                 Vfx.Confetti(chute.position, n, chute.forward * 3.4f, .9f, .06f, 3.5f, Random.value < .75f);
             }

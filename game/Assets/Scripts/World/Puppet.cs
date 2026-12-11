@@ -16,10 +16,18 @@ namespace LT
         readonly Transform root;
 
         /// Parts named in `face` are attached to the head first, so they move with it.
-        public Puppet(Transform root, string head = null, params string[] face)
+        public Puppet(Transform root, string head = null, params string[] face) : this("", root, head, face) { }
+        /// Only the parts whose names end in `tail`, known by the rest of their names: one rig each for two characters that
+        /// share a model, like Pip and Squeak's Head_A and Head_B.
+        public Puppet(string tail, Transform root, string head, params string[] face)
         {
             this.root = root;
-            foreach (var t in root.GetComponentsInChildren<Transform>()) parts[t.name] = new Part { t = t };
+            foreach (var t in root.GetComponentsInChildren<Transform>())
+            {
+                var n = t.name;
+                if (n.EndsWith(tail, System.StringComparison.Ordinal))
+                    parts[n.Substring(0, n.Length - tail.Length)] = new Part { t = t };
+            }
             if (head != null && parts.TryGetValue(head, out var h))
                 foreach (var f in face)
                     if (parts.TryGetValue(f, out var p)) p.t.SetParent(h.t, true);

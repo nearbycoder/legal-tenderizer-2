@@ -9,6 +9,9 @@ namespace LT
         public GameObject pennyPrefab, dimePrefab, boardPrefab, liftPrefab, stallPrefab;
         public Transform penny, dime, board, lift;
         float dimeDead, pennyLook, dimeLook;
+        bool dimeRig, pennyRig;
+        string liftSay;
+        int liftFor = -1;
 
         // the lobby plan: Dime deals from the back-left corner, Penny minds her Dozer, the job board hangs by the time clock,
         // and the freight lift fills the back-right storage corner. Scene dressing keeps clear of these (SceneBuilder.Reserved).
@@ -26,6 +29,8 @@ namespace LT
             penny = Make(pennyPrefab, "Penny", PennyAt, -120, new Color(.55f, .5f, .55f), .85f);
             board = Make(boardPrefab, "JobBoard", BoardAt, -90, new Color(.4f, .28f, .18f), 1, true);
             lift = Make(liftPrefab, "FreightLift", LiftAt, -90, new Color(.35f, .36f, .4f), 1, true);
+            dimeRig = dime.GetComponent<Raccoon>();
+            pennyRig = penny.GetComponent<Raccoon>();
             var u = World.I.usables;
             u.Add(new Usable { t = dime, off = Vector3.up, range = 3.2f, prompt = () => "Talk to Old Dime", use = Dime });
             u.Add(new Usable { t = penny, off = Vector3.up, range = 3.2f,
@@ -34,8 +39,18 @@ namespace LT
                                prompt = () => board.gameObject.activeSelf && Contracts.Open ? "Check the job board" : null,
                                use = () => Ui.I.Open("jobs") });
             u.Add(new Usable { t = lift, off = Vector3.up * 1.2f, range = 4.2f,
-                               prompt = () => Director.I.LiftReady ? "Ride the lift to " + Wing.All[Wing.Index + 1].The : null,
+                               prompt = () => Director.I.LiftReady ? LiftSay() : null,
                                use = () => Director.I.TakeLift() });
+        }
+        /// Built once per wing, not every frame you look at the lift.
+        string LiftSay()
+        {
+            if (liftFor != Wing.Index)
+            {
+                liftFor = Wing.Index;
+                liftSay = "Ride the lift to " + Wing.All[liftFor + 1].The;
+            }
+            return liftSay;
         }
 
         Transform Make(GameObject prefab, string n, Vector3 at, float yaw, Color c, float h, bool box = false)
@@ -98,8 +113,8 @@ namespace LT
                 lp.y = gateY + Mathf.SmoothStep(0, 2.6f, gateOpen);
                 gate.localPosition = lp;
             }
-            if (!dime.GetComponent<Raccoon>()) Face(dime, pl, ref dimeLook, dt);
-            if (!penny.GetComponent<Raccoon>()) Face(penny, pl, ref pennyLook, dt);
+            if (!dimeRig) Face(dime, pl, ref dimeLook, dt);
+            if (!pennyRig) Face(penny, pl, ref pennyLook, dt);
             // Old Dime plays dead when the alarms go
             dimeDead = Mathf.MoveTowards(dimeDead, Heat.On ? 1 : 0, dt * 3);
             if (dime.childCount > 0) dime.GetChild(0).localRotation = Quaternion.Euler(0, 0, dimeDead * 88);
@@ -116,6 +131,7 @@ namespace LT
         void Dime()
         {
             var g = Game.I;
+            if (dimeDead > .5f) g.S.Inc("startle"); // poked while he plays dead: Playing Possum
             if (g.S.Get("metdime") == 0)
             {
                 g.S.Inc("metdime");

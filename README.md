@@ -1,6 +1,6 @@
-<p align="center"><img src="art/logo/logo.png" width="560" alt="Legal Tenderizer 2"></p>
+<p align="center"><img src="game/Assets/Resources/UI/logo.png" width="560" alt="Legal Tenderizer 2: Mint Condition"></p>
 
-Two years ago, Nickel and Gus fed a billion bundles of cash to a shredder and got caught. Now they're back, starting in the evidence room where the police keep the money they confiscated. After that come an armored-car depot, a casino count room, the Mint's printing floor and the Reserve underneath it. That's five vaults with 3.6 trillion bundles between them, and Gus is still hungry.
+Two years ago, Nickel and Gus fed a billion bundles of cash to a shredder and got caught. Now they're back, starting in the evidence room where the police keep the money they confiscated. After that come an armored-car depot, a casino count room, the Mint's printing floor and the Reserve underneath it. That's five vaults with nearly 4 trillion bundles between them, and Gus is still hungry.
 
 **[Play it in your browser](https://nearbycoder.github.io/legal-tenderizer-2/#play)** · **[Download it for Windows, Mac, Linux or Android](https://github.com/nearbycoder/legal-tenderizer-2/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/legal-tenderizer-2/#trailer)**
 
@@ -17,13 +17,13 @@ The first game recreated the mechanics of *Shred a Billion*. This one builds on 
   - **Claw:** a claw on a ceiling gantry that you steer with a remote.
   - **Crew:** Magpie drones, hired critters and conveyor belts. The crew keeps working while you play somewhere else, and while the game is closed.
 - **About 5 times more to unlock:**
-  - roughly 300 upgrades in 20 categories
+  - 188 upgrades (978 levels) in 20 categories
   - a skill tree for each category
   - five forms for Gus
-  - six crew members to hire and level up
+  - seven crew members to hire and level up
   - Old Dime's Black Market
   - a board of short contracts to take on
-  - 45 finds, 25 hats and 150 achievements
+  - 45 finds, 24 hats and 137 achievements
 - **A full cast:**
   - Nickel
   - Gus
@@ -31,10 +31,10 @@ The first game recreated the mechanics of *Shred a Billion*. This one builds on 
   - Old Dime, an opossum and an old fence
   - Sheriff Hoyt, heard over the radio
   - AUDIT, the Mint's polite and furious AI
-  - the six crew members
+  - the rest of the crew
   
   Every one of them is voiced.
-- **Graphics levels on computers:** Auto, Low, Medium, High and Ultra, under **Settings > Picture**. On Auto the game picks a level and adjusts it to keep up with your screen, up to 120 frames a second. Retina and 4K screens are drawn at a lower resolution and rebuilt to full size by Unity's STP upscaler. See `docs/DESIGN.md`.
+- **Graphics levels on computers:** Auto, Low, Medium, High and Ultra, under **Settings > Picture**. On Auto the game picks a level and adjusts it to keep up with your screen, up to 120 frames a second. Retina and 4K screens are drawn at a lower resolution and rebuilt to full size by Unity's STP upscaler (by AMD FSR on Windows, and on Low). See `docs/DESIGN.md`.
 
 ## Controls
 
@@ -70,7 +70,7 @@ Then choose **Legal Tenderizer > Build Game Scene** in Unity. This rebuilds all 
 | Where | What |
 | --- | --- |
 | `game/Assets/Scripts/Pile` | Every bundle of cash: where it is, how it slides and how it is drawn |
-| `game/Assets/Scripts/Core/Content*.cs` | Every upgrade, knack, crew member, achievement, hat and find |
+| `game/Assets/Scripts/Core/Content*.cs`, `Crew.cs` | Every upgrade, knack, crew member, perk, achievement, hat and find |
 | `game/Assets/Scripts/Core/Story.cs` | Every vault's story, tasks and dialogue |
 | `game/Assets/Editor/EconomySim.cs` | Simulates a whole playthrough and sets every price |
 | `game/Assets/Scripts/Dev` | The robot that plays the whole game, and the rig that filmed the trailer |
@@ -81,7 +81,7 @@ Then choose **Legal Tenderizer > Build Game Scene** in Unity. This rebuilds all 
 
 ## Release a version
 
-Push a tag such as `v1.1` and GitHub builds every version into a draft release. Those builds don't have the recorded soundtrack, which isn't in the repository, so build on a computer that has it to include it. Unity needs a license to build, so add these secrets under **Settings > Secrets and variables > Actions**.
+Push a tag such as `v1.1` and GitHub builds every version into a draft release. Those builds don't have the recorded soundtrack, which isn't in the repository, so build on a computer that has it to include it. A Mac version built on a Mac also runs faster: it compiles the game's code ahead of time with IL2CPP, which needs the Xcode command-line tools. GitHub builds the Mac version on Linux, where it runs on Mono. Unity needs a license to build, so add these secrets under **Settings > Secrets and variables > Actions**.
 
 - `UNITY_LICENSE`: the text inside your `Unity_lic.ulf` file. The [GameCI guide](https://game.ci/docs/github/activation) shows how to get one for free.
 - `UNITY_EMAIL` and `UNITY_PASSWORD`: your Unity account.
@@ -121,7 +121,7 @@ bash macos/release.sh 'Builds/LegalTenderizer2.app' build/release --keychain-pro
 
 The code is under the [MIT license](LICENSE). The models, textures, pictures and the music in `game/Assets/Resources/Audio` are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so you can use them anywhere if you credit Legal Tenderizer 2. Some things have their own terms:
 
-- **The recorded soundtrack** was made with [ElevenLabs](https://elevenlabs.io/terms-of-use), which allows it in the game but not as separate files, so it isn't in this repository. Without it the game plays simpler tracks. `art/audio/score.py` can record a new one.
+- **The recorded soundtrack** was made with [ElevenLabs](https://elevenlabs.io/terms-of-use), which allows it in the game but not as separate files, so it isn't in this repository. Without it the game plays simpler tracks. `art/audio/score2.py` can record a new one.
 - **Voices and sound effects** were made with [ElevenLabs](https://elevenlabs.io/terms-of-use). Use them in this game and versions of it, not as a separate sound library.
 - **The logo, icon and poster** in `art/logo` were drawn by an image generator from pictures of the game.
 - **Fonts and icons**: Lilita One, Nunito, Londrina Solid and Cabin are under the [Open Font License](https://openfontlicense.org), and most icons are [Phosphor](https://phosphoricons.com) (MIT).

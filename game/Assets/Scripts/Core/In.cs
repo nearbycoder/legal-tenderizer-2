@@ -74,6 +74,15 @@ namespace LT
                                                G.buttonNorth.isPressed || G.startButton.isPressed || G.selectButton.isPressed ||
                                                G.rightTrigger.isPressed || G.leftTrigger.isPressed || G.leftShoulder.isPressed ||
                                                G.rightShoulder.isPressed);
+        /// A key name of n plain Latin characters. Other scripts keep the key pictures: neither font has Hebrew, Arabic or Thai,
+        /// the heading font has no Cyrillic or Greek, and those keyboards carry the Latin letters too.
+        static bool Latin(string s, int n)
+        {
+            if (s.Length != n) return false;
+            foreach (char c in s)
+                if (c <= ' ' || c >= 0x250) return false;
+            return true;
+        }
         /// Called once a frame before anything reads input. A controller wins as soon as it is plugged in, and keeps the screen
         /// until a key, click or touch says otherwise.
         public static void Track()
@@ -81,6 +90,18 @@ namespace LT
             if (!ready)
             {
                 ready = true;
+                // keys are read by where they sit, so an AZERTY board opens Knacks with A and walks with ZQSD: name those
+                if (K != null)
+                {
+                    foreach (var (t, k) in new[] { ("[USE]", Key.E), ("[KNACKS]", Key.Q), ("[LEDGER]", Key.I) })
+                    {
+                        string n = K[k].displayName.ToUpperInvariant();
+                        if (Latin(n, 1) && n != k.ToString()) keys[t] = n;
+                    }
+                    string m = (K[Key.W].displayName + K[Key.A].displayName + K[Key.S].displayName + K[Key.D].displayName)
+                                   .ToUpperInvariant();
+                    if (Latin(m, 4) && m != "WASD") keys["[MOVE]"] = m;
+                }
                 InputSystem.onDeviceChange += Plug;
                 escWatch = InputSystem.onAnyButtonPress.Call(c =>
                                                              {
@@ -299,12 +320,20 @@ namespace LT
                 return TouchPad.Slot;
             }
         }
+        static float cycQuiet;
+        /// A trackpad or smooth wheel spreads one swipe over many frames, so the wheel steps once when it starts turning after
+        /// a short rest, and not again until it rests.
         public static int Cycle
         {
             get {
                 if (Blocked || Bot) return 0;
+                if (PadHit(g => g.leftShoulder)) return -1;
+                if (PadHit(g => g.rightShoulder)) return 1;
                 float s = M != null ? M.scroll.ReadValue().y : 0;
-                return s > .1f || PadHit(g => g.leftShoulder)? -1 : s < -.1f || PadHit(g => g.rightShoulder)? 1 : 0;
+                if (Mathf.Abs(s) < .1f) return 0;
+                bool fresh = Time.unscaledTime > cycQuiet;
+                cycQuiet = Time.unscaledTime + .15f;
+                return fresh ? (s > 0 ? -1 : 1) : 0;
             }
         }
 
@@ -391,8 +420,20 @@ namespace LT
 
     public static class Settings
     {
-        static float F(string k, float d) => PlayerPrefs.GetFloat(k, d);
-        static void S(string k, float v) => PlayerPrefs.SetFloat(k, v);
+        // read every frame by the camera, the sound and the HUD, so kept in memory; changes still go straight to disk
+        static readonly Dictionary<string, float> memo = new Dictionary<string, float>();
+        static float F(string k, float d) => memo.TryGetValue(k, out var v) ? v : (memo[k] = PlayerPrefs.GetFloat(k, d));
+        static void S(string k, float v)
+        {
+            memo[k] = v;
+            PlayerPrefs.SetFloat(k, v);
+        }
+        /// Back to the default, as if never set.
+        public static void Forget(string k)
+        {
+            memo.Remove(k);
+            PlayerPrefs.DeleteKey(k);
+        }
         public static float Sens
         {
             get => F("sens", 1);

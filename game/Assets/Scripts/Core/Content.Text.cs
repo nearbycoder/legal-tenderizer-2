@@ -12,6 +12,12 @@ namespace LT
         {
             foreach (var x in t) Ac(id + x.g.ToString("0"), x.n, x.d, v, x.g);
         }
+        /// How many of the four ways have paid in this wing: Game.Shred sets one bit for each.
+        static double Ways(GameState s)
+        {
+            int m = (int)s.Get("pw" + s.wing);
+            return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
+        }
         static void BuildAchievements()
         {
             Tier("hand", s => s.Get("grab"), (1, "Petty Theft", "Pocket your first bundle"),
@@ -30,10 +36,10 @@ namespace LT
                  (1e18, "It's Deductible", "Spend $1qi"), (1e24, "Stimulus Package", "Spend $1sp"));
             Tier("lvl", s => s.level, (5, "Getting the Hang of It", "Reach level 5"), (25, "Career Criminal", "Reach level 25"),
                  (50, "Journeyman", "Reach level 50"), (100, "Made Raccoon", "Reach level 100"),
-                 (200, "Legend of the Bins", "Reach level 200"), (300, "Most Wanted", "Reach level 300"));
+                 (200, "Legend of the Bins", "Reach level 200"), (250, "Most Wanted", "Reach level 250"));
             Tier("up", s => s.upgradesBought, (1, "Reinvesting", "Buy an upgrade"),
                  (50, "Accessory to the Crime", "Buy 50 upgrade levels"), (250, "Fully Kitted", "Buy 250 upgrade levels"),
-                 (800, "No Receipt Needed", "Buy 800 upgrade levels"), (1500, "Everything Store", "Buy 1,500 upgrade levels"));
+                 (800, "No Receipt Needed", "Buy 800 upgrade levels"), (978, "Everything Store", "Buy every upgrade level"));
             Tier("kn", s => s.knacksLearned, (1, "Quick Study", "Learn a knack"), (50, "Bag of Tricks", "Learn 50 knacks"),
                  (200, "Master of Trades", "Learn 200 knacks"), (400, "Polymath", "Learn 400 knacks"));
             Tier("boost", s => s.Get("boost"), (1, "Catch That Bill", "Catch a boost bill"),
@@ -71,7 +77,7 @@ namespace LT
             Tier("crewh", s => s.crewHired, (1, "Hiring Manager", "Hire a crew member"), (4, "The Gang's All Here", "Hire four crew"),
                  (7, "Full Payroll", "Hire every crew member"));
             Tier("crewl", s => s.CrewLevels, (10, "Team Building", "Raise crew levels 10 times"),
-                 (40, "Corporate Retreat", "Raise crew levels 40 times"), (70, "Dream Team", "Max out the whole crew"));
+                 (40, "Corporate Retreat", "Raise crew levels 40 times"), (56, "Dream Team", "Max out the whole crew"));
             Tier("ct", s => s.Get("contract"), (1, "Freelancer", "Finish a contract"), (25, "Contractor", "Finish 25 contracts"),
                  (100, "Fixer's Favourite", "Finish 100 contracts"));
             Tier("heat", s => s.Get("heatwin"), (1, "Laying Low", "Survive a security event"),
@@ -79,13 +85,13 @@ namespace LT
             Tier("notes", s => s.Get("notesall"), (10, "Laundry Day", "Earn 10 Clean Notes"),
                  (250, "Spin Cycle", "Earn 250 Clean Notes"), (2000, "Money Launderer", "Earn 2,000 Clean Notes"));
             Tier("mk", s => s.MarketOwned, (1, "Black Market Regular", "Buy from Old Dime"),
-                 (20, "Preferred Customer", "Buy 20 Black Market perks"), (40, "Dime's Best Friend", "Buy every Black Market perk"));
+                 (20, "Preferred Customer", "Buy 20 Black Market perks"), (38, "Dime's Best Friend", "Buy every Black Market perk"));
             Tier("combo", s => s.Get("combomax"), (1, "On a Roll", "Fill the FRENZY meter"),
                  (60, "Unstoppable", "Fill the FRENZY meter 60 times"));
             Tier("vacs", s => s.Get("vacsec"), (1200, "Deep Clean", "Run the vacuum for 20 minutes"));
-            Tier("wing", s => s.wing + (s.Get("wingclear" + s.wing) > 0 ? 1 : 0), (1, "Case Closed", "Empty the Evidence Lockup"),
-                 (2, "Special Delivery", "Empty the Armored Depot"), (3, "The House Loses", "Empty the Lucky Lagoon"),
-                 (4, "Out of Print", "Empty the Press Hall"), (5, "Mint Condition", "Empty the Reserve"));
+            Tier("wing", s => s.wing + (s.Get("wingclear" + s.wing) > 0 ? 1 : 0), (1, "Case Closed", "Finish the Evidence Lockup"),
+                 (2, "Off the Truck", "Finish the Armored Depot"), (3, "The House Loses", "Finish the Lucky Lagoon"),
+                 (4, "Out of Print", "Finish the Press Hall"), (5, "Gold Standard", "Empty the Reserve"));
             Tier("gus", s => s.stats[GusForm], (1, "Gus Plus", "Evolve Gus once"), (2, "Deluxe", "Evolve Gus twice"),
                  (3, "Supreme Leader", "Evolve Gus three times"), (4, "Kaiju", "Evolve Gus into GUSZILLA"));
             Ac("bucket", "Pail Rider", "Unlock the pail", s => s.Lvl("bucket"), 1);
@@ -103,8 +109,7 @@ namespace LT
             Ac("sigs", "Full Repertoire", "Learn all nine signature moves",
                s => s.Lvl("armful") + s.Lvl("heave") + s.Lvl("pound") + s.Lvl("overload") + s.Lvl("rally") + s.Lvl("barrage") +
                     s.Lvl("nitro") + s.Lvl("jackpot") + s.Lvl("overtime"), 9);
-            Ac("four", "Four Ways to Win", "Collect money with paws, wheels, claw and crew in one wing",
-               s => s.Get("pillars" + s.wing), 4);
+            Ac("four", "Four Ways to Win", "Collect money with paws, wheels, claw and crew in one wing", Ways, 4);
             Ac("away", "Passive Income", "Come back to money your crew made while you were away", s => s.Get("offline"), 1);
             Ac("clear", "Spotless", "Shred the very last bundle in a wing", s => s.Get("cleared"), 1);
             Ac("fast", "In and Out", "Empty a wing in under an hour", s => s.Get("clearedfast"), 1);
@@ -129,7 +134,6 @@ namespace LT
             case HopperCap:
             case ClawSize:
             case ClawCount:
-            case CrewCount:
             case BeltCount:
             case GusForm:
                 return Num.Short(Math.Floor(v));
@@ -238,7 +242,7 @@ namespace LT
             NitroCd => "NITRO cooldown", NitroPower => "NITRO power", NitroTime => "NITRO time", ReelRate => "harvester reel",
             ClawSize => "claw grab", ClawRadius => "claw width", ClawSpeed => "claw speed", ClawCount => "claw",
             MagnetPower => "magnet pull", JackpotCd => "JACKPOT cooldown", JackpotSize => "JACKPOT size",
-            AutoClaw => "auto-claw speed", CrewCount => "crew spot", CrewRate => "crew speed", BeltCount => "belt",
+            AutoClaw => "auto-claw speed", CrewRate => "crew speed", BeltCount => "belt",
             BeltRate => "belt speed", OfflineRate => "earnings while away", OfflineHours => "away time",
             OvertimeCd => "OVERTIME cooldown", OvertimeTime => "OVERTIME time", TubeRate => "automation delivery",
             GusForm => "Gus's form", ComboMax => "max FRENZY", ComboBuild => "FRENZY build-up",

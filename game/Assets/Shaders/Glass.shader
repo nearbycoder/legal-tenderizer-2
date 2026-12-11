@@ -11,7 +11,11 @@ Shader "LT/Glass"
             #pragma target 3.5
             #pragma vertex V
             #pragma fragment F
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #include "LTLighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Color, _Emission; float _Metallic, _Smooth, _Alpha, _VM;
             CBUFFER_END
@@ -19,8 +23,9 @@ Shader "LT/Glass"
             Vy V(A v) { Vy o; o.ws = TransformObjectToWorld(v.p); o.n = TransformObjectToWorldNormal(v.n); o.cs = TransformWorldToHClip(o.ws); if (_VM > .5) o.cs.z = o.cs.z * .12 + UNITY_NEAR_CLIP_VALUE * o.cs.w * .88; return o; }
             half4 F(Vy i) : SV_Target
             {
-                half3 n = normalize(i.n), v = GetWorldSpaceNormalizeViewDir(i.ws); half f = pow(1 - saturate(dot(n, v)), 4); half3 r = GlossyEnvironmentReflection(reflect(-v, n), .05, 1); Light l = GetMainLight();
-                half s = pow(saturate(dot(n, normalize(l.direction + v))), 220) * 4; half a = saturate(_Alpha + f * .55); return half4(_Color.rgb * a * .45 + r * (.10 + f) + s * l.color, a);
+                half3 n = normalize(i.n), v = GetWorldSpaceNormalizeViewDir(i.ws); half f = pow(1 - saturate(dot(n, v)), 4); half3 r = GlossyEnvironmentReflection(reflect(-v, n), i.ws, .05, 1, GetNormalizedScreenSpaceUV(i.cs)); Light l = GetMainLight();
+                half s = pow(saturate(dot(n, normalize(l.direction + v))), 220) * 4; half a = saturate(_Alpha + f * .55), k = max(a, .001); half3 o = _Color.rgb * a * .45 + r * (.10 + f) + s * l.color;
+                return half4(LTFog(o / k, i.ws) * k, a);   // fog the unpremultiplied colour, like the frame around it
             }
             ENDHLSL
         }

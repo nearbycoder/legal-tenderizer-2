@@ -64,8 +64,9 @@ namespace LT
             if (on)
             {
                 buttons["use"].Show(World.I.prompt != null);
-                buttons["alt"].Show(Tools.I.SigOwned(Tools.I.slot));
-                buttons["alt"].On("wait", Tools.I.cd[Tools.I.slot] > 0);
+                int k = Dozer.Driving ? 8 : Tools.SigOf(Tools.I.slot); // at the wheel the alt button is NITRO
+                buttons["alt"].Show(Tools.I.SigOwned(k));
+                buttons["alt"].On("wait", Tools.I.cd[k] > 0);
             }
             var ts = Touchscreen.current;
             if (!on || ts == null)
@@ -122,8 +123,9 @@ namespace LT
             {
                 f.on = "stick";
                 stick.Show(true);
-                stick.style.left = q.x - 95;
-                stick.style.top = q.y - 95;
+                var lq = pad.WorldToLocal(q); // the HUD sits inside a phone's notch insets
+                stick.style.left = lq.x - 95;
+                stick.style.top = lq.y - 95;
                 knob.style.translate = new Translate(0, 0);
             }
             else

@@ -1,6 +1,6 @@
-# How Legal Tenderizer fits together
+# How Legal Tenderizer 2 fits together
 
-A first-person incremental game. Two raccoons break into a vault holding exactly 1,000,000,000 numbered bundles of cash. They can't spend them, so they shred them.
+A first-person incremental game. Two raccoons break into five vaults holding 3,960,400,000,000 numbered bundles of cash between them. They can't spend them, so they shred them.
 
 It follows the mechanics and pacing of *Shred a Billion*. All names, text, art, audio and code here are original.
 
@@ -9,16 +9,16 @@ It follows the mechanics and pacing of *Shred a Billion*. All names, text, art, 
 - `art/blender/*.py` make every model. `art/textures`, `art/ui` and `art/audio` make the textures, icons, voices and sound.
 - `VaultLayout.cs` holds every vault dimension. Nothing else should repeat them.
 - `Pile.cs` keeps an exact whole-number count of the bundles in each 0.25 m cell. `PileRenderer.cs` draws about 200,000 of them each frame.
-- `Content.cs` lists all upgrades, knacks, achievements, treasures, hats and prizes.
+- `Content*.cs` list all upgrades, knacks, achievements, treasures, hats and prizes, and `Crew.cs` lists the crew and Old Dime's perks.
 - `In.cs` reads the keyboard, controller and touch screen, and names the right button on screen.
 
 ## Names
-Nickel is your partner, Gus is the shredder and Magpies are the drones. Knacks are skills and finds are treasures. The special moves are Armful, Heave, Ground Pound, Overload and Rally.
+Nickel is your partner, Gus is the shredder and Magpies are the drones. Knacks are skills and finds are treasures. The special moves are Armful, Heave, Ground Pound, Overload and Rally. The sequel adds Barrage (Money Cannon), Nitro (Dozer), Jackpot (Claw) and Overtime (Crew).
 
 ## Pacing
 - Every upgrade says when a player should be able to afford it, in minutes. `EconomySim.Design()` turns that into prices and the experience each level needs, and saves them in `Resources/balance.json`. Run it again after changing any stat.
-- `Game.Govern()` compares real income with that plan every 40 seconds and gently nudges payouts towards it. Digging deep early still pays. It just can't end the game an hour early.
-- A robot plays the whole game through the real controls. In its last run it cleared the vault in 1 hour 16 minutes. It catches every boost, so people take longer.
+- `Game.Govern()` compares real income with that plan once a minute and gently nudges payouts towards it. Digging deep early still pays. It just can't end the game an hour early.
+- A robot plays the whole game through the real controls. In its last run it emptied all five vaults in 4 hours 14 minutes. It catches every boost, so people take longer.
 
 ## Check a change
 The built game can test itself without a window, and never touches your save. `GAME` is the program inside the Mac app:
@@ -27,7 +27,7 @@ The built game can test itself without a window, and never touches your save. `G
 "$GAME" -batchmode -lt-bot log.txt       # plays the whole game
 "$GAME" -batchmode -lt-pad log.txt       # tries everything with a pretend Xbox controller
 "$GAME" -batchmode -lt-smoke folder      # saves pictures and frame times
-"$GAME" -batchmode -lt-film folder -draft   # films the trailer's shots
+"$GAME" -batchmode -lt-film folder -sequel -draft   # films the trailer's shots
 "$GAME" -batchmode -lt-smoke folder -lt-phone -size 1426x1003   # the same, with a phone's graphics
 ```
 
@@ -41,15 +41,19 @@ Add `-lt-hold hands` to keep drawing one view, then record it with Xcode's Metal
 - Medium: 2.2 million
 - Low: 1.5 million
 
-A 1080p or 1440p screen is drawn at its own size on the top levels. A Retina or 4K screen is drawn smaller, and STP, Unity's temporal upscaler, rebuilds it at full size. Low uses FSR and FXAA instead, which cost less on a slow chip. The levels also differ in:
+A 1080p or 1440p screen is drawn at its own size on the top levels. A Retina or 4K screen is drawn smaller, and STP, Unity's temporal upscaler, rebuilds it at full size. Low uses FSR and FXAA instead, which cost less on a slow chip. On Windows (Direct3D) every level uses FSR, because STP's Direct3D shaders can only be built on a Windows computer and the builds are made on a Mac. The levels also differ in:
 
-- **Shading in corners:** Ultra and High only.
+- **Shading in corners:** Ultra and High only. It is worked out from depth alone after the solid things are drawn, so the room isn't drawn a second time just for its normals.
 - **Lamp shadows:** Ultra and High only. Without them the lamps and the glow are turned down to match.
 - **Shadow cascades and distance.**
 - **How far the money casts shadows.**
 - **How soon the pile turns into fewer, bigger bundles.**
 
-On Auto the game starts from a guess based on the graphics chip. `AutoQuality` then steps down a level at a time until frames keep up with the screen, up to 120 a second. Below Low it draws Low smaller still. It never settles below 60 while a step down still helps, and it steps back up when the chip has room.
+On Auto the game starts from a guess based on the graphics chip. `AutoQuality` then steps down a level at a time until frames keep up with the screen, up to 120 a second. Below Low it draws Low smaller still. It never settles below 60 while a step down still helps, and it steps back up when the chip has room. A level the player picks stays as picked.
+
+In a browser on a computer the canvas is drawn at the screen's own sharpness, up to a pixel ratio of 2 (`WebGLTemplates/LegalTenderizer/index.html`), and `AutoQuality` caps the room at about 3 million pixels.
+
+A Mac build made on a Mac compiles the game's code ahead of time with IL2CPP (`Editor/Builder.cs`). On Low at 1080p that gave 9% more frames on average, a main thread 15-33% quicker and far steadier frames in the biggest halls. Windows and Linux stay on Mono for now: IL2CPP for Windows can only be built on Windows, and for Linux it needs Unity's Linux toolchain package.
 
 The money pile is the costliest thing on screen. Far away and in the shadow maps each bundle is a 24-corner box that keeps its own colours (`PileRenderer.Box`). The shadow-only bundles are drawn in 8 m squares, so each shadow cascade and each lamp only draws the money it can see.
 
@@ -58,15 +62,16 @@ The money pile is the costliest thing on screen. Far away and in the shadow maps
 ```sh
 "$GAME" -lt-perf out -graphics Ultra -screen-width 3456 -screen-height 2160 -screen-fullscreen 0
 "$GAME" -lt-perf out -wings 1,4 -ab Ultra,Ultra@0.67,High,Low/FSR+FastApproximateAntialiasing
+"$GAME" -lt-perf out -wings 1,4 -ab "Ultra,Ultra~ao.AfterOpaque=True~bloom.downscale=Quarter" -abshots
 "$GAME" -lt-perf out -wings 1 -breakdown    # what each part of the picture costs
 ```
 
-`-ab` measures each choice on the same view, back and forth, so anything else running on the computer weighs on all of them alike. A choice is a level, then an optional `@size`, `/upscaler` and `+anti-aliasing`.
+`-ab` measures each choice on the same view, back and forth, so anything else running on the computer weighs on all of them alike. A choice is a level, then an optional `@size`, `/upscaler` and `+anti-aliasing`, then any number of `~` settings to try: `ao.` sets the shading in corners (the fields of URP's `ScreenSpaceAmbientOcclusionSettings`), `bloom.` the glow, `rp.` the level's render pipeline asset (`rp.shadowCascadeCount=3`) and `cam.` the camera's URP data. Each is put back before the next choice. `-abshots` keeps a picture of every view under every choice.
 
 ## Phones
-`Core/Lite.cs` turns on the phone graphics level in the app and in mobile browsers. It has one set of shadows, edges smoothed by the chip (MSAA) instead of over several frames, a cheaper glow, and bigger, fewer bundles in the distance. `AutoQuality` caps the room at about 1.8 million pixels and draws text at full sharpness on top. If frames still run long it lowers the picture a step at a time, and tries going back up after a while. On iOS the game runs at 60 frames a second, and Unity's drop to 30 when the phone is warm is switched off.
+`Core/Lite.cs` turns on the phone graphics level in the app and in mobile browsers. It has one set of shadows, edges smoothed by the chip (MSAA) instead of over several frames, a cheaper glow, and bigger, fewer bundles in the distance. `AutoQuality` caps the room at about 1.8 million pixels (1.45 million in a browser) and draws text at full sharpness on top. If frames still run long it lowers the picture a step at a time, and tries going back up after a while. Phones and browsers light at most 32 lamps in view, and a hall has nearly twice that, so each wall bay keeps one of its two lamps, hung between them and brighter (`Gfx.Look`). On iOS the game runs at 60 frames a second, and Unity's drop to 30 when the phone is warm is switched off.
 
 `uv run python art/audio/voices.py check` finds lines whose text no longer matches a recording.
 
 ## The trailer
-`art/trailer/voice.py`, `music.py` and `sfx.py` make the sound with ElevenLabs. `-lt-film` films the shots in `Dev/Film.Shots.cs`. `edit.py` cuts them together and `mix.py` adds the sound.
+`art/trailer2/voice.py`, `music.py` and `sfx.py` make the sound with ElevenLabs. `-lt-film folder -sequel` films the shots in `Dev/Film.Sequel.cs`. `art/trailer2/edit.py` cuts them together and `mix.py` adds the sound.

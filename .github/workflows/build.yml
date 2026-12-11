@@ -80,8 +80,8 @@ jobs:
                 'Categories=Game;' \
                 'Terminal=false' \
                 > AppDir/legal-tenderizer-2.desktop
-              cp ../site/img/icon.png AppDir/legal-tenderizer-2.png
-              cp ../site/img/icon.png AppDir/.DirIcon
+              cp ../game/Assets/Art/AppIcon.png AppDir/legal-tenderizer-2.png
+              cp ../game/Assets/Art/AppIcon.png AppDir/.DirIcon
               curl -fsSL -o runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
               mksquashfs AppDir payload.squashfs -root-owned -noappend -no-xattrs -comp gzip -b 131072 -quiet
               cat runtime-x86_64 payload.squashfs > LegalTenderizer2-x86_64.AppImage

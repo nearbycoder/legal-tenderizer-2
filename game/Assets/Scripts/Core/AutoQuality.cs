@@ -8,7 +8,8 @@ namespace LT
     /// settles below 60 while a step down can help. It walks a ladder: each rung is a graphics level (Gfx) and a size to draw
     /// the room at, and STP rebuilds the picture at full size. When frames take too long it steps down a rung; when the
     /// graphics chip is clearly idling it steps back up. A step down that does not help (the processor was the slow part)
-    /// is undone. Browsers and phones have one level, so only the size changes, and they aim for 50.
+    /// is undone. A level the player picks is left alone. Browsers and phones have one level, so only the size changes,
+    /// and they aim for 50.
     public class AutoQuality : MonoBehaviour
     {
         /// Sizes within one level, as a share of the level's own size.
@@ -64,7 +65,8 @@ namespace LT
             }
             else
             {
-                for (int i = 0; i < Sizes.Length; i++)
+                // a level the player picked stays as picked; browsers and phones change only the size of theirs
+                for (int i = 0; i < (Gfx.Desktop ? 1 : Sizes.Length); i++)
                     l.Add(new Rung { level = Gfx.Level, size = Sizes[i], detail = Detail[i] });
                 home = 1;
                 Step = 0;
@@ -76,7 +78,7 @@ namespace LT
         {
             if (Screen.width != width || Screen.height != height) Apply(); // turned, unfolded, or a new window size
             float dt = Time.unscaledDeltaTime;
-            if (In.Bot || Album.On || Perf.Running || !Application.isFocused || dt > .25f)
+            if (In.Bot || In.Menu || Album.On || Perf.Running || !Application.isFocused || dt > .25f) // judged on play, not on menus
             {
                 time = frames = timed = 0;
                 gpu = cpu = 0;
@@ -214,7 +216,9 @@ namespace LT
             if (Rp) Rp.renderScale = Gfx.BaseScale * r.size * Fit(width, height);
             if (pile) pile.quality = r.detail * (Gfx.Desktop ? Gfx.PileDetail(r.level) : 1);
         }
-        /// Modern phone screens have far more pixels than their chips can fill with a busy room.
-        public static float Fit(float w, float h) => Lite.On ? Mathf.Clamp(Mathf.Sqrt(PhonePixels / (w * h)), .35f, 1) : 1;
+        /// Modern phone screens have far more pixels than their chips can fill with a busy room, and a browser window on a
+        /// sharp screen can have more than High draws (Gfx.Budget).
+        public static float Fit(float w, float h) => Lite.On ? Mathf.Clamp(Mathf.Sqrt(PhonePixels / (w * h)), .35f, 1)
+            : Application.platform == RuntimePlatform.WebGLPlayer ? Mathf.Clamp(Mathf.Sqrt(3e6f / (w * h)), .5f, 1) : 1;
     }
 }

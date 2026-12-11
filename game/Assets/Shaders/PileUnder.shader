@@ -22,8 +22,6 @@ Shader "LT/PileUnder"
             #pragma target 3.5
             #pragma vertex V
             #pragma fragment F
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "LTLighting.hlsl"
             Vy V(float3 p : POSITION) { return Vt(p); }
             half4 F(Vy i) : SV_Target { clip(i.d.y - .075); half3 n = normalize(cross(ddy(i.ws), ddx(i.ws))); n *= sign(n.y); const half3 U[5] = { half3(.018,.075,.014), half3(.020,.074,.030), half3(.012,.066,.058), half3(.016,.042,.085), half3(.050,.024,.085) };

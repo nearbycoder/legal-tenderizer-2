@@ -149,7 +149,7 @@ namespace LT
             if (hadMusic)
                 Settings.Music = sound;
             else
-                PlayerPrefs.DeleteKey("music");
+                Settings.Forget("music");
             yield return Press(GamepadButton.B);
             Check("B goes back", ui.screen == "menu", ui.screen);
             for (int i = 0; i < 5 && !ui.Selected.Contains("Credits"); i++) yield return Press(GamepadButton.DpadDown);
@@ -190,6 +190,8 @@ namespace LT
             Check("right stick looks", Mathf.Abs(Mathf.DeltaAngle(yaw, pl.yaw)) > 20, (pl.yaw - yaw).ToString("0"));
             at = pl.transform.position;
             float top = at.y;
+            // what the game was doing when A went down, in case the press went somewhere else
+            string state = $"scene {In.Scene}, menu {In.Menu}, busy {Director.I.Busy}, grounded {pl.grounded}, screen {ui.screen ?? "-"}";
             Send(new GamepadState(GamepadButton.A));
             for (float t = 0; t < .4f; t += Time.deltaTime)
             {
@@ -198,7 +200,7 @@ namespace LT
             }
             Send(new GamepadState());
             yield return W(.6f);
-            Check("A jumps", top - at.y > .4f, (top - at.y).ToString("0.0 m"));
+            Check("A jumps", top - at.y > .4f, (top - at.y).ToString("0.0 m") + (top - at.y > .4f ? "" : "  (" + state + ")"));
             float eye = pl.cam.transform.position.y;
             Send(new GamepadState(GamepadButton.B));
             yield return W(.5f);
@@ -436,7 +438,9 @@ namespace LT
             Game.NoSave = true;
             Directory.Delete(Game.TestDir, true);
             Game.TestDir = null;
-            // a slow machine settles on a lower quality, and a 30 fps screen keeps the full one
+            // a slow machine settles on a lower quality, and a 30 fps screen keeps the full one (on Auto: a level the
+            // player picked stays put)
+            Gfx.Pick("Auto");
             AutoQuality.Forget();
             for (int i = 0; i < 20; i++) AutoQuality.Judge(.034f * AutoQuality.Load);
             Check("a slow machine steps down", AutoQuality.Step > 0 && .034f * AutoQuality.Load < 1 / 47f,

@@ -217,6 +217,8 @@ namespace LT
             var h = new Haul { from = at };
             // once every vault is empty the pile is only a stage for the timelapse replay: nobody gets to dig in it
             if (amount <= 0 || Game.I && Game.I.cleared) return h;
+            // a golden bundle is worth double, times whatever the gold upgrades add
+            double gv = Game.I && Game.I.S != null ? 2 * Game.I.St[Stat.GoldMult] : 2;
             var c = ToCell(at.x, at.z);
             int r = math.max(0, (int)math.ceil(radius / VaultLayout.Cell));
             double sumW = 0;
@@ -265,7 +267,7 @@ namespace LT
                         float sy = floorH[i] + have / BundlesPerMeter;
                         int dn = VaultLayout.Denom(sy - .05f);
                         bool g = IsGold(new Vector3(cp.x, sy, cp.y));
-                        h.value += t * DenomValue[dn] * (g ? 2 : 1);
+                        h.value += t * DenomValue[dn] * (g ? gv : 1);
                         if (d < .2f)
                         {
                             h.denom = dn;
