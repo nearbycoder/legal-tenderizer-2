@@ -27,7 +27,7 @@ The built game can test itself without a window, and never touches your save. `G
 "$GAME" -batchmode -lt-bot log.txt       # plays the whole game
 "$GAME" -batchmode -lt-pad log.txt       # tries everything with a pretend Xbox controller
 "$GAME" -batchmode -lt-smoke folder      # saves pictures and frame times
-"$GAME" -batchmode -lt-film folder -sequel -draft   # films the trailer's shots
+"$GAME" -batchmode -lt-film folder -sequel -draft   # films the trailer's shots, at Ultra unless -graphics says otherwise
 "$GAME" -batchmode -lt-smoke folder -lt-phone -size 1426x1003   # the same, with a phone's graphics
 ```
 
@@ -43,7 +43,7 @@ Add `-lt-hold hands` to keep drawing one view, then record it with Xcode's Metal
 
 A 1080p or 1440p screen is drawn at its own size on the top levels. A Retina or 4K screen is drawn smaller, and STP, Unity's temporal upscaler, rebuilds it at full size. Low uses FSR and FXAA instead, which cost less on a slow chip. On Windows (Direct3D) every level uses FSR, because STP's Direct3D shaders can only be built on a Windows computer and the builds are made on a Mac. The levels also differ in:
 
-- **Shading in corners:** Ultra and High only. It is worked out from depth alone after the solid things are drawn, so the room isn't drawn a second time just for its normals.
+- **Shading in corners:** Ultra and High only. It is worked out from the depth and normals of the solid things before they are lit, so it darkens the light bouncing around the room fully and direct light only a little. Working it out from depth alone after the solid things are drawn saves drawing the room twice, which is 7-17% quicker in the halls but no quicker on average, and then it darkens direct light just as much, which left white fur grey and speckled up close. 2.4 shipped that way; 2.4.1 put it back.
 - **Lamp shadows:** Ultra and High only. Without them the lamps and the glow are turned down to match.
 - **Shadow cascades and distance.**
 - **How far the money casts shadows.**

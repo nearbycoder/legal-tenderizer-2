@@ -434,6 +434,11 @@ namespace LT
             IEnumerator Play()
             {
                 Kit(0, 12);
+                yield return null; // what Kit unlocked is announced on the next frame, while the HUD is still hidden
+                // so those toasts and banners wait in the queue, and the vault's name card stays up once Enter has
+                // stopped the director: none of them belong in a picture of play
+                Ui.I.Hush();
+                Ui.I.Caption(null, null);
                 hud = true;
                 Ui.HudHidden = false;
                 Eyes(On(0, -26), (0, 6, 20), (4, -4, 24));

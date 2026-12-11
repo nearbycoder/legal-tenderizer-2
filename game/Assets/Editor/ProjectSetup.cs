@@ -14,7 +14,7 @@ namespace LT.EditorTools
         public const string RendererPath = "Assets/Settings/LT_Renderer.asset";
 
         /// The version shown on the title screen and in each download; raise it with every release.
-        public const string Version = "2.4";
+        public const string Version = "2.4.1";
         public static void Identity()
         {
             PlayerSettings.companyName = "Night Deposit Games";
@@ -60,12 +60,12 @@ namespace LT.EditorTools
                                                                      Set(st, "Radius", 0.35f);
                                                                      Set(st, "DirectLightingStrength", 0.35f);
                                                                      Set(st, "Falloff", 70f);
-                                                                     SetI(st, "Source", 0); // depth (see Occlusion)
+                                                                     SetI(st, "Source", 1); // depth and normals (see Occlusion)
                                                                      SetI(st, "NormalSamples", 1);
                                                                      SetI(st, "Samples", 0);
                                                                      SetI(st, "BlurQuality", 0);
                                                                      SetB(st, "Downsample", false);
-                                                                     SetB(st, "AfterOpaque", true);
+                                                                     SetB(st, "AfterOpaque", false);
                                                                      fo.ApplyModifiedPropertiesWithoutUndo();
                                                                  });
 
@@ -218,9 +218,10 @@ namespace LT.EditorTools
             }
             // Shading in corners: on Ultra at half resolution with eight samples (a retina screen hides the difference, and
             // at full size it cost as much as the rest of the frame), on High at half resolution with four. It is worked out
-            // after the room is drawn, from the depth the room leaves behind: taking it from depth and normals instead means
-            // drawing all the money a second time first, which cost 7% of the frame rate on Ultra (up to 16% in the halls)
-            // for a difference hard to see.
+            // from depth and normals before the room is lit, so it darkens bounced light fully and direct light by only
+            // DirectLightingStrength. Working it out after the room is drawn, from the depth it leaves behind, skips drawing
+            // the money a second time (7-17% quicker in the halls, no quicker on average) but darkens direct light as much as
+            // the rest: 2.4 did that, and white fur came out grey and speckled up close.
             void Occlusion(UniversalRendererData r, int samples, int blur)
             {
                 foreach (var f in r.rendererFeatures)
@@ -228,8 +229,8 @@ namespace LT.EditorTools
                     {
                         var fo = new SerializedObject(f);
                         var st = fo.FindProperty("m_Settings");
-                        SetB(st, "AfterOpaque", true);
-                        SetI(st, "Source", 0);
+                        SetB(st, "AfterOpaque", false);
+                        SetI(st, "Source", 1);
                         SetB(st, "Downsample", true);
                         SetI(st, "Samples", samples);
                         SetI(st, "BlurQuality", blur);

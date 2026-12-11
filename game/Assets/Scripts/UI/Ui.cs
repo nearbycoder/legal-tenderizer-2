@@ -463,6 +463,14 @@ namespace LT
             banner.RemoveFromClassList("out");
             bannerT = 3;
         }
+        /// For the film rig: drops the toasts and the banner that waited while the HUD was hidden, so a shot of play
+        /// starts clean.
+        public void Hush()
+        {
+            toastQ.Clear();
+            banner.AddToClassList("out");
+            bannerT = -2;
+        }
         // a tip held back by a menu counts too, so the radio doesn't replace it before it is heard
         public bool TipShowing => tipLeft > 0 || tipWait.t != null;
         /// The name over a speech bubble.

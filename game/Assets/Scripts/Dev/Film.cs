@@ -76,6 +76,8 @@ namespace LT
         {
             AudioListener.volume = 0;
             Done = false;
+            // the film shows the top level, not whichever one this computer's player picked; -graphics picks another
+            Gfx.Pick(Arg("-graphics") ?? "Ultra");
             yield return new WaitForSecondsRealtime(sequel ? .1f : 2.5f);
             if (draft) (wide, high) = (640, 360);
             stage = gameObject.AddComponent<Stage>();
